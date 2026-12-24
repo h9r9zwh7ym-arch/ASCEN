@@ -49,6 +49,10 @@ function floatText(x, y, txt, cls, ic){
   if(ic) f.innerHTML = ii(ic)+esc(txt); else f.textContent = txt;
   f.style.left = x+"px"; f.style.top = y+"px";
   document.body.appendChild(f);
+  // centré sur le point de départ, mais entier dans l'écran (la première série est tout à gauche), même au
+  // plus fort de son rebond (floatUp : 1,08)
+  const half = f.offsetWidth*.54+8;
+  f.style.left = Math.max(half, Math.min(innerWidth-half, x))+"px";
   setTimeout(()=>f.remove(), 2300);
 }
 

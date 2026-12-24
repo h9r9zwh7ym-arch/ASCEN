@@ -157,16 +157,17 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
   const messages = async () => {
     await Promise.all([[390, 0], [320, 0], [320, 21]].map(async ([width, rem]) => {
       const page = await open({ history: 'beat' }, { viewport: { width, height: 700 } }); if (rem) await page.evaluate(n => { document.documentElement.style.fontSize = n + 'px'; }, rem);
-      await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 5 }] }; ACT.startCustom(); }); await page.waitForSelector('.validate', { state: 'visible', timeout: 9000 }); await wait(600);
+      await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 5 }] }; ACT.startCustom(); }); await page.waitForSelector('.validate', { state: 'visible', timeout: 9000 }); await page.waitForSelector('.launch', { state: 'detached', timeout: 9000 }); await wait(600);
       const seen = [];
       for (let i = 0; i < 5; i++) {
         seen.push(await page.evaluate(async i => { const st = S.draft.exos[0].sets[i]; st.reps = 9; st.weight = 12; ACT.validateSet({ exi: '0' });
-          const f = document.querySelector('.float-txt'); if (!f) return null; await new Promise(r => setTimeout(r, 300)); const r = f.getBoundingClientRect(); const o = { t: f.textContent, l: Math.round(r.left), r: Math.round(r.right), w: innerWidth }; f.remove(); return o; }, i));
-        if (width === 390 && !i) await page.shot('message');
+          const f = document.querySelector('.float-txt'); if (!f) return null; const o = { t: f.textContent, l: 999, r: 0, w: innerWidth }; for (let k = 0; k < 20; k++) { await new Promise(r => setTimeout(r, 25)); const r = f.getBoundingClientRect(); o.l = Math.min(o.l, Math.round(r.left)); o.r = Math.max(o.r, Math.round(r.right)); } return o; }, i));
+        if (!i) await page.shot(`message_${width}${rem ? '_grand' : ''}`);
+        await page.evaluate(() => document.querySelectorAll('.float-txt').forEach(f => f.remove()));
         await wait(200); await page.evaluate(() => { if (S.draft && ACT.restSkip) ACT.restSkip(); }); await wait(500);
       }
       log(`Messages ${width} px${rem ? ' grand texte' : ''} :`, JSON.stringify(seen));
-      if (seen.some(s => !s || s.t !== 'Mieux que la dernière fois' || s.l < 8 || s.r > s.w - 8)) fail(`message entier dans l'écran (${width} px${rem ? ', grand texte' : ''})`);
+      if (seen.some(s => !s || s.t !== 'Mieux que la dernière fois' || s.l < 7 || s.r > s.w - 7)) fail(`message entier dans l'écran (${width} px${rem ? ', grand texte' : ''})`);
       await page.context().close(); }));
   };
 

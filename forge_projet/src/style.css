@@ -643,7 +643,7 @@ button.sec-h:active{background:var(--fill2)}
 @keyframes ripple{to{transform:scale(1);opacity:0}}
 
 /* --- textes flottants --- */
-.float-txt{position:fixed;z-index:70;transform:translate(-50%,-50%);pointer-events:none;font-family:var(--num);font-weight:700;color:var(--green);text-shadow:0 2px 10px rgba(0,0,0,.12);animation:floatUp 2.2s cubic-bezier(.2,.8,.2,1) forwards;white-space:nowrap}
+.float-txt{position:fixed;z-index:70;transform:translate(-50%,-50%);pointer-events:none;font-family:var(--num);font-weight:700;color:var(--green);text-shadow:0 2px 10px rgba(0,0,0,.12);animation:floatUp 2.2s cubic-bezier(.2,.8,.2,1) forwards;width:max-content;max-width:calc(100vw - 48px);text-align:center}
 .float-txt.pr{color:var(--tint-ink);font-size:var(--fs-t2)}
 /* 2,2 s : apparaît vite, reste lisible presque 1,5 s en montant à peine, puis s'efface en douceur */
 @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-10%) scale(.6)}9%{opacity:1;transform:translate(-50%,-70%) scale(1.08)}15%{transform:translate(-50%,-80%) scale(1)}72%{opacity:1;transform:translate(-50%,-120%)}100%{opacity:0;transform:translate(-50%,-190%)}}
