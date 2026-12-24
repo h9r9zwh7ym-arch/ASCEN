@@ -12,7 +12,6 @@ let savedFresh = false; // repos qui suit une validation : la coche « Série N 
 let customEdit = false; // carte du jour : « Modifier » rend la liste éditable (séries, retrait, ajout, enregistrement)
 let heroSnap = null;     // la séance telle qu'avant « Modifier » / « Ajuster » : « Annuler » y revient
 function editSnap(){ if(!customEdit) heroSnap = { custom: clone(S.custom) }; }
-let heroAll = false;    // carte du jour : « Voir les N exercices » déplié
 
 function fmtDuration(sec){
   if(sec<60) return `${sec} s`;
@@ -28,12 +27,6 @@ function renderToday(){
   return draft.startedAt ? renderTodayLive(draft) : renderTodayPreview(draft);
 }
 
-// ---------- accueil : en-tête, pastilles, carte « action du jour » ----------
-function greeting(){
-  const h = new Date().getHours(), name = (S.settings.name||"").trim().split(" ")[0];
-  const w = h<5 ? "Bonne nuit" : h<12 ? "Bonjour" : h<18 ? "Salut" : "Bonsoir";
-  return name ? `${w} ${esc(name)}` : "Aujourd'hui";
-}
 // ---------- prochain cap (réglage Motivation) ----------
 // Une seule ligne, la plus proche d'être atteinte : on se motive davantage quand l'arrivée est en vue.
 function bestSetEver(exoId, def){
@@ -44,9 +37,8 @@ function bestSetEver(exoId, def){
         if(!b || sc>b.sc) b = { sc, r:st.reps, w:st.weight||0 }; } }
     return b; });
 }
-// Ce que la carte « Cette semaine » ne dit pas déjà : la semaine, la série en jeu, le retour en force et la
-// promesse du jour sont dans la carte (refonte 5.0 : pas de doublon) ; restent les alertes de force,
-// le record à battre et le trophée presque gagné.
+// En bas de « Ma semaine » : une alerte de force, le record à battre dans la séance prête, ou le trophée presque
+// gagné.
 function nextGoal(){
   const da = S.settings.trend!==false && typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
   // un muscle qui perd vraiment de la force (plus de 3 semaines sans séance) reste l'alerte la plus importante
@@ -74,19 +66,7 @@ function nextGoalHTML(){
   if(S.settings.nextGoal===false) return "";
   const g = nextGoal(); if(!g) return "";
   const ring = g.pct==null ? "" : `<span class="gl-ring" style="--p:${Math.round(g.pct*100)}" aria-hidden="true"></span>`;
-  return `<button class="goal-line ${g.warn?"warn":""} stagger" style="--i:1" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
-}
-// rattrapage : une séance prévue cette semaine a été manquée ; on propose de la faire aujourd'hui
-// (seulement s'il n'y a rien de prévu aujourd'hui ni de séance déjà faite)
-function missedCardHTML(){
-  if(sessionsToday().length || plannedTemplate() || (S.draft && S.draft.startedAt)) return "";
-  const m = missedPlanned(); if(!m) return "";
-  return `<div class="dl-card miss stagger" style="--i:1">
-    <span class="dl-ic">${ii("repeat")}</span>
-    <div class="dl-main"><div class="dl-t">Séance manquée : ${esc(m.t.n)}</div>
-      <div class="dl-s">Prévue ${JOURS[parseISO(m.iso).getDay()]}. Une séance décalée vaut bien mieux qu'une séance sautée.</div>
-      <div class="dl-act"><button class="btn sm" data-a="missCatchUp" data-id="${m.t.id}">La faire aujourd'hui</button><button class="btn tertiary sm" data-a="missSkip" data-iso="${m.iso}" data-id="${m.t.id}">Laisser passer</button></div></div>
-  </div>`;
+  return `<button class="goal-line ${g.warn?"warn":""}" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
 }
 // dose d'un exercice : « 3 × 8–12 reps », « 3 × 30 s », étirements en secondes
 function tplDose(exoId, sets){
@@ -98,117 +78,6 @@ function propDose(ex){
   const def = EXO_MAP[ex.exoId], r = ex.targetReps, rl = r[0]===r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`;
   return isStretch(def) ? `${rl} s${def.uni ? " · chaque côté" : ""}` : `${ex.targetSets} × ${rl}${isTimed(def) ? " s" : " rép."}${ex.sets[0]&&ex.sets[0].weight?" · "+fmtLoad(def, ex.sets[0].weight):""}`;
 }
-// la liste de la carte du jour : trois exercices, puis « Voir les N exercices » (déplié sur place) ;
-// toucher un exercice ouvre sa fiche
-function heroListHTML(entries){
-  const rows = entries.map((e,i)=>{ const d = EXO_MAP[e.id]; if(!d) return "";
-    return `<button class="hl-row${i>=3?" more":""}" data-a="showExoInfo" data-id="${d.id}" aria-label="${esc(d.n)}, ${esc(e.dose)} : voir la fiche">${exoIcon(d)}<span class="hl-txt"><span class="t">${esc(d.n)}</span><span class="s">${esc(e.dose)}</span>${e.why ? `<span class="w">${esc(e.why)}</span>` : ""}</span></button>`; }).join("");
-  const n = entries.length;
-  return `<div class="hero-list${heroAll ? " all" : ""}">${rows}${n>3 ? `<button class="hl-toggle" data-a="heroMore" aria-expanded="${heroAll}">${heroAll ? "Voir moins" : `Voir les ${n} exercices`}</button>` : ""}</div>`;
-}
-// Séance du jour déjà faite : une ligne d'état compacte (le détail est à un toucher)
-function doneCardHTML(){
-  const today = sessionsToday(); if(!today.length) return "";
-  const s = today[today.length-1];
-  return `<button class="hero done stagger" style="--i:2" data-a="openSessionDetail" data-id="${s.id}" aria-label="Séance du jour faite : ${esc(sessionTitle(s))}, voir le détail">
-    <span class="hero-badge">${icon("check")}</span>
-    <span class="hd-main"><span class="hero-eyebrow">Séance du jour faite</span>
-      <span class="hero-title">${esc(sessionTitle(s))}</span>
-      <span class="hero-meta"><span>${fmtDuration(s.durationSec||0)}</span><span>${nb(sessionSetCount(s),"série")}</span><span>${sessionVolume(s) ? fmtKg(sessionVolume(s)) : sessionReps(s)+" rép."}</span></span></span>
-    <span class="chev">${icon("chev")}</span>
-  </button>`;
-}
-// La carte principale : d'abord TA séance (composée, prévue ou à composer) ; la proposition
-// de l'app n'y apparaît que si on l'a choisie (« Proposée par l'app »). Un seul bouton fort.
-function heroKind(mode, draft){
-  if(sessionsToday().length) return "done";
-  if(mode==="proposal") return draft.exos.length ? "proposal" : "";
-  if(S.custom.exos.length) return "custom";
-  return plannedTemplate() ? "planned" : "compose";
-}
-function heroHTML(mode, draft, force){
-  const kind = force || heroKind(mode, draft);
-  if(kind==="done") return doneCardHTML();
-  if(kind==="compose"){
-    const pend = S.custom.pendingDays && S.custom.pendingDays.length;
-    return `<div class="hero compose stagger" style="--i:2">
-      <div class="hero-hd"><span class="hero-title">Compose ta séance</span></div>
-      ${pend ? `<span class="hero-sub">Pour le ${pendingDaysLabel()}</span>` : ""}
-      <button class="hero-go" data-a="customAddOpen">Choisir mes exercices</button>
-      <div class="hero-alts">${appPicksOn() ? `<button class="hero-alt" data-a="todayMode" data-v="proposal">Ou laisse l'app choisir</button>` : `<button class="hero-alt" data-a="chooseSession">Choisir une autre séance</button>`}</div>
-    </div>`;
-  }
-  let tag = "", title, meta, entries, act, mod = "";
-  const planned = plannedTemplate();
-  if(kind==="planned"){
-    title = esc(planned.n);
-    entries = planned.exos.map(e=>({ id:e.exoId, dose:tplDose(e.exoId, e.sets) }));
-    meta = [nb(planned.exos.length, "exercice"), nb(planned.exos.reduce((a,e)=>a+e.sets,0), "série"), `≈ ${tplMinutes(planned)} min`];
-    act = `data-a="startTemplate" data-id="${planned.id}"`;
-    mod = `<button class="hero-mod" data-a="heroEditPlanned" data-id="${planned.id}">Modifier</button>`;
-  } else if(kind==="custom"){
-    tag = !customEdit && customDiffers(customTpl()) ? "Modifiée pour aujourd'hui" : "";
-    title = esc(S.custom.name||"Ma séance");
-    entries = S.custom.exos.map(e=>({ id:e.exoId, dose:tplDose(e.exoId, e.sets) }));
-    meta = [nb(entries.length, "exercice"), nb(S.custom.exos.reduce((a,e)=>a+e.sets,0), "série"), `≈ ${estimateMinutes({ exos:S.custom.exos.map(e=>({ exoId:e.exoId, sets:new Array(e.sets).fill(0) })) })} min`];
-    act = `data-a="startCustom"`;
-    mod = `<button class="hero-mod" data-a="heroEdit">Modifier</button>`;
-  } else {
-    const t = SESSION_TYPE_MAP[draft.type]||SESSION_TYPES[0], rt = SESSION_TYPE_MAP[draft.resolvedType];
-    tag = draft.source==="imported" ? "Programme importé" : draft.tailored ? tailorTag(draft.tailored) : "Proposée par l'app";
-    title = draft.source==="imported" || draft.tailored ? esc(draft.name||"Séance importée") : draft.type==="auto" && rt ? rt.n : t.n;
-    entries = draft.exos.map(ex=>({ id:ex.exoId, dose:propDose(ex), why:ex.why }));
-    meta = [nb(mainExos(draft).length, "exercice"), nb(mainExos(draft).reduce((t,e)=>t+e.sets.length,0), "série"), `≈ ${estimateMinutes(draft)} min`];
-    act = `data-a="startSession"`;
-    mod = `<button class="hero-mod" data-a="propAdjust" aria-expanded="false">Ajuster</button>`;
-  }
-  // en édition (Modifier, Ajuster), la liste éditable suit la carte : la carte ne la répète pas, et on ne
-  // lance rien d'ici. On modifie, « OK », puis « Commencer » (comme l'édition d'une liste sur iOS)
-  const editing = (kind==="custom" && customEdit) || (kind==="proposal" && (propAdjust || !draft.exos.length));
-  // en édition : un seul bouton, « OK », à la place de « Modifier » ; s'il y a eu des changements, c'est la
-  // feuille d'actions qui propose de les garder ou de les annuler. La liste éditable suit, collée à la carte.
-  if(editing) mod = `<button class="hero-mod on" data-a="${kind==="custom" ? "heroEdit" : "propAdjust"}"${kind==="custom" ? "" : ` aria-expanded="true"`}>OK</button>`;
-  return `<div class="hero ${kind}${editing ? " editing" : ""} stagger" style="--i:2">
-    <div class="hero-hd"><span class="hero-title">${title}</span>${mod}</div>
-    <span class="hero-meta">${tag ? `<span class="hero-tag">${tag}</span>` : ""}${meta.map(m=>`<span>${m}</span>`).join("")}</span>
-    ${editing ? "" : `${heroListHTML(entries)}
-    <button class="hero-go" ${act}>Commencer</button>
-    <div class="hero-alts"><button class="hero-alt" data-a="chooseSession">Choisir une autre séance</button></div>`}
-  </div>`;
-}
-// Le Rewind prêt (mois ou année écoulés) : juste sous la séance du jour, pour ne pas passer inaperçu
-function rewindNudgeHTML(){
-  const r = recapNudge(); if(!r) return "";
-  const what = r.kind==="year" ? `${r.key}` : deMois(MOIS_LONG[parseISO(r.key+"-01").getMonth()]);
-  return `<div class="backup-nudge rc-nudge stagger" style="--i:3">${sfIcon("sparkles","orange")}<div class="grow"><div class="t">Ton Rewind ${what} est prêt</div><div class="s">Revis ${r.kind==="year" ? "ton année" : "ton mois"} en une minute.</div></div><div class="bn-act"><button data-a="openRewind" data-kind="${r.kind}" data-key="${r.key}">Lancer</button><button class="later" data-a="recapLater">Plus tard</button></div></div>`;
-}
-// Un seul rappel à la fois : pendant que le Rewind est proposé, la sauvegarde attend (en bas de l'accueil)
-function nudgeHTML(){
-  if(recapNudge()) return "";
-  if(backupDue()) return `<div class="backup-nudge stagger" style="--i:7">${sfIcon("download","green")}<div class="grow"><div class="t">Sauvegarde conseillée</div><div class="s">${S.sessions.length} séances sont enregistrées uniquement sur ce téléphone.</div></div><div class="bn-act"><button data-a="backupData">Sauvegarder</button><button class="later" data-a="backupLater">Plus tard</button></div></div>`;
-  return "";
-}
-
-// ---------- aperçu ----------
-function renderTodayPreview(draft){
-  const mode = S.settings.todayTab==="proposal" ? "proposal" : "custom";
-  return `<div class="navbar"><div class="nb-title">Aujourd'hui</div></div><div class="content home">
-    <div class="home-head stagger" style="--i:0">
-      <div class="eyebrow">${fmtDate(todayISO(),"long")}</div>
-      <h1 class="lt">${greeting()}</h1>
-    </div>
-    ${deloadCardHTML() || missedCardHTML() || nextGoalHTML()}
-    ${whyReminder() && !sessionsToday().length ? `<div class="why-card stagger" style="--i:2"><div class="why-k">${ii("flame")} Ton pourquoi</div><div class="why-t">« ${esc(whyReminder())} »</div><div class="why-s">${daysSinceLastSession()} jours sans séance : une seule suffit pour reprendre le fil.</div><button class="btn secondary sm why-go" data-a="startExpress">${icon("timer")} Séance express · 10 min</button></div>` : ""}
-    ${sessionsToday().length ? doneCardHTML() : ""}
-    <div class="seg-pane ${mode} ${paneDir?"from-"+paneDir:""}">${sessionsToday().length ? "" : heroHTML(mode, draft)}${mode==="custom" ? customPaneHTML() : proposalPaneHTML(draft)}</div>
-    ${rewindNudgeHTML()}
-    ${weekCardHTML()}
-    ${templatesHTML()}
-    ${nudgeHTML()}
-  </div>`;
-}
-
-let paneDir = ""; // sens du glissement quand on change de section
 let freshIds = new Set(); // exercices qui viennent d'être ajoutés : animation d'apparition
 function exoRowHTML(def, sub, i, actions, app){
   const fresh = freshIds.has(def.id);
@@ -221,70 +90,36 @@ function exoRowHTML(def, sub, i, actions, app){
 }
 function catLabel(def){ const c = EXO_CATS.find(c=>c.id===exoCategory(def)); return c ? c.n : ""; }
 
-// La séance proposée : d'abord la liste, simple (toucher un exercice ouvre sa fiche), avec deux gestes à portée :
-// « Autre proposition » et « Ajuster ». Ajuster déplie les réglages fins (type de séance, nombre d'exercices,
-// remplacer ou retirer un exercice, en ajouter un) : peu de choix à la fois (loi de Hick), tout reste à un toucher.
+// La séance proposée en cours d'ajustement (« Ajuster ») : type de séance, nombre d'exercices, remplacer ou retirer
+// un exercice, en ajouter un, autre proposition
 let propAdjust = false;
 function proposalPaneHTML(draft){
-  const imported = draft.source==="imported", adj = propAdjust || !draft.exos.length;
-  const heroShown = !sessionsToday().length; // sinon la carte principale porte déjà le « C'est parti »
-  const typeChips = SESSION_TYPES.map(t=>`<button class="type-chip ${!imported&&draft.type===t.id?"on":""}" data-a="setType" data-v="${t.id}">${t.n}</button>`).join("");
-  let hero;
-  if(imported){
-    hero = `<div class="plan-card stagger" style="--i:1">
-      <div class="pc-eyebrow">Programme importé</div>
-      <div class="pc-title">${esc(draft.name||"Séance importée")}</div>
-      <div class="pc-reason">${S.importedProgram.length} séance${S.importedProgram.length>1?"s":""} en attente dans ton programme.</div>
-      <button class="btn ghost sm" style="margin-top:8px;padding:0" data-a="dropImported">Revenir à la suggestion automatique</button>
-    </div>`;
-  } else {
-    const t = SESSION_TYPE_MAP[draft.type]||SESSION_TYPES[0], rt = SESSION_TYPE_MAP[draft.resolvedType];
-    const title = draft.tailored ? esc(draft.name) : draft.type==="auto" && rt ? rt.n : t.n;
-    const focus = focusMuscles(draft).slice(0,4);
-    const stim = draft.stim ? `<div class="pc-stim">${ii("target")}<span>${esc(draft.stim)}</span></div>` : "";
-    hero = heroShown ? (draft.reason || stim ? `<div class="pc-inline stagger" style="--i:5">${draft.reason ? esc(draft.reason) : ""}${stim}</div>` : "") : `<div class="plan-card stagger" style="--i:5">
-      <div class="pc-eyebrow">${draft.tailored ? tailorTag(draft.tailored) : draft.type==="auto"?"Choisie pour toi":"Séance proposée"}</div>
-      <div class="pc-title">${title}</div>
-      ${draft.reason?`<div class="pc-reason">${esc(draft.reason)}</div>`:""}${stim}
-      ${draft.exos.length?`<div class="pc-meta"><span>${nb(mainExos(draft).length, "exercice")}</span><span>${nb(mainExos(draft).reduce((t,e)=>t+e.sets.length,0), "série")}</span><span>≈ ${estimateMinutes(draft)} min</span></div>
-      <div class="pc-muscles">${focus.map(m=>`<span>${MUSCLE_MAP[m].n}</span>`).join("")}</div>`:""}
-    </div>`;
-  }
-  const types = adj && !imported ? `<div class="type-scroll">${typeChips}</div>` : "";
-  if(!draft.exos.length){
-    return `${types}${hero}
-      ${emptyHTML("toolbox", "Aucun exercice possible", "Aucun exercice disponible pour ce type de séance avec ton matériel. Choisis un autre type ou complète ton matériel dans Profil.")}`;
-  }
-  // exercices de force, puis (si le réglage est actif) le bloc d'étirements dans sa propre section
-  if(heroShown && !adj) return hero; // « Autre proposition » est dans « Choisir une autre séance »
-  const rowOf = (ex,i)=>exoRowHTML(EXO_MAP[ex.exoId], propDose(ex), i, adj ?
+  const imported = draft.source==="imported";
+  const types = imported ? "" : `<div class="type-scroll">${SESSION_TYPES.map(t=>`<button class="type-chip ${draft.type===t.id?"on":""}" data-a="setType" data-v="${t.id}">${t.n}</button>`).join("")}</div>`;
+  if(!draft.exos.length) return `${types}${emptyHTML("toolbox", "Aucun exercice possible", "Aucun exercice disponible pour ce type de séance avec ton matériel. Choisis un autre type ou complète ton matériel dans Profil.")}`;
+  const rowOf = (ex,i)=>exoRowHTML(EXO_MAP[ex.exoId], propDose(ex), i,
     `<button class="icon-btn" aria-label="Remplacer ${esc((EXO_MAP[ex.exoId]||{}).n||"")}" data-a="swapExoOpen" data-idx="${i}">${icon("swap")}</button>
-     <button class="icon-btn" aria-label="Retirer ${esc((EXO_MAP[ex.exoId]||{}).n||"")}" data-a="removeExo" data-idx="${i}">${icon("close")}</button>` : "");
+     <button class="icon-btn" aria-label="Retirer ${esc((EXO_MAP[ex.exoId]||{}).n||"")}" data-a="removeExo" data-idx="${i}">${icon("close")}</button>`);
   const main = mainExos(draft), mainN = main.length;
+  // exercices de force, puis (si le réglage est actif) le bloc d'étirements dans sa propre section
   const rows = draft.exos.map((ex,i)=>isStretchEntry(ex) ? "" : rowOf(ex,i)).join("");
   const coolRows = draft.exos.map((ex,i)=>isStretchEntry(ex) ? rowOf(ex,i) : "").join("");
   freshIds = new Set();
-  const glued = heroShown && adj;   // collée à la carte du jour en édition
-  return `${glued ? `<div class="group prop-list adj">${rows}</div>` : ""}
-    ${glued ? "" : types}
-    ${glued ? "" : hero}
-    ${adj ? `<div class="exo-count">
+  return `<div class="group prop-list adj">${rows}</div>
+    <div class="exo-count">
       <div class="ec-t"><b>${mainN}</b> exercice${mainN>1?"s":""} · ${main.reduce((t,e)=>t+e.sets.length,0)} séries · ≈ ${estimateMinutes(draft)} min</div>
       <div class="mini-step"><button aria-label="Un exercice de moins" data-a="draftCount" data-d="-1" ${mainN<=1?"disabled":""}>−</button><span>${mainN}</span><button aria-label="Un exercice de plus" data-a="draftCount" data-d="1" ${draft.exos.length>=10?"disabled":""}>+</button></div>
     </div>
-    ${!imported && mainN < Math.min(sessionSize(), draft.resolvedType==="core"?5:10) ? `<div class="ec-limit">Ton matériel limite ce type de séance à ${mainN} exercice${mainN>1?"s":""}. Le « + » ajoute un exercice d'un autre groupe.</div>` : ""}` : ""}
-    ${glued ? types : `<div class="group prop-list ${adj?"adj":""}" style="margin-top:8px">${rows}</div>`}
+    ${!imported && mainN < Math.min(sessionSize(), draft.resolvedType==="core"?5:10) ? `<div class="ec-limit">Ton matériel limite ce type de séance à ${mainN} exercice${mainN>1?"s":""}. Le « + » ajoute un exercice d'un autre groupe.</div>` : ""}
+    ${types}
     ${coolRows ? `<div class="cool-h">${ii("leaf")}<span>Étirements · retour au calme</span></div><div class="group cool-group">${coolRows}</div>` : ""}
     <div class="btnrow">
-      ${adj ? `<button class="btn tertiary sm" data-a="addExoOpen">${icon("plus")} Ajouter</button>` : ""}
+      <button class="btn tertiary sm" data-a="addExoOpen">${icon("plus")} Ajouter</button>
       ${imported?"":`<button class="btn tertiary sm" data-a="regenSession">${icon("repeat")} Autre proposition</button>`}
-      ${heroShown ? "" : `<button class="btn tertiary sm ${adj?"strong":""}" data-a="propAdjust" aria-expanded="${adj}">${adj ? `${icon("check")} Terminé` : `${icon("edit")} Ajuster`}</button>`}
-    </div>
-    ${heroShown ? "" : `<div class="btnrow"><button class="btn big" data-a="startSession">${icon("play")} Commencer cette séance</button></div>`}`;
+    </div>`;
 }
 
 // ---------- séances enregistrées & planning ----------
-function uiState(){ return S.settings.ui || (S.settings.ui = { planOpen:true }); }
 let openTpls = new Set();   // séances enregistrées dépliées
 
 function tplRegion(t){
@@ -296,31 +131,7 @@ function tplMinutes(t){ return estimateMinutes({ exos:t.exos.map(e=>({ exoId:e.e
 function daysLabel(days){ return days.slice().sort().map(d=>JOURS_COURTS[d]).join(" · "); }
 
 
-// ---------- « Cette semaine » ----------
-// Les 7 jours : fait, prévu, manqué (toucher un jour = y placer une séance enregistrée), et le compte de la semaine.
-// Au-dessus, le paysage de l'ascension si elle est « Complète » (weekAscHTML).
-function weekCardHTML(){
-  const goal = S.goals.daysPerWeek||3, done = sessionsThisWeek();
-  const today = todayISO(), monday = weekKey(today), doneDays = new Set(S.sessions.map(s=>s.date));
-  const days = JOURS_COURTS.map((j,i)=>{
-    const iso = addDaysISO(monday,i), t = S.templates.find(t=>(t.days||[]).includes(i)), isToday = iso===today;
-    // « manquée » seulement si la séance était déjà prévue ce jour-là (pas pour un programme créé après)
-    const ok = doneDays.has(iso), missed = t && iso<today && !ok && (!t.since || iso>=t.since);
-    const st = ok ? "done" : missed ? "missed" : t ? "plan" : "";
-    return `<button class="wk-day ${st}${isToday ? " today" : ""}" data-a="planDay" data-d="${i}" aria-label="${JOURS[(i+1)%7]} ${parseISO(iso).getDate()}${isToday ? ", aujourd'hui" : ""} : ${t ? esc(t.n) : "rien de prévu"}${ok ? ", séance faite" : ""}${missed ? ", séance manquée" : ""}">
-      <span class="wk-j" aria-hidden="true">${j.charAt(0)}</span><span class="wk-o">${ok ? icon("check") : ""}</span></button>`;
-  }).join("");
-  return `<section class="wk-sec stagger" style="--i:4">
-    <h2 class="sh wk-h"><span class="sh-t">Cette semaine</span></h2>
-    <div class="wk-card">
-      ${ascLevel()==="complete" ? weekAscHTML() : ""}
-      <div class="wk-week">
-        <div class="wk-days">${days}</div>
-        <div class="wk-foot"><span class="wk-cnt"><b>${done}</b> sur ${goal} séances</span></div>
-      </div>
-    </div>
-  </section>`;
-}
+// ---------- le paysage de l'ascension (« Complète ») ----------
 // La vraie scène de la montagne (view_ascent.js : chargée après l'affichage, puis gardée en image), où l'on en est
 // et la jauge vers le prochain camp (toucher = Mon ascension).
 function weekAscHTML(){
@@ -406,7 +217,11 @@ function tplBodyHTML(t){
     </div>`;
 }
 
-// toutes les séances, toujours ; chaque carte se déplie sur ses exercices
+// Profil, Mes séances : toutes, toujours ; chaque carte se déplie sur ses exercices. Modifier, dupliquer, supprimer
+// ou générer un programme depuis cette feuille y ramène (tplMark au départ, tplLeave à l'arrivée).
+let tplBack = false;
+function tplMark(){ tplBack = !!qs("#overlay .my-tpls"); }
+function tplLeave(ids){ if(!tplBack){ closeSheet(); return; } tplBack = false; ACT.openMyTpls({ ids }); }
 function tplListHTML(){ return `<div class="tpl-list">${S.templates.map(tplCardHTML).join("")}</div>`; }
 function templatesHTML(){
   if(!S.templates.length){
@@ -414,13 +229,12 @@ function templatesHTML(){
       <div class="tpl-empty">
         <div class="te-ico">${sfIcon("calPlan","red","lg")}</div>
         <div class="te-t">Mes séances</div>
-        <div class="te-s">Planifie une séance dans Mes séances : elle t'attendra ici.</div>
+        <div class="te-s">Compose une séance à l'accueil : enregistrée, elle t'attendra ici.</div>
         ${appPicksOn() ? `<button class="btn secondary sm" data-a="weekWizard"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Programme de la semaine</button>` : ""}
       </div>
     </div>`;
   }
   return `<div class="tpl-section stagger" style="--i:5">
-    <div class="sec-row"><h2 class="sec-h"><span>Mes séances</span><span class="sec-count">${S.templates.length}</span></h2></div>
     ${tplListHTML()}
     ${appPicksOn() ? `<button class="tpl-add wp-wizard" data-a="weekWizard"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg><span>Programme de la semaine</span></button>` : ""}
   </div>`;
@@ -430,14 +244,6 @@ function templatesHTML(){
 function pendingDaysLabel(){ return (S.custom.pendingDays||[]).slice().sort().map(d=>JOURS[(d+1)%7]).join(", "); }
 // glisser une ligne de Ma séance : nouvel ordre (la séance reste en édition)
 SORTS.custom = (i, j)=>ACT.customMove({ idx:i, d:j-i });
-// redessine la carte du jour et ce qui la suit, sur place (hauteur animée)
-function heroRerender(){
-  const v = qs("#v-today"), pane = v && qs(".seg-pane", v), draft = getOrCreateDraft();
-  if(!pane || draft.startedAt){ renderView("today"); return; }
-  const mode = S.settings.todayTab==="proposal" ? "proposal" : "custom";
-  morphHeight(pane, ()=>{ pane.innerHTML = `${sessionsToday().length ? "" : heroHTML(mode, draft)}${mode==="custom" ? customPaneHTML() : proposalPaneHTML(draft)}`; });
-  v._ver = DATA_VER;
-}
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?
 function customTpl(){ return S.custom.tplId && S.templates.find(x=>x.id===S.custom.tplId) || null; }
 const exoSig = list=>JSON.stringify(list.map(e=>[e.exoId, e.sets]));
@@ -448,30 +254,9 @@ function saveRowHTML(){
   const pend = S.custom.pendingDays && S.custom.pendingDays.length;
   return `<button class="save-row" data-a="saveTemplateOpen">${sfIcon("bookmarkG","indigo")}<span class="grow"><span class="t">${pend?`Prévoir pour le ${pendingDaysLabel()}`:"Ajouter à Mes séances"}</span></span><span class="chev">${icon("chev")}</span></button>`;
 }
+// Ma séance en cours de modification : la liste (séries, ordre, retrait), ajouter, compléter, enregistrer
 function customPaneHTML(){
-  const c = S.custom.exos;
-  const tail = "";
-  const done = sessionsToday().length;
-  if(c.length && !done && !customEdit) return "";
-  // séance du jour déjà faite : la suivante prend la même carte compacte (3 exercices, « Voir les N »,
-  // « Modifier ») au lieu d'une longue liste toujours éditable
-  const card = c.length && done ? heroHTML("custom", null, "custom") : "";
-  if(card && !customEdit) return card;
-  if(!c.length){
-    // la carte « Compose ta séance » est la carte principale ; ici seulement si une autre l'occupe
-    if(!done && !plannedTemplate()) return tail;
-    const pend = S.custom.pendingDays && S.custom.pendingDays.length;
-    return `<div class="builder-empty stagger" style="--i:4">
-      <div class="be-row"><div class="be-ico">${sfIcon("pencil","orange","lg")}</div>
-      <div><div class="be-t">${pend ? "Compose ta séance" : done ? "Encore une séance ?" : "Autre chose en tête ?"}</div>
-      ${pend ? `<div class="be-s">Pour le ${pendingDaysLabel()}</div>` : ""}</div></div>
-      <div class="be-actions">
-        <button class="btn secondary sm" data-a="customAddOpen">${icon("plus")} Choisir</button>
-        ${appPicksOn() ? `<button class="btn tertiary sm" data-a="customFill"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> L'app choisit</button>` : ""}
-      </div>
-    </div>${tail}`;
-  }
-  const rows = c.map((e,i)=>{
+  const rows = S.custom.exos.map((e,i)=>{
     const def = EXO_MAP[e.exoId]; if(!def) return "";
     const actions = `<div class="mini-step">
         <button aria-label="Moins de séries" data-a="customSets" data-idx="${i}" data-d="-1">−</button><span>${e.sets}×</span><button aria-label="Plus de séries" data-a="customSets" data-idx="${i}" data-d="1">+</button>
@@ -480,21 +265,12 @@ function customPaneHTML(){
     return exoRowHTML(def, `${catLabel(def)} · ${MUSCLE_MAP[def.muscles[0]].n}`, i, actions, e.app);
   }).join("");
   freshIds = new Set();
-  // la carte principale montre déjà nom, durée et « C'est parti » : ici, seulement la liste à éditer
-  const inHero = !done || !!card;
-  const sets = c.reduce((t,e)=>t+e.sets,0);
-  const preview = { exos: c.map(e=>({ exoId:e.exoId, sets:new Array(e.sets).fill(0) })) };
-  // dans la carte du jour, la liste continue la carte (même bloc) : pas de titre entre les deux
-  return `${card}${inHero ? "" : `<h2 class="sh"><span class="sh-t">${esc(S.custom.name||"Ma séance")}</span><span class="sh-actions"><button class="more danger" data-a="customClear">Vider</button></span></h2>
-    <div class="sh-sub">${nb(c.length, "exercice")} · ${nb(sets, "série")} · ≈ ${estimateMinutes(preview)} min</div>`}
-    <div class="group builder" data-sort="custom">${rows}</div>
+  return `<div class="group builder" data-sort="custom">${rows}</div>
     <div class="btnrow">
       <button class="btn tertiary sm" data-a="customAddOpen">${icon("plus")} Ajouter</button>
       ${appPicksOn() ? `<button class="btn tertiary sm" data-a="customFill"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Compléter</button>` : ""}
     </div>
-    ${saveRowHTML()}
-    ${inHero ? "" : `<div class="btnrow"><button class="btn big" data-a="startCustom">${icon("play")} Commencer ma séance</button></div>`}
-    ${tail}`;
+    ${saveRowHTML()}`;
 }
 
 // ---------- sélecteur d'exercices (recherche, filtre musculaire, multi-sélection) ----------
@@ -1296,7 +1072,8 @@ function openPlanDaySheet(day){
         ${cur?`<div class="btnrow"><button class="btn ghost" data-a="planSet" data-d="${day}">Ne rien prévoir le ${label}</button></div>`:""}`
       : emptyHTML("bookmarkG", "Mes séances est vide", "Compose une séance : tu pourras la garder pour ce jour.", "", "padding:24px 20px")}
       <div class="btnrow"><button class="btn ${S.templates.length?"secondary":""}" data-a="planNew" data-d="${day}">${icon("plus")} Composer une séance pour le ${label}</button></div>
-    </div>`);
+    </div>`, { child:true, restore:()=>openPlanDaySheet(day) });
+  sheetBackHead();
 }
 // À l'ouverture (et quand on planifie le jour même) : charge la séance prévue aujourd'hui dans « Ma séance »
 function applyPlannedSession(force){
@@ -1364,31 +1141,21 @@ document.addEventListener("pointercancel", endSwipe);
 document.addEventListener("ascen:suspend", endSwipe);
 
 Object.assign(ACT, {
-  // Ma séance ↔ séance de l'app (liens de la carte principale) : seul le bloc de la séance change ; sa hauteur
-  // suit et le nouveau contenu arrive du côté choisi, le reste de l'accueil ne bouge pas
+  openMyTpls(d){
+    openSheet(`<div class="sheet-hd"><span class="t">Mes séances</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
+      <div class="sheet-body home my-tpls">${templatesHTML()}</div>`, { tall:true, restore:()=>ACT.openMyTpls() });
+    [].concat(d && d.ids || []).forEach((id, k)=>{ const c = qs(`#overlay .tpl-card2[data-id="${id}"]`); if(!c) return;
+      if(!k) c.scrollIntoView({ block:"center" }); c.style.setProperty("--k", k); c.classList.add("pop-in"); setTimeout(()=>c.classList.remove("pop-in"), 1200); });
+  },
+  tplMenuClose(){ tplLeave(); },
+  // ta séance ou celle de l'app (« Choisir une séance ») : seule la carte change, du côté choisi
   todayMode(d){
     if(S.settings.todayTab===d.v) return;
-    S.settings.todayTab = d.v; propAdjust = false; heroAll = false; customEdit = false; save();
-    const v = qs("#v-today"), pane = v && qs(".seg-pane", v), draft = getOrCreateDraft();
-    if(!pane || draft.startedAt){ renderView("today"); return; }
-    sfx("swipe");
-    const html = `${sessionsToday().length ? "" : heroHTML(d.v, draft)}${d.v==="custom" ? customPaneHTML() : proposalPaneHTML(draft)}`;
-    morphHeight(pane, ()=>{ pane.className = "seg-pane "+d.v; pane.innerHTML = html; });
-    if(pane.animate && !reducedMotion()){
-      const dx = d.v==="proposal" ? 28 : -28;
-      try{ pane.animate([{ opacity:0, transform:`translateX(${dx}px)` }, { opacity:1, transform:"none" }], { duration:320, easing:"cubic-bezier(.2,.8,.2,1)" }); }catch(e){}
-    }
-    v._ver = DATA_VER; // l'écran reste à jour : pas de reconstruction au prochain passage
-  },
-  // carte du jour : « Voir les N exercices » déplié sur place, sans reconstruire
-  heroMore(d, el){
-    heroAll = !heroAll; const list = el && el.closest(".hero-list"); if(!list){ changed(); return; }
-    const n = qsa(".hl-row", list).length;
-    morphHeight(list, ()=>{ list.classList.toggle("all", heroAll); el.textContent = heroAll ? "Voir moins" : `Voir les ${n} exercices`; el.setAttribute("aria-expanded", heroAll); });
-    sfx(heroAll ? "open" : "close");
+    S.settings.todayTab = d.v; propAdjust = false; customEdit = false; save(); sfx("swipe"); renderTodaySoft();
   },
   // « Modifier » : la liste devient éditable (séries, retrait, ajout, enregistrement) ; « OK » la referme
   heroEdit(){
+    if(sheetShown()) closeSheet();   // « Modifier » vient de la feuille de la séance
     const t = customTpl();
     if(customEdit && customDiffers(t) && S.custom.oneOff!==exoSig(S.custom.exos)){
       return actionSheet({ label:"Garder les modifications", msg:`Tu as modifié « ${esc(t.n)} ». Ces changements valent :`,
@@ -1396,7 +1163,6 @@ Object.assign(ACT, {
           { t:"Aussi pour les prochaines fois", run:()=>{
             t.exos = S.custom.exos.map(e=>({ exoId:e.exoId, sets:e.sets })); delete S.custom.oneOff; save();
             ACT.heroEditDone();
-            const l = qs("#v-today .tpl-list"); if(l) l.outerHTML = tplListHTML();
             toast(`« ${t.n} » mise à jour dans Mes séances`, "check"); } }],
         cancel:"Annuler les modifications", cancelA:"heroRevert", cancelDanger:true });
     }
@@ -1415,18 +1181,13 @@ Object.assign(ACT, {
   // la séance prévue se modifie sur place, comme celle du jour (sa copie du jour devient éditable)
   heroEditPlanned(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false; save();
+    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false; save(); closeSheet();
     ACT.heroEditDone();
   },
   heroEditDone(){
     if(!customEdit) editSnap(); else heroSnap = null;
-    customEdit = !customEdit; sfx(customEdit ? "open" : "close");
-    const v = qs("#v-today"), pane = v && qs(".seg-pane", v), draft = getOrCreateDraft();
-    if(!pane || draft.startedAt){ renderView("today"); return; }
-    morphHeight(pane, ()=>{ pane.innerHTML = `${sessionsToday().length ? "" : heroHTML("custom", draft)}${customPaneHTML()}`; });
-    v._ver = DATA_VER;
+    customEdit = !customEdit; sfx(customEdit ? "open" : "close"); heroRerender();
   },
-  // « Choisir une autre séance » : tes séances enregistrées, la séance de l'app, l'express, composer
   // « Choisir une autre séance » : trois familles bien distinctes, comme des sections iOS : tes séances
   // (Mes séances), celle que l'app propose, et ce qui se décide sur le moment (express, composer)
   chooseSession(){
@@ -1444,7 +1205,8 @@ Object.assign(ACT, {
       row("csCompose", sfIcon("pencil", "blue"), "Composer moi-même")];
     const sec = (h, rows)=>rows.length ? `<h2 class="sh">${h}</h2><div class="group">${rows.join("")}</div>` : "";
     openSheet(`<div class="sheet-hd"><span class="t" id="ovTitle">Choisir une séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body cs-body">${sec("Mes séances", mine)}${sec("Composée par l'app", app)}${sec("Sur le moment", now)}</div>`);
+      <div class="sheet-body cs-body">${sec("Mes séances", mine)}${sec("Composée par l'app", app)}${sec("Sur le moment", now)}</div>`, { child:true, restore:()=>ACT.chooseSession() });
+    sheetBackHead();
   },
   csTemplate(d){ ACT.loadTemplate({ id:d.id }); },
   csMine(){ closeSheet(); ACT.todayMode({ v:"custom" }); },
@@ -1458,12 +1220,8 @@ Object.assign(ACT, {
     const sn = heroSnap, changed = propAdjust && sn && sn.draft && JSON.stringify(sn.draft)!==JSON.stringify(S.draft);
     if(changed) setTimeout(()=>toast("Séance modifiée", "check", ()=>{ S.draft = sn.draft; save(); heroRerender(); }), 0);
     heroSnap = propAdjust ? null : { draft: clone(getOrCreateDraft()) };
-    propAdjust = !propAdjust; sfx(propAdjust ? "open" : "close");
-    const v = qs("#v-today"), pane = v && qs(".seg-pane", v), draft = getOrCreateDraft();
-    if(!pane || draft.startedAt){ renderView("today"); return; }
-    const html = `${sessionsToday().length ? "" : heroHTML("proposal", draft)}${proposalPaneHTML(draft)}`;
-    morphHeight(pane, ()=>{ pane.innerHTML = html; });
-    v._ver = DATA_VER;
+    if(sheetShown()) closeSheet();
+    propAdjust = !propAdjust; sfx(propAdjust ? "open" : "close"); heroRerender();
   },
   pickerCat(d){
     picker.cat = d.v || null;
@@ -1490,12 +1248,13 @@ Object.assign(ACT, {
     const day = +d.d;
     S.templates.forEach(t=>{ t.days = (t.days||[]).filter(x=>x!==day); });
     if(d.id){ const t = S.templates.find(x=>x.id===d.id); if(t){ t.days.push(day); t.since = todayISO(); } }
-    save(); closeSheet(); changed();
     if(day===weekdayIdx(todayISO())) applyPlannedSession(true);
+    // ouverte depuis « Ma semaine » : on y revient, le jour y est rempli
+    save(); if(sheetStack.length){ dirtyOnClose = true; sheetBack(); } else { closeSheet(); changed(); }
     toast(d.id ? `Planifié le ${JOURS[(day+1)%7]}` : "Jour libéré");
   },
   templateMenu(d){
-    const t = S.templates.find(x=>x.id===d.id); if(!t) return;
+    const t = S.templates.find(x=>x.id===d.id); if(!t) return; tplMark();
     openModal(`<div class="tm-head r-${tplRegion(t)}"><span class="tc-bar"></span><div><div style="font-weight:700;font-size:calc(17rem/17)">${esc(t.n)}</div>
       <div class="hr-note" style="margin:2px 0 0">${nb(t.exos.length, "exercice")} · ${(t.days||[]).length?daysLabel(t.days):"aucun jour fixe"}</div></div></div>
       <div class="menu-list">
@@ -1505,7 +1264,7 @@ Object.assign(ACT, {
         <button data-a="duplicateTemplate" data-id="${t.id}">${icon("bookmark")}<span>Dupliquer</span></button>
         <button class="danger" data-a="deleteTemplate" data-id="${t.id}">${icon("trash")}<span>Supprimer</span></button>
       </div>
-      <button class="btn ghost" style="height:40px;margin-top:6px" data-a="closesheet">Fermer</button>`);
+      <button class="btn ghost" style="height:40px;margin-top:6px" data-a="tplMenuClose">Fermer</button>`);
   },
   toggleTpl(d, el){
     const open = !openTpls.has(d.id);
@@ -1525,8 +1284,8 @@ Object.assign(ACT, {
   },
   startTemplate(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() };
-    closeSheet();
+    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() }; customEdit = false;
+    closeSheet(); if(currentTab!=="today") switchTab("today");
     ACT.startCustom();
   },
   duplicateTemplate(d){
@@ -1534,16 +1293,15 @@ Object.assign(ACT, {
     const copy = { id:uid(), n:`${t.n} (copie)`, days:[], exos:clone(t.exos) };
     S.templates.splice(S.templates.indexOf(t)+1, 0, copy);
     openTpls.add(copy.id);
-    closeSheet(); save(); changed(); toast("Séance dupliquée");
+    save(); changed(); tplLeave(copy.id); toast("Séance dupliquée");
   },
   planNew(d){
-    // même chemin que partout : on compose dans « Ma séance », puis on l'enregistre pour ce jour
-    const day = +d.d;
-    if(S.custom.tplId || !S.custom.exos.length) S.custom = { exos:[], pendingDays:[day] };
-    else S.custom.pendingDays = [day];
-    S.settings.todayTab = "custom";
-    closeSheet(); save(); scrollTodayTop(); renderTodaySoft();
-    toast(`Compose ta séance, puis enregistre-la pour ${JOURS[(day+1)%7]}`);
+    // même chemin que partout : on choisit les exercices, puis on enregistre la séance pour ce jour
+    const day = +d.d, keep = !S.custom.tplId && S.custom.exos.length;
+    if(keep){ S.custom.pendingDays = [day]; editSnap(); customEdit = true; } else { S.custom = { exos:[], pendingDays:[day] }; customEdit = false; }
+    S.settings.todayTab = "custom"; closeSheet(); save();
+    if(currentTab!=="today") switchTab("today"); else renderTodaySoft();
+    if(!keep) ACT.customAddOpen();
   },
   pickerInfo(d){ const l = qs("#pickerList"); if(picker && l) picker.scroll = l.scrollTop; ACT.showExoInfo({ id:d.id }); },
   swapFromInfo(d){
@@ -1699,6 +1457,7 @@ Object.assign(ACT, {
   startExpress(){
     if(S.draft && S.draft.startedAt) return;
     const s = buildExpressSession(); if(!s.exos.length) return;
+    tipClose();
     S.draft = s; S.draft.startedAt = new Date().toISOString(); warmStart(S.draft);
     liveFocusIdx = 0; completeShown = false;
     save(); scrollTodayTop(); renderViewAnimated("today");
@@ -1725,18 +1484,17 @@ Object.assign(ACT, {
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
     S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() };
     S.settings.todayTab = "custom"; t.exos.forEach(e=>freshIds.add(e.exoId));
-    save(); renderTodaySoft(); toast(`« ${t.n} » est prête dans Ma séance`, "repeat");
+    customEdit = false; tipClose(); save(); renderTodaySoft(); toast(`« ${t.n} » est prête`, "repeat");
   },
   // « Laisser passer » écarte toutes les séances manquées de la semaine (avant : une seule, la suivante réapparaissait)
   missSkip(){ const keys = missedAll().map(m=>m.iso+":"+m.t.id), from = addDaysISO(todayISO(), -14);
     S.meta.missSkips = (Array.isArray(S.meta.missSkips) ? S.meta.missSkips : []).filter(k=>k.slice(0,10)>=from).concat(keys);
-    delete S.meta.missSkip; save(); changed(); },
+    delete S.meta.missSkip; tipClose(); save(); changed(); },
   loadTemplate(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false; heroAll = false;
+    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false;
     t.exos.forEach(e=>freshIds.add(e.exoId));
-    closeSheet(); save(); renderTodaySoft(); toast(`« ${t.n} » est prête dans Ma séance`);
-    setTimeout(()=>{ const g = qs("#v-today .group.builder"); if(g) g.scrollIntoView({ behavior:"smooth", block:"center" }); }, 260);
+    closeSheet(); save(); renderTodaySoft(); if(currentTab!=="today") switchTab("today"); toast(`« ${t.n} » est prête`);
   },
   deleteTemplate(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
@@ -1744,7 +1502,7 @@ Object.assign(ACT, {
       const i = S.templates.indexOf(t), wasCustom = S.custom.tplId===d.id;
       S.templates = S.templates.filter(x=>x.id!==d.id);
       if(wasCustom) delete S.custom.tplId;
-      save(); changed();
+      save(); changed(); if(tplBack) tplLeave();
       toast(`« ${t.n} » supprimée`, "trash", ()=>{
         if(S.templates.some(x=>x.id===t.id)) return;
         S.templates.splice(Math.min(i, S.templates.length), 0, t); if(wasCustom) S.custom.tplId = t.id; save(); changed();

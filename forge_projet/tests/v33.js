@@ -17,12 +17,13 @@ const OUT = path.join(OUT_ROOT, 'v33'); fs.mkdirSync(OUT, { recursive: true });
   await page.goto('file://' + path.resolve(process.argv[2]));
   await page.waitForSelector('#splash', { state: 'detached', timeout: 8000 }); await wait(500);
   // 1. carte principale « Compose ta séance » : Choisir + L'app choisit (+ le lien discret « Sur mesure », 2.8.0)
-  const card = await page.$$eval('.hero.compose button', b => b.map(x => x.dataset.a));
+  const card = await page.$$eval('#v-today .hero.compose button', b => b.map(x => x.dataset.a));
   // (loi de Hick : « L'app choisit » ouvre la séance de l'app, une seule voie au lieu de deux)
-  log('Compose card buttons:', card.join(',')); if (card.join() !== 'customAddOpen,todayMode') fail('un seul « L\'app choisit »');
+  log('Compose card buttons:', card.join(',')); if (card.join() !== 'chooseSession,customAddOpen') fail('composer, ou choisir une séance prête');   // 2.16.0 : « L'app choisit » est dans « Choisir une séance »
   await shot('01_compose');
   // 2. carte du jour : chaque exercice de la liste ouvre sa fiche
   await page.evaluate(() => { S.settings.todayTab = 'proposal'; getOrCreateDraft(); renderView('today'); document.getElementById('v-today').scrollTop = 0; }); await wait(500);
+  await page.evaluate(() => ACT.openHero()); await wait(600);   // 2.16.0 : la liste est dans la feuille de la séance
   const hp = await page.$$eval('.hero-list .hl-row', b => b.map(x => x.dataset.a + ':' + x.dataset.id));
   log('Hero pictos:', hp.length, hp[0]); if (!hp.length || !hp.every(x => x.startsWith('showExoInfo:'))) fail('pictogrammes touchables');
   await page.click('.hero-list .hl-row >> nth=0'); await wait(600);

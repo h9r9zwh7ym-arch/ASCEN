@@ -22,26 +22,26 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       .map((d, i) => ({ id: 'r' + i, date: d, exos: [{ exoId: 'pompes', sets: [{ reps: 12, done: true }] }] }));
     S.meta.lastBackup = '2026-09-01'; S.meta.backupSessions = 0; delete S.meta.backupSnooze;
     sessionTouched(); save(); switchTab('today'); renderView('today'); }, day);
-  const state = () => page.evaluate(() => { const n = document.querySelector('#v-today .rc-nudge'), card = document.querySelector('#v-today .hero'), week = document.querySelector('#v-today .week-card, #v-today [class*="week"]');
-    return { t: n ? n.querySelector('.t').textContent : '', kind: n ? n.querySelector('[data-a="openRewind"]').dataset.kind : '',
-      underHero: !!(n && card && (card.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)), beforeWeek: !!(n && week && (n.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING)),
-      backup: !!document.querySelector('#v-today .backup-nudge:not(.rc-nudge)') }; });
+  // 2.16.0 : le Rewind est le conseil de la carte (une ligne, le reste dans sa feuille) ; la sauvegarde est dans le Profil
+  const state = () => page.evaluate(() => { const n = document.querySelector('#v-today .hero .hero-tip'), k = homeTip(), rw = !!(k && k.k === 'rewind');
+    return { t: rw && n ? n.textContent : '', kind: rw ? k.r.kind : '', inCard: !!n, backup: !!document.querySelector('.tabbtn[data-id="profil"] .tb-dot') }; });
+  const tip = async a => { await page.click('#v-today .hero-tip'); await page.waitForTimeout(600); await page.click(`#overlay .tip-body [data-a="${a}"]`); await page.waitForTimeout(900); };
 
-  // 1. 5 janvier : le Rewind de l'année, sous la séance du jour, la sauvegarde attend
+  // 1. 5 janvier : le Rewind de l'année, dans la carte de la séance ; la sauvegarde se signale à part, sur l'onglet Profil
   await at('2027-01-05'); await page.waitForTimeout(500);
   const y = await state(); await page.screenshot({ path: path.join(OUT, 'year.png') });
   log('5 janv. :', JSON.stringify(y));
-  if (y.kind !== 'year' || !/Rewind 2026 est prêt/.test(y.t) || !y.underHero || y.backup) fail('Rewind de l\'année proposé en janvier, avant la sauvegarde');
+  if (y.kind !== 'year' || !/Rewind 2026 est prêt/.test(y.t) || !y.inCard || !y.backup) fail('Rewind de l\'année proposé en janvier');
   // « Plus tard » : celui de décembre prend la suite
-  await page.click('#v-today .rc-nudge .later'); await page.waitForTimeout(600);
+  await tip('recapLater');
   const m = await state(); log('Après « Plus tard » :', JSON.stringify(m));
   if (m.kind !== 'month' || !/Rewind de décembre/.test(m.t)) fail('puis le Rewind du mois');
-  // « Lancer » : il disparaît, la sauvegarde revient
-  await page.click('#v-today .rc-nudge [data-a="openRewind"]'); await page.waitForTimeout(900);
+  // « Lancer » : il disparaît
+  await tip('openRewind');
   await page.evaluate(() => { const x = document.querySelector('#rewind [data-a="rwClose"]'); if (x) x.click(); }); await page.waitForTimeout(700);
   await page.evaluate(() => renderView('today')); await page.waitForTimeout(400);
   const g = await state(); log('Après « Lancer » :', JSON.stringify(g));
-  if (g.t || !g.backup) fail('lancé : le Rewind disparaît, la sauvegarde revient');
+  if (g.t || !g.backup) fail('lancé : le Rewind disparaît, la sauvegarde reste signalée');
 
   // 2. 9 février : le Rewind de janvier (10 jours) ; 11 février : plus rien
   await page.evaluate(() => { S.sessions.push({ id: 'j1', date: '2027-01-08', exos: [{ exoId: 'pompes', sets: [{ reps: 12, done: true }] }] }, { id: 'j2', date: '2027-01-20', exos: [{ exoId: 'pompes', sets: [{ reps: 12, done: true }] }] }); sessionTouched(); });

@@ -32,9 +32,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2. barre d'état : couleur du fond en haut de page, de la barre de navigation après défilement
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
   const top = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
-  await page.evaluate(() => { document.querySelector('#v-today').scrollTop = 300; }); await wait(300);
+  await page.click('.tabbtn[data-id="profil"]'); await wait(500); await page.evaluate(() => { document.querySelector('#v-profil').scrollTop = 300; }); await wait(300);   // l'accueil tient sur l'écran (2.16.0) : on défile dans le Profil
   const scrolled = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
-  await page.evaluate(() => { document.querySelector('#v-today').scrollTop = 0; }); await wait(300);
+  await page.evaluate(() => { document.querySelector('#v-profil').scrollTop = 0; }); await wait(300);
   const back = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
   log('Status bar:', top, '→', scrolled, '→', back); if (top !== '#000000' || scrolled !== '#121213' || back !== top) fail('barre d\'état assortie à la barre de navigation');
 

@@ -64,7 +64,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2.9.0 : « Sur mesure » est dans « Choisir une autre séance » (sous-écran, « Retour » y ramène)
   const heroTl = await page.evaluate(() => !!document.querySelector('#v-today [data-a="tailorOpen"], #v-today .hero-tailor'));
   if (heroTl) fail('plus de lien « Sur mesure » sur la carte');
-  await page.click('#v-today [data-a="chooseSession"]'); await page.waitForTimeout(500);
+  await page.click('#v-today .hero-hd'); await page.waitForTimeout(600); await page.click('#overlay [data-a="chooseSession"]'); await page.waitForTimeout(600);
   await page.click('#overlay [data-a="csTailor"]'); await page.waitForTimeout(600);
   const sh = await page.evaluate(() => { const ov = document.querySelector('#overlay'), sheet = ov.querySelector('.sheet:not(.sheet-kept):not(.nav-leaving):not(.nav-ghost)'), b = sheet.getBoundingClientRect();
     const tiles = [...sheet.querySelectorAll('.tl-kind')], zones = [...sheet.querySelectorAll('.tl-zone')];
@@ -103,13 +103,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Reveal:', JSON.stringify(rv));
   if (!rv || rv.n < 3 || !/comparés en \d+ ms/.test(rv.h)) fail('grand plan des exercices retenus, temps de calcul réel');
   await page.waitForFunction(() => !document.querySelector('.tl-host'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(200);
+  await page.evaluate(() => ACT.openHero()); await page.waitForTimeout(600);   // 2.16.0 : liste, étiquette et « Ajuster » dans la feuille de la séance
   const end = await page.evaluate(() => ({ host: !!document.querySelector('.tl-host'), tailored: !!(S.draft && S.draft.tailored), tab: S.settings.todayTab,
-    title: (document.querySelector('#v-today .hero-title') || {}).textContent, tag: (document.querySelector('#v-today .hero-tag') || {}).textContent, adjust: !!document.querySelector('#v-today [data-a="propAdjust"]') }));
+    title: (document.querySelector('#v-today .hero-title') || {}).textContent, tag: (document.querySelector('#overlay .hero-tag') || {}).textContent, adjust: !!document.querySelector('#overlay [data-a="propAdjust"]') }));
   await page.screenshot({ path: path.join(OUT, '02_result.png') });
   log('Flow:', JSON.stringify(mid), '→', JSON.stringify(end));
   if (!mid.host || mid.steps < 1 || mid.ics < 4 || !mid.noOver || mid.morph) fail('animation de réflexion (sans chevauchement)');
-  const why = await page.evaluate(() => ({ w: document.querySelectorAll('#v-today .hero .hl-row .w').length, d: S.draft.exos.every(e => typeof e.why === 'string' && e.why.length > 3), refined: S.draft.refined,
-    fly: !!document.querySelector('.tl-fly'), hidden: [...document.querySelectorAll('#v-today .hl-row .xico')].some(x => x.style.visibility === 'hidden') }));
+  const why = await page.evaluate(() => ({ w: document.querySelectorAll('#overlay .hl-row .w').length, d: S.draft.exos.every(e => typeof e.why === 'string' && e.why.length > 3), refined: S.draft.refined,
+    fly: !!document.querySelector('.tl-fly'), hidden: [...document.querySelectorAll('#v-today .hero-pics > *, #overlay .hl-row .xico')].some(x => x.style.visibility === 'hidden') })); await page.evaluate(() => closeSheet()); await page.waitForTimeout(500);
   log('Why:', JSON.stringify(why));
   if (!why.w || !why.d || !(why.refined > 0) || why.fly || why.hidden) fail('raison de chaque exercice, affinage, vol terminé proprement');
   if (end.host || !end.tailored || end.tab !== 'proposal' || end.title !== 'Bas du corps' || !/Sur mesure/.test(end.tag || '') || !end.adjust) fail('séance sur mesure à l\'accueil, ajustable');

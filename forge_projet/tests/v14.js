@@ -38,9 +38,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Emoji arrows left in UI:', await page.evaluate(() => /[⬆⬇⚙🔲]/.test(document.body.innerText)));
   log('Plan summary:', await page.$eval('.week-plan .sec-sum', e => e.textContent).catch(() => '-'));
   log('Missed markers:', await page.$$eval('.wp-miss', e => e.length));
-  log('Saved cards shown / total:', await page.$$eval('.tpl-card2', e => e.length), '/ 4');
   if (await page.$('[data-a="tplShowAll"]')) errors.push('ASSERT: plus de bouton « afficher plus / moins »');
   // 4.0 : plus de « Afficher les autres » ni « Afficher moins » : toutes les séances sont listées
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
   await tap('.tpl-card2 >> nth=0 >> .tc-head'); await wait(350);
   log('Expanded list rows:', await page.$$eval('.tpl-card2.open .tc-exo', e => e.length));
   await shot('02_tpl_open');
@@ -52,6 +52,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Section toggle:', await page.$$eval('[data-a="toggleSection"]', e => e.length), '| cards:', await page.$$eval('.tpl-card2', e => e.length));
 
   // Ma séance : charger, réorganiser, info
+  if (!(await page.$('#overlay .tpl-card2'))) { await page.evaluate(() => ACT.openMyTpls()); await wait(600); }
   await tap('.tpl-card2 >> nth=1 >> .tc-head'); await wait(300);
   await tap('.tpl-card2.open [data-a="templateMenu"] >> nth=0'); await wait(350);
   await tap('.center-modal [data-a="loadTemplate"]'); await wait(700);
@@ -76,9 +77,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await tap('.sheet-hd [data-a="closesheet"]'); await wait(350);
 
   // démarrer directement une séance enregistrée
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
   if (!(await page.$('.tpl-card2.open'))) { await tap('.tpl-card2 >> nth=0 >> .tc-head'); await wait(300); }
   await tap('.tpl-card2.open [data-a="startTemplate"] >> nth=0'); await wait(700); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 });
-  log('Live started:', await page.evaluate(() => !!(S.draft && S.draft.startedAt)), 'name:', await page.textContent('.sx-clock small'));
+  log('Live started:', await page.evaluate(() => !!(S.draft && S.draft.startedAt)), 'name:', await page.evaluate(() => liveName(S.draft)));
   await shot('07_live');
   await tap('.fc-info'); await wait(450);
   const hasSwap = await page.$('[data-a="swapFromInfo"]');
@@ -89,9 +91,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // planning : composer une séance pour un jour
   await page.evaluate(() => { S.draft = null; save(); renderViewAnimated('today'); });
   await wait(400);
-  await tap('.wk-day >> nth=5'); await wait(400);
-  await tap('[data-a="planNew"]'); await wait(700);
-  await page.evaluate(() => { S.custom.exos = [{ exoId: 'pompes', sets: 3 }]; save(); renderView('today'); }); await wait(300);
+  await page.evaluate(() => ACT.openWeek()); await wait(600); await tap('.wk-day >> nth=5'); await wait(600);
+  await tap('[data-a="planNew"]'); await wait(900); await page.evaluate(() => closeSheet()); await wait(500);
+  await page.evaluate(() => { S.custom.exos = [{ exoId: 'pompes', sets: 3 }]; customEdit = true; save(); renderView('today'); }); await wait(300);
   await tap('.save-row'); await wait(600);
   log('Save sheet for new day:', !!(await page.$('#tplEdBody')), 'pre-checked day:', await page.$$eval('[data-a="tplEdDay"].on', e => e.map(x => x.dataset.d)));
   await shot('09_save_prechecked');

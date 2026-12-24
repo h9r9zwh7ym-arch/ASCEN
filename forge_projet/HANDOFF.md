@@ -1,4 +1,4 @@
-APP_VERSION 2.15.0 · cache sw.js forge-v113 · mis à jour le 24 décembre 2026. Refonte « anneaux » en cours, en quatre livraisons : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md` (étape 1 livrée : ascension réglable). Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.16.0 · cache sw.js forge-v114 · mis à jour le 24 décembre 2026. Refonte « anneaux » en cours, en quatre livraisons : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md` (étapes 1 et 2 livrées : ascension réglable ; anneaux, couleurs et nouvel accueil). Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -24,7 +24,7 @@ Règles voulues, et l'écart éventuel avec le code actuel (« Écart : »).
 - **Sobre, proche des apps Apple** (Forme, Réglages, Santé). Écart : aucun majeur ; quelques écrans riches (Mon ascension, Rewind, trophées 3D) restent plus démonstratifs.
 - **Pas de textes d'instruction** (« Touche pour… », « Glisse pour… »). Écart : les feuilles « Comment ça marche » et l'onboarding gardent du texte, voulu ; à surveiller à chaque ajout.
 - **Jamais de doublon d'information** : une info à un seul endroit. Écart : aucun connu (chasse aux doublons faite sur accueil, Progrès, Profil).
-- **Accent réservé** à l'action principale et à l'état actif ; vert = validation / réussite ; orange/rouge = alerte. Écart : l'orange sert aussi aux records, favoris et à l'encadré Sécurité (`--orange` = `--tint-ink`) ; à arbitrer.
+- **La couleur est réservée aux résultats** (2.16.0) : trois couleurs d'anneaux (séances, séries, muscles : `--c1` à `--c3`), jamais dans un texte. L'action principale et l'état actif sont noirs (blancs en sombre) ; vert = validation ; rouge = suppression. « Orange seul » (Apparence) garde une seule couleur.
 - **3 tailles de texte**. Écart : le code a une échelle iOS de 10 tailles (`--fs-lt` à `--fs-cap2`) et ~30 tailles en px dans des blocs spécifiques (scène, séance, médailles).
 - **Multiples de 8 px**. Écart : les jetons sont en multiples de 4 (`--sp-1` 4 … `--sp-8` 32) ; beaucoup de 10/12/14 px en dur.
 - **Marge latérale 20 px**. Écart : `--gutter` vaut 16 px.
@@ -44,14 +44,14 @@ sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, gén�
 sh tests/run.sh webkit # un seul moteur
 ```
 - Un test seul : `CHROMIUM_PATH=/opt/pw-browsers/chromium NODE_PATH=tests/node_modules node tests/v57.js $PWD/dist/forge.html` ; WebKit : `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers …`.
-- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v70 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
+- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v84 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
 - Écriture 400 ms après `save()` : `persistNow()` avant de lire localStorage en test.
 - Livrer : `APP_VERSION` (`src/init.js`) et `CACHE` (`/sw.js` à la racine, `forge-vNN`) incrémentés à chaque livraison, puis build, commit, push sur la branche de travail.
 - GitHub Pages sert la racine du dépôt ; `forge_projet/dist/` n'est pas versionné.
 
 ## 4. Architecture
 
-**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js view_today.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
+**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js rings.js home.js view_today.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
 
 **Fichiers clés** : `core.js` (état, stockage, dates, agrégats mémoïsés), `engine.js` (propositions, double progression `suggestForExo`, `startWeight`), `ui_shell.js` (onglets, feuilles, dispatcher, glisser-déposer, navigation poussée), `sfx.js`, `fx.js`, `timer.js` (repos, chrono), vues `view_*.js`, `tpl_editor.js`, `onboarding.js` ; logique `strength.js`, `challenges.js`, `ascent.js`, `trophies.js`, `trophy3d.js`, `recap.js`, `rewind.js`, `musclemap.js`, `charts.js`.
 
@@ -59,7 +59,7 @@ sh tests/run.sh webkit # un seul moteur
 - Actions : `data-a="nom"` → `ACT.nom(dataset, élément, event)` via `runAction` (erreurs notées dans `ERR_LOG`, 20 dernières ; vue redessinée). `data-c` pour `change` d'un input. Chaque module enrichit `ACT` par `Object.assign`. Une fonction déclarée plus tard l'emporte (hissage) : vérifier qu'elle n'est pas redéfinie ailleurs avant de la modifier. `ONCE_ACTS` protège du double appui les actions qui enregistrent.
 - État `S` : `equipment`, `prefs` (favoris = `included`, exclus), `goals` (`daysPerWeek`, `level`, `exoCount`, `senior`…), `sessions`, `draft` (séance du jour / en cours, `warm`, `beats`), `custom` (Ma séance, `planDate`, `pendingDays`, `oneOff`), `templates` (Mes séances, `days`, `since`), `importedProgram`, `medals`, `targets`, `challenges`, `body`, `deload`, `deloadLog`, `ascent` (`pauses`, `seen`, `descSeen`, `intro`), `settings` (dont `ascLevel` : `off`, `discrete` par défaut, `complete` ; toujours lu par `ascLevel()`), `meta`.
 - Réglages (`S.settings`) : `theme` (auto/light/dark), `unit`, `todayTab`, `name`, `why`, `sound`, `uiSound`, `haptic`, `stretching`, `warmup`, `rest` (court/normal/long), `flow`, `liveDark`, `beat`, `nextGoal`, `trend`, `appPicks`, `deloadTips`, `thenNow`, `ui`. Booléens actifs par défaut testés en `!== false` ; `normalizeState` garde les clés inconnues.
-- Rendu : `renderView(id)` reconstruit l'onglet (réutilisé si `el._ver === DATA_VER`) ; `changed()` = save + rendu (différé si une feuille est ouverte) ; `renderViewAnimated` pour les vrais changements d'écran ; `renderTodaySoft` pour l'accueil après une action ; `afterRenderView` (dessin de la courbe de force, grimpeur de la carte semaine) ; `prerenderStaleViews` au calme. En séance, `refreshFocusRegion` / `patchFocusSteps` ne touchent que la carte.
+- Rendu : `renderView(id)` reconstruit l'onglet (réutilisé si `el._ver === DATA_VER`) ; `changed()` = save + rendu (différé si une feuille est ouverte) ; `renderViewAnimated` pour les vrais changements d'écran ; `renderTodaySoft` pour l'accueil après une action ; `afterRenderView` (dessin de la courbe de force, anneaux de l'accueil, grimpeur du paysage) ; `prerenderStaleViews` au calme. En séance, `refreshFocusRegion` / `patchFocusSteps` ne touchent que la carte.
 - Mémoïsation : `memo(clé, fn)` invalidé par `DATA_VER` (incrémenté par `save()`), `sessionSummary` par séance marquée `markStored`, `PACK_CACHE` du format compact.
 
 **Règles à ne pas casser**
@@ -76,7 +76,7 @@ Seul le nom affiché a changé. **Aucune migration n'existe** : tous les identif
 | Identifiant | Nom actuel | Exposé à l'utilisateur ? | Migré ? |
 |---|---|---|---|
 | État principal (localStorage) | `forge.v1` (`STORAGE_KEY`) | non | non |
-| Image de la scène de la carte semaine | `forge.v1.strip` (`ASC_STRIP_KEY`, JPEG ~30 Ko) | non | non |
+| Image du paysage de l'accueil (ascension « Complète ») | `forge.v1.strip` (`ASC_STRIP_KEY`, JPEG ~30 Ko) | non | non |
 | Thème avant premier rendu | `forge.v1.theme` (absent si thème auto) | non | non |
 | Données illisibles mises de côté | `forge.v1.illisible.<horodatage>` (la plus récente gardée) | non (message seulement) | non |
 | Copie avant restauration | `forge.v1.avant-restauration` | non | non |
@@ -98,30 +98,32 @@ Seul le nom affiché a changé. **Aucune migration n'existe** : tous les identif
 
 Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis sous `@media (prefers-color-scheme:dark) :root:not([data-theme="light"])` et `:root[data-theme="dark"]`.
 
-- **Fonds et textes** : clair `--bg #F2F2F7`, `--bg2 #FFFFFF` (cartes), `--bg3 #F7F7FA`, `--label #1C1C1E`, `--label2 #636366`, `--label3 #8E8E93`, `--sep rgba(60,60,67,.16)`, `--fill rgba(118,118,128,.12)`. Sombre `--bg #000000`, `--bg2 #1C1C1E`, `--bg3 #2C2C2E`, `--label #FFFFFF`, `--label2 #A1A1A6`, `--sep rgba(84,84,88,.6)`.
-- **Accent unique** : `--tint #BC5736` (aplats, texte blanc dessus `--on-tint`), `--tint-ink #A64A29` clair / `#E07A55` sombre (texte et pictos orange, AA ≥ 4,5:1), `--tint-bg` (fond doux). `--orange` = `--tint-ink`.
+- **Fonds et textes** : clair `--bg #FFFFFF`, `--bg2 #F4F4F6` (cartes), `--bg3 #E6E6EA`, `--label #0B0B0C`, `--label2 #5C5C63`, `--label3 #85858C`. Sombre `--bg #000000`, `--bg2 #151517`, `--bg3 #29292C`, `--label #FFFFFF`, `--label2 #A5A5AC` ; une feuille y est un cran plus claire (`.sheet`).
+- **Action** : `--tint` = encre (`#0B0B0C` / `#FFFFFF`), `--on-tint` dessus. **Anneaux** : `--c1` séances (orange), `--c2` séries (violet), `--c3` muscles (vert d'eau) ; `--p1` à `--p3` = leur fond à 22 % ; « Orange seul » : `:root[data-rings="orange"]`. `--ember` : l'orange d'avant, gardé pour l'ascension.
 - **Système** : `--green #1E7A35` / `#30D158`, `--red #D70015` / `#FF453A`, `--blue #0066CC` / `#409CFF`, `--purple`, `--switch #34C759` / `#30D158` (interrupteurs, convention iOS).
 - **Métaux** : `--bronze`, `--silver`, `--gold`, `--plat`, `--diam` (trophées).
 - **Régions** (`--r-push/pull/legs/core`) : encore définies, mais `.r-push`… pointent sur `--tint` : les régions ne colorent plus rien.
 - **Polices** : système uniquement. `--display`/`--sans` = SF Pro, `--num` = SF Pro Rounded (`ui-rounded`). Aucune police embarquée.
 - **Texte** : échelle iOS en rem (base 17 px, jusqu'à 21 px avec Dynamic Type via `applyTextSize`) : `--fs-lt` 34, `--fs-t1` 28, `--fs-t2` 22, `--fs-t3` 20, `--fs-body` 17, `--fs-callout` 16, `--fs-sub` 15, `--fs-foot` 13, `--fs-cap` 12, `--fs-cap2` 11. Graisses 400–700. Texte des graphiques ≥ 11 px.
 - **Espacements** : `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 20, `--sp-6` 24, `--sp-8` 32 ; `--gutter` 16.
-- **Rayons** : `--r-ctl` 12, `--r-btn` 16, `--r-card` 20, `--r-hero` 22 (carte du jour, feuilles), `--r-pill`. Pas d'ombre sur les cartes (`--shadow:none`).
+- **Rayons** : `--r-ctl` 12, `--r-btn` 28 (pilule), `--r-card` 24, `--r-hero` 28 (carte de la séance, feuilles), `--r-pill`. Pas d'ombre sur les cartes (`--shadow:none`).
 - **Boutons** : `.btn` 56 px de haut, aplat `--tint`, texte blanc, un seul primaire par écran ; `.secondary` (teinté), `.tertiary` (gris), `.ghost` (texte). Lignes de liste `.row` 52 px min.
 - **Zones de sécurité** : uniquement `var(--sat)` / `var(--sab)` et `--tabbar-h` 50 px. Feuilles limitées à `calc(100% - var(--sat) - 10px)`. Barre d'état : bandeau fixe `#sbar` (`syncStatusBar`).
 - **Cibles 44 pt** : zone agrandie par `::before` centré (attention : `overflow:hidden` la coupe). − / + de séance 40 px (zone 44).
-- **Usage de l'orange** : action principale, progression, état actif d'une liste cochée, prochain camp, records et alertes de force. Un choix exclusif (puces, nombres, jours) s'affiche en encre. Le vert reste pour « fait / réussi » et les interrupteurs ; le rouge pour la suppression et le désentraînement.
+- **Usage des couleurs** : anneaux et leurs points de légende, rien d'autre. Un choix exclusif (puces, nombres, jours) s'affiche en encre. Le vert reste pour « fait / réussi » et les interrupteurs ; le rouge pour la suppression et le désentraînement.
 
 ## 7. Écrans
 
 **Onglets** : Aujourd'hui, Progrès, Profil (`TABS`). Historique est une vue sans onglet (`bar:false`), atteinte par le sélecteur Résumé | Historique de Progrès (`progView`, `tabOf`). Toucher l'onglet actif remonte en haut (Progrès revient au Résumé). En séance (`body.live-focus`), la barre d'onglets s'efface.
 
-**Aujourd'hui, accueil** (`renderTodayPreview`)
-- En-tête (date, titre), **un seul message** : semaine allégée, séance manquée (`missCatchUp`/`missSkip`) ou « Prochain cap » (`nextGoal` : alerte de force, record à battre, trophée presque gagné).
-- **Carte du jour** (`heroHTML`) : titre et « Modifier » sur une ligne, durée, 3 exercices puis « Voir les N exercices » (`heroMore`), « Commencer », « Choisir une autre séance » (`chooseSession` : Mes séances, Proposée par l'app, Sur le moment : express, composer). Priorité : séance faite aujourd'hui > prévue (planning) > composée (Ma séance) > proposition de l'app. Modifier (`heroEdit`, instantané `heroSnap`) → « OK » ; pour une séance de Mes séances modifiée : « Pour aujourd'hui seulement » / « Aussi pour les prochaines fois » / « Annuler les modifications ». Séance de l'app : « Ajuster » (`propAdjust` : type, nombre, remplacer, ajouter), « Autre proposition ».
-- **État vide** : carte « Compose ta séance » (« Choisir mes exercices » / « Ou laisse l'app choisir »), états vides iOS (`emptyHTML`).
-- **Cette semaine** (`weekCardHTML`) : 7 jours (toucher = placer une séance, `planDay`) et compte de la semaine. En ascension « Complète » seulement, au-dessus (`weekAscHTML`) : scène réelle de la montagne (`ascStripHTML`), prochain camp ou « Retour en force », jauge ; toucher ouvre Mon ascension.
-- **Mes séances** (cartes : nom, jours, pictos, détail au toucher) et « Programme de la semaine » (`openWeekWizard`). Rappel de sauvegarde en bas. Carte « Ton pourquoi » après ≥ 4 jours sans séance.
+**Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, quatre zones à toucher au plus :
+- **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, séries faites sur prévues, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
+- **La séance** (`heroCardHTML`, `heroKind` : `custom` composée, `planned` prévue aujourd'hui, `next` la prochaine, `compose` rien, `proposal` celle de l'app) : nom, durée, mouvements en images. Toucher ouvre sa feuille (`openHero`) : exercices, « Commencer », « Choisir une autre séance » (`chooseSession`), « Modifier » ou « Ajuster ».
+- **Un conseil au plus** (`homeTip`, une ligne dans la carte, sa feuille par `openTip`) : semaine allégée, séance manquée, ton pourquoi, Rewind, force en baisse.
+- **« Commencer »**, seul bouton plein (gris si la séance du jour est faite ou prévue un autre jour).
+- **« Modifier »** (`heroEdit`, `propAdjust`) prend tout l'écran le temps de l'édition, « OK » rend les anneaux. Le paysage de l'ascension (`weekAscHTML`) vient sous la séance en « Complète » seulement.
+- « Mes séances » est dans le Profil (`openMyTpls`), le rappel de sauvegarde aussi (point sur l'onglet, `tabDots`).
+- **Anneaux** (`rings.js`) : `Ring(svg)` dessine et anime une scène d'arcs nommés (`ringWeek`) ; le fond de chaque arc est de sa couleur, un segment ne touche jamais l'autre. `homeRingDraw` part de ce qui a été vu la dernière fois.
 
 **Séance prête → en cours** (`view_today.js`, préfixe CSS `sx-`, thème sombre forcé sauf `liveDark === false`)
 - Échauffement facultatif avant (`warmPlan`, `WARM_MOVES`, animations `WARM_ANIM`).
@@ -138,7 +140,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - Écrans poussés (`navGo`, glisser depuis le bord gauche pour revenir, position du Résumé conservée).
 - **Historique** (`renderHistory`) : un mois à la fois, calendrier ‹ › (`histNav`), pastilles des jours (toucher = séance), « Rewind de <mois> », liste des séances ; détail avec note, Modifier (`histEdit`, copie, « Ignorer les modifications ? »), supprimer (annulable).
 
-**Profil** (`renderProfil`) : carte d'identité (initiale, prénom, « N séances depuis <mois> »), carte Trophées (3 derniers + prochain → feuille avec carte 3D et « Tous les trophées »), Réglages : Objectifs, Réglages des séances (repos, échauffement, étirements, semaine allégée, suggestions de l'app), Matériel, Mes exercices (favoris, exclus, « Sans ton matériel »), Poids du corps / Sons, Clics de l'interface, Retour haptique, Apparence (Clair / Sombre / Automatique, séance en sombre), Ascension (Désactivée / Discrète / Complète, `openAscLevel`), Motivation (pourquoi, à battre, prochain cap, tendance, avant/maintenant), Données et sauvegarde (sauvegarder, installer, restaurer, exporter CSV, programme IA, stockage, réinitialiser en rouge), À propos (version, sources de l'ascension, avertissement santé). La liste exacte des lignes est vérifiée par v57.
+**Profil** (`renderProfil`) : carte d'identité (initiale, prénom, « N séances depuis <mois> »), Mes séances (`openMyTpls`), carte Trophées (3 derniers + prochain → feuille avec carte 3D et « Tous les trophées »), Réglages : Objectifs, Réglages des séances (repos, échauffement, étirements, semaine allégée, suggestions de l'app), Matériel, Mes exercices (favoris, exclus, « Sans ton matériel »), Poids du corps / Sons, Clics de l'interface, Retour haptique, Apparence (Clair / Sombre / Automatique, couleurs des anneaux, séance en sombre), Ascension (Désactivée / Discrète / Complète, `openAscLevel`), Motivation (pourquoi, à battre, prochain cap, tendance, avant/maintenant), Données et sauvegarde (sauvegarder, installer, restaurer, exporter CSV, programme IA, stockage, réinitialiser en rouge), À propos (version, sources de l'ascension, avertissement santé). La liste exacte des lignes est vérifiée par v57.
 
 **Mon ascension** (`openAscent`, feuille haute) : scène réelle recadrée sous la voie, HUD, carte « prochain objectif » (nom, distance, délai `ascEtaLine`), « Cette semaine », liste Vitesse, Étapes, Itinéraire, Carnet de route, Trophées, Pause, Affichage (chaque ligne pousse son écran ; Affichage = le réglage du Profil), bouton ⓘ « Comment ça marche ». Toucher la montagne ouvre une bulle (`ascBubble`). Le grimpeur rejoue la montée depuis la dernière visite. Moteur `ascent()` recalculé depuis l'historique : 13 montagnes (Moléson → Everest, puis 2e tour), jamais modifié par le niveau d'affichage (désactiver ne perd rien), vitesse = effort × régularité × force, camps toutes les 2–3 séances, semaine sans séance = camp précédent puis « Retour en force » ×2, 2 pauses par trimestre.
 

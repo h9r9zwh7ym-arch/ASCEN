@@ -37,12 +37,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
   await wait(900);
   await shot('02_home_planned');
-  log('Hero title:', await page.textContent('.hero-title'), '| greeting:', await page.textContent('.home .lt'));
-  // chevron size
-  log('Chevron box:', JSON.stringify(await page.$eval('.sec-chev svg', e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })));
+  log('Hero title:', await page.textContent('.hero-title'), '| semaine:', await page.textContent('.hm-t'));
   // scroll to templates, toggle one: expect animated height
-  await page.$eval('.tpl-section', e => e.scrollIntoView({ block: 'center' }));
-  await wait(300);
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
   const head = await page.$('.tpl-card2 .tc-head');
   await head.click();
   await wait(90);
@@ -54,7 +51,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('.tpl-card2.open .tc-head'); await wait(450);
   log('Closed card body empty:', await page.$eval('.tpl-card2 .clp', e => e.innerHTML === ''));
   log('Cards (all listed):', await page.$$eval('.tpl-card2', e => e.length));
-  log('Week card days:', await page.$$eval('.wk-card .wk-day', e => e.length));
+  await page.evaluate(() => { closeSheet(); ACT.openWeek(); }); await wait(600); log('Week days:', await page.$$eval('.wk-body .wk-day', e => e.length)); await page.evaluate(() => closeSheet()); await wait(500);
   await shot('04_sections');
   // launch from hero
   await page.$eval('#v-today', e => e.scrollTop = 0);

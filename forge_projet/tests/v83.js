@@ -51,7 +51,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
   // ---------- 1. le niveau décide de l'accueil et de Progrès ----------
   const niveau = async () => {
     const look = async page => { await tab(page, 'today');
-      const r = await page.evaluate(() => { const v = document.querySelector('#v-today'); return { level: ascLevel(), asc: !!v.querySelector('.wk-asc'), scene: !!v.querySelector('.wk-scene'), days: v.querySelectorAll('.wk-day').length, foot: v.querySelector('.wk-foot').textContent.replace(/\s+/g, ' ').trim() }; });
+      const r = await page.evaluate(() => { const v = document.querySelector('#v-today'); return { level: ascLevel(), asc: !!v.querySelector('.wk-asc'), scene: !!v.querySelector('.wk-scene'), days: !!v.querySelector('.hm-week #homeRing path'), foot: v.querySelector('.hm-m').textContent.replace(/\s+/g, ' ').trim() }; });
       await tab(page, 'progress');
       r.row = await page.evaluate(() => { const l = [...document.querySelectorAll('#v-progress .prog-more .row')].pop(); return l.querySelector('.t').textContent + '|' + (l.querySelector('.val') || { textContent: '' }).textContent; });
       return r; };
@@ -59,9 +59,9 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     const d = await look(def), c = await look(comp), o = await look(off);
     log('Discrète :', JSON.stringify(d)); log('Complète :', JSON.stringify(c)); log('Désactivée :', JSON.stringify(o));
     const ROW = /^Mon ascension\|[^|]+, \d[\d\s]*\sm$/;
-    if (d.level !== 'discrete' || d.asc || d.scene || d.days !== 7 || !/^\d sur 3 séances$/.test(d.foot) || !ROW.test(d.row)) fail('sans réglage : Discrète, la semaine sans montagne, une ligne dans Progrès');
-    if (!c.asc || !c.scene || c.days !== 7 || !ROW.test(c.row)) fail('Complète : le paysage dans la carte de la semaine, la même ligne dans Progrès');
-    if (o.level !== 'off' || o.asc || o.scene || o.days !== 7 || /ascension/i.test(o.row)) fail('Désactivée : rien à l\'accueil ni dans Progrès');
+    if (d.level !== 'discrete' || d.asc || d.scene || !d.days || !/^Séances\d\/3/.test(d.foot) || !ROW.test(d.row)) fail('sans réglage : Discrète, les anneaux sans montagne, une ligne dans Progrès');
+    if (!c.asc || !c.scene || !c.days || !ROW.test(c.row)) fail('Complète : le paysage sous la séance, la même ligne dans Progrès');
+    if (o.level !== 'off' || o.asc || o.scene || !o.days || /ascension/i.test(o.row)) fail('Désactivée : rien à l\'accueil ni dans Progrès');
     await def.click('#v-progress .prog-more [data-a="openAscent"]'); await def.waitForSelector('.asc-body', { timeout: 5000 }).catch(() => {});
     if (await txt(def, '.sheet-hd .t') !== 'Mon ascension') fail('la ligne de Progrès ouvre Mon ascension');
     await def.evaluate(() => closeSheet());

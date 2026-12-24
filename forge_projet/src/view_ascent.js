@@ -746,14 +746,14 @@ const ASC_LEVEL_TXT = {
   discrete:["Discrète", "Une ligne dans Progrès et une ligne en fin de séance. Rien ailleurs."],
   complete:["Complète", "Le paysage sous ta séance à l'accueil, et en fin de séance."],
 };
-// un petit écran par niveau : la même page, et la place qu'y prend la montagne
+// un petit écran par niveau : l'accueil (les anneaux, la séance), et la place qu'y prend la montagne
 function ascLevelThumb(v){
-  const r = (y, h, w, c)=>`<rect x="7" y="${y}" width="${w||40}" height="${h}" rx="${Math.min(4, h/2)}" class="${c||"al-b"}"/>`;
-  const top = r(10, 4, 18, "al-t") + r(19, 22);
-  return `<svg class="al-ph" viewBox="0 0 54 92" aria-hidden="true"><rect class="al-f" x=".75" y=".75" width="52.5" height="90.5" rx="9"/>${top}${
-    v==="off" ? r(46, 16) + r(67, 16)
-    : v==="discrete" ? r(46, 16) + r(67, 8) + `<path class="al-m" d="M8 86.500l4-5.500 2.500 3 2-2 3 4.500z"/>` + r(82, 3, 20, "al-t").replace('x="7"', 'x="24"')
-    : `<rect class="al-s" x="7" y="46" width="40" height="22" rx="4"/><path class="al-m" d="M7 64l9-10 6 5 8-9 9 8 8-4v10a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"/>` + r(73, 10)}</svg>`;
+  const r = (y, h, w, c)=>`<rect x="7" y="${y}" width="${w||40}" height="${h}" rx="${Math.min(4, h/2)}" class="${c||"al-b"}"/>`, full = v==="complete", cy = full ? 27 : 32;
+  const ring = (q, c, on)=>`<circle cx="27" cy="${cy}" r="${q}" class="al-o ${c}" pathLength="100" stroke-dasharray="${on} 100" transform="rotate(-90 27 ${cy})"/>`;
+  return `<svg class="al-ph" viewBox="0 0 54 92" aria-hidden="true"><rect class="al-f" x=".75" y=".75" width="52.5" height="90.5" rx="9"/>${r(8, 3.5, 18, "al-t")}${ring(11.5, "al-g", 100)}${ring(11.5, "al-r1", 66)}${ring(6.5, "al-g", 100)}${ring(6.5, "al-r2", 45)}${
+    v==="off" ? r(54, 28)
+    : v==="discrete" ? r(54, 20) + `<path class="al-m" d="M8 85.500l4-5.500 2.500 3 2-2 3 4.500z"/>` + r(81, 3, 20, "al-t").replace('x="7"', 'x="24"')
+    : r(44, 17) + `<rect class="al-s" x="7" y="65" width="40" height="20" rx="4"/><path class="al-m" d="M7 81l9-9 6 4.500 8-8 9 7 8-3.500v9a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"/>`}</svg>`;
 }
 function ascLevelHTML(){
   const cur = ascLevel();

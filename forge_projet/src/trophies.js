@@ -361,7 +361,7 @@ function confettiBurst(x, y, count){
   document.body.appendChild(cv);
   const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
   const css = getComputedStyle(document.documentElement);
-  const cols = [css.getPropertyValue("--tint"), css.getPropertyValue("--ember2"), css.getPropertyValue("--green"), "#D4A017", "#6FB7C9"].map(c=>c.trim()).filter(Boolean);
+  const cols = [css.getPropertyValue("--c1"), css.getPropertyValue("--c2"), css.getPropertyValue("--c3"), css.getPropertyValue("--label")].map(c=>c.trim()).filter(Boolean);
   x = x==null ? innerWidth/2 : x; y = y==null ? innerHeight*0.35 : y;
   const parts = [];
   for(let i=0;i<(count||90);i++){

@@ -1,5 +1,5 @@
 // ================= INITIALISATION =================
-const APP_VERSION = "2.15.0";
+const APP_VERSION = "2.16.0";
 const COPYRIGHT = `© ${new Date().getFullYear()} Yannick Wahler. Tous droits réservés.`;
 
 // séance en sombre (réglage, actif par défaut) : pendant la séance, l'écran passe en sombre quel que
@@ -8,6 +8,7 @@ function liveDarkOn(){ return S.settings.liveDark!==false && document.body.class
 function applyTheme(soft){
   const t = liveDarkOn() ? "dark" : S.settings.theme, want = t==="light" || t==="dark" ? t : null;
   const de = document.documentElement;
+  if(ringColors()==="orange") de.dataset.rings = "orange"; else delete de.dataset.rings;
   let flip = false;
   if(de.getAttribute("data-theme")===want){ if(soft) return; }
   else { flip = true; if(want) de.setAttribute("data-theme", want); else de.removeAttribute("data-theme"); }

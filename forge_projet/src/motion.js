@@ -148,7 +148,7 @@ function moTileDone(tile, label, val){
 async function moValidate(mo, k){
   if(!mo) return;
   const { region, snap } = mo;
-  const tint = moVar("--tint") || "#BC5736", green = "#163A20", card = "#1C1C1E";
+  const tint = moVar("--tint") || "#0B0B0C", green = "#163A20", card = "#1C1C1E";
   region.style.opacity = "0";
   const rx = moXform(region, { o:0 });
   const end = moBegin(()=>{ MO.sims.delete(rx); moReset(region); region.removeEventListener("pointerdown", end, true); const rg = qs(".ring-wrap", region); moReset(rg); });
@@ -217,8 +217,8 @@ async function moDrip(mo, tile, T, rx, green, card){
   const R = moRect(ring);
   // la goutte : la forme arrivée dans la case (MO.carry) se resserre, s'étire vers le bas et se détache
   let drop = MO.carry; MO.carry = null;
-  if(drop && drop.el.isConnected){ drop.colors = [green, moVar("--tint") || "#BC5736"]; drop.s.p.v = drop.s.p.t = 0; drop.to({ w:26, h:34, r:13, y:T.y+22 }, { response:.26, damping:.82 }); }
-  else { drop = moBlob({ x:T.x, y:T.y+6, w:26, h:26, r:13 }, green, { o:1 }); drop.colors = [green, moVar("--tint") || "#BC5736"]; drop.to({ y:T.y+40, h:40 }, { response:.3, damping:.9 }); }
+  if(drop && drop.el.isConnected){ drop.colors = [green, moVar("--tint") || "#0B0B0C"]; drop.s.p.v = drop.s.p.t = 0; drop.to({ w:26, h:34, r:13, y:T.y+22 }, { response:.26, damping:.82 }); }
+  else { drop = moBlob({ x:T.x, y:T.y+6, w:26, h:26, r:13 }, green, { o:1 }); drop.colors = [green, moVar("--tint") || "#0B0B0C"]; drop.to({ y:T.y+40, h:40 }, { response:.3, damping:.9 }); }
   // le vrai anneau attend au centre, minuscule et caché
   const rf = moXform(ring, { s:.2, o:0 });
   await moWait(120);
@@ -328,7 +328,9 @@ function moStart(cap, render){
   if(!S.draft || !render){ cap.snap.remove(); return false; }
   let rendered = !render;
   const doRender = ()=>{ if(rendered) return; rendered = true; try{ render(); }catch(e){ console.error(e); } };
-  const { G, snap } = cap, W = innerWidth, H = innerHeight, tint = moVar("--tint") || "#BC5736";
+  // la forme qui couvre l'écran : la couleur du bouton, sauf en sombre (pas d'éclair blanc avant une séance noire)
+  const dark = document.documentElement.dataset.theme==="dark" || (document.documentElement.dataset.theme!=="light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const { G, snap } = cap, W = innerWidth, H = innerHeight, tint = dark ? "#29292C" : moVar("--tint") || "#0B0B0C";
   const fx = moLayer().querySelector(".mo-fx");
   let raf = 0;
   const vbtn = ()=>qs("#focusRegion .validate");
@@ -431,11 +433,11 @@ function moStart(cap, render){
   return true;
 }
 
-// ---------- 4 · terminé : la page de fin se replie dans le jour de la semaine ----------
+// ---------- 4 · terminé : la page de fin se replie dans les anneaux de la semaine ----------
 function moCloseCelebration(){
-  const page = qs(".cel-page"), dot = qs("#v-today .wk-day.today");
+  const page = qs(".cel-page"), dot = qs("#v-today .hm-r");
   if(!moOn() || !page || !dot){ closeSheet(); return; }
-  const P = moRect(page), D = moRect(dot), tint = moVar("--tint"), bg = getComputedStyle(page).backgroundColor;
+  const P = moRect(page), D = moRect(dot), tint = moVar("--c1"), bg = getComputedStyle(page).backgroundColor;
   const end = moBegin(()=>{ moReset(dot); });
   // la page devient une forme de sa couleur, à sa place exacte ; la vraie page part tout de suite
   const goo = moLayer().querySelector(".mo-goo"); goo.style.filter = "none";
@@ -537,9 +539,9 @@ Object.assign(ACT, {
     moIslandOut(R);
   },
 });
-// page de fin : « Terminé » (closesheet) la replie dans le jour de la semaine
+// page de fin : « Terminé » (closesheet) la replie dans les anneaux de la semaine
 { const base = ACT.closesheet;
-  ACT.closesheet = function(d, el){ if(el && el.closest && el.closest(".cel-ft") && moOn() && qs("#v-today .wk-day.today")) return moCloseCelebration(); return base.apply(this, arguments); }; }
+  ACT.closesheet = function(d, el){ if(el && el.closest && el.closest(".cel-ft") && moOn() && qs("#v-today .hm-r")) return moCloseCelebration(); return base.apply(this, arguments); }; }
 
 // ---------- chiffres qui roulent (compteur) ----------
 // Seuls les chiffres qui changent bougent : l'ancien part, le nouveau arrive du côté du changement (+ : par

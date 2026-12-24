@@ -1,12 +1,13 @@
 // ================= INTERFACE : coquille =================
 const TABS = [
-  { id:"today",    n:"Aujourd'hui", icon:"home" },
+  { id:"today",    n:"Aujourd'hui", icon:"rings" },
   { id:"history",  n:"Historique",  icon:"clock", bar:false }, // pas de bouton : on y va depuis Progrès (Résumé | Historique)
   { id:"progress", n:"Progrès",     icon:"chart" },
   { id:"profil",   n:"Profil",      icon:"user" },
 ];
 
 const ICONS = {
+  rings:'<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/></g>',
   heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" fill="currentColor"/>',
   leaf:'<path d="M19.8 4.2C10.2 4.2 5 8.8 5 15c0 1.7.5 3.1 1.2 4.2 1-4.1 4-7.6 8.4-9.7-3.7 2.7-6.1 6.2-6.9 10C17.2 20.4 20.4 13 19.8 4.2Z" fill="currentColor"/>',
   lock:'<rect x="6" y="10.5" width="12" height="9.5" rx="2.2" fill="currentColor"/><path d="M8.6 10.5V8a3.4 3.4 0 0 1 6.8 0v2.5" stroke="currentColor" stroke-width="2" fill="none"/>',
@@ -169,6 +170,13 @@ const tabOf = id=>id==="history" ? "progress" : id;
 function renderTabbar(){
   qs(".tabbar").innerHTML = TABS.filter(t=>t.bar!==false).map(t=>`<button class="tabbtn" data-a="tab" data-id="${t.id}">${icon(t.icon)}<span class="tl">${t.n}</span></button>`).join("");
   qsa(".tabbtn").forEach(b=>{ const on = b.dataset.id===tabOf(currentTab); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); });
+  tabDots();
+}
+// un point sur l'onglet Profil : une sauvegarde est conseillée (elle se fait dans Données et sauvegarde)
+function tabDots(){
+  const b = qs('.tabbtn[data-id="profil"]'); if(!b) return;
+  const on = backupDue(), d = qs(".tb-dot", b); if(on===!!d) return;
+  if(on){ b.insertAdjacentHTML("beforeend", '<i class="tb-dot" aria-hidden="true"></i>'); b.setAttribute("aria-label", "Profil, sauvegarde conseillée"); } else { d.remove(); b.removeAttribute("aria-label"); }
 }
 function switchTab(id){ switchTabNow(id); }
 function switchTabNow(id){
@@ -250,6 +258,7 @@ function renderView(id){
   if(scrollTop>0) el.scrollTop = scrollTop;
   settleSegs(el);
   if(typeof afterRenderView==="function") try{ afterRenderView(id, el); }catch(err){ appError("après "+id, err); }
+  tabDots();
 }
 function viewErrorHTML(id){
   return `<div class="content"><div class="empty-state view-err"><span class="em">${ii("warn")}</span>
@@ -305,7 +314,7 @@ function settleSegs(root){
 // après chaque rendu d'onglet : les animations signatures qui dépendent de l'écran affiché
 function afterRenderView(id, el){
   if(id==="progress" && typeof fsDraw==="function") fsDraw(el);
-  if(id==="today" && typeof wkClimb==="function") wkClimb(el);
+  if(id==="today"){ homeRingDraw(el); wkClimb(el); }
   if(id==="today" && typeof moFlipPlay==="function") moFlipPlay();
 }
 // ---------- compteurs animés (animation signature n° 1 : les gros chiffres défilent jusqu'à leur valeur) ----------
@@ -377,7 +386,7 @@ function changed(){
   save();
   const sheetOpen = qs("#overlay").classList.contains("open");
   if(!sheetOpen) renderView(currentTab);
-  else dirtyOnClose = true;
+  else { dirtyOnClose = true; tabDots(); }
 }
 let dirtyOnClose = false;
 

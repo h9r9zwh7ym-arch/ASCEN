@@ -26,7 +26,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const tap = sel => page.evaluate(sel => { const el = document.querySelector(sel); if (!el) throw new Error('absent : ' + sel); el.click(); }, sel);
 
   // 1. « Modifier » : la carte et la liste ne font qu'un bloc ; « OK » seul, pas de titre « Exercices » entre les deux
-  await tap('.hero .hero-mod'); await wait(800);
+  const edit = async () => { await tap('.hero .hero-hd'); await page.waitForTimeout(600); await tap('#overlay [data-a^="heroEdit"]'); };   // « Modifier » est dans la feuille de la séance (2.16.0)
+  await edit(); await wait(800);
   const blk = await page.evaluate(() => { const h = document.querySelector('.hero.editing'), g = h && h.nextElementSibling, hr = h.getBoundingClientRect(), gr = g.getBoundingClientRect(), cs = getComputedStyle(h), gs = getComputedStyle(g);
     return { group: g.classList.contains('builder'), gap: Math.round(gr.top - hr.bottom), left: Math.round(gr.left - hr.left), right: Math.round(gr.right - hr.right),
       radii: [cs.borderBottomLeftRadius, gs.borderTopLeftRadius].join(','), btns: [...h.querySelectorAll('button')].map(b => b.textContent.trim()).join('|'), title: [...document.querySelectorAll('#v-today .seg-pane .sh')].map(e => e.textContent).join('|') }; });
@@ -43,7 +44,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (as.t !== 'Annuler les modifications' || !as.red || rev.sets !== 3 || rev.edit) fail('« Annuler les modifications » dans la feuille de OK');
   // séance sans modèle : OK garde les changements, « Annuler » dans le toast les retire
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }, { exoId: 'pompes', sets: 3 }] }; save(); renderView('today'); }); await wait(600);
-  await tap('.hero .hero-mod'); await wait(600);
+  await edit(); await wait(800);
   await tap('.group.builder [data-a="customSets"][data-d="1"]'); await wait(300);
   await tap('.hero [data-a="heroEdit"]'); await wait(600);
   const kept = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open'), sets: S.custom.exos[0].sets, toast: document.querySelector('#toast.show') ? document.querySelector('#toast').textContent : '' }));

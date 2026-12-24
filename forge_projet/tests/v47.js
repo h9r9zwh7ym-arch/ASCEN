@@ -37,9 +37,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Engine:', JSON.stringify(eng));
   if (!(eng.d.dos === 1 && eng.d.biceps === 1 && eng.d.quad <= 0) || eng.upper.some(n => n < 2) || !/^En priorité cette semaine : /.test(eng.stim || '') || !eng.add.some(m => ['dos', 'biceps', 'epaules'].includes(m))) fail('propositions guidées par le stimulus');
   await wait(300);
-  const line = await page.evaluate(() => (document.querySelector('#v-today .pc-stim') || {}).textContent || '');
+  await page.evaluate(() => ACT.openHero()); await wait(600);   // 2.16.0 : dans la feuille de la séance
+  const line = await page.evaluate(() => (document.querySelector('#overlay .hs-why') || {}).textContent || '');
   log('Proposal line:', line); if (!/En priorité cette semaine/.test(line)) fail('ligne d\'explication dans la proposition');
-  await shot('01_proposal');
+  await shot('01_proposal'); await page.evaluate(() => closeSheet()); await wait(500);
 
   // 2. carte Stimulus : « Composer une séance pour ces muscles » remplit Ma séance
   await page.click('.tabbtn[data-id="progress"]'); await wait(500);
@@ -52,21 +53,23 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { S.custom = { exos: [] }; S.settings.todayTab = 'proposal'; save(); renderView('today'); }); await wait(300);
 
   // 3. semaine allégée : conseillée après 6 semaines chargées, explication sourcée
-  const adv = await page.evaluate(() => ({ streak: loadedWeeksStreak(), a: deloadAdvice(), card: (document.querySelector('.dl-card') || {}).textContent || '' }));
+  const adv = await page.evaluate(() => ({ streak: loadedWeeksStreak(), a: deloadAdvice(), card: (document.querySelector('.hero-tip') || {}).textContent || '' }));
   log('Deload advice:', JSON.stringify({ streak: adv.streak, a: adv.a }), adv.card.replace(/\s+/g, ' ').trim().slice(0, 90));
   if (adv.streak < 6 || !adv.a || adv.a.kind !== 'streak' || !/Semaine allégée conseillée/.test(adv.card)) fail('semaine allégée conseillée');
   await page.evaluate(() => { document.querySelector('#v-today').scrollTop = 0; }); await shot('02_advice');
-  await page.click('.dl-card [data-a="deloadHow"]'); await wait(600);
+  await page.click('.hero-tip'); await wait(600); await page.click('.tip-body [data-a="deloadHow"]'); await wait(700);
   const how = await page.evaluate(() => ({ h: [...document.querySelectorAll('#overlay .how-body h3')].map(e => e.textContent), src: document.querySelectorAll('#overlay .how-src a[href^="https://"]').length, start: !!document.querySelector('#overlay [data-a="deloadStart"]') }));
   log('Deload sheet:', JSON.stringify(how)); if (how.h.length < 4 || how.src < 4 || !how.start) fail('explication et sources');
   await shot('03_how'); await page.evaluate(() => closeSheet()); await wait(400);
 
   // 4. on la lance : séances ajustées (séries −40 %, même charge, 2 reps de moins), suivi sur l'accueil
   const before = await page.evaluate(() => { const e = sessionEntryFor(EXO_MAP.dc_haltere); return { n: e.sets.length, w: e.sets[0].weight, r: e.sets[0].reps }; });
-  await page.click('.dl-card [data-a="deloadStart"]'); await wait(600);
+  await page.click('.hero-tip'); await wait(600); await page.click('.tip-body [data-a="deloadStart"]'); await wait(700);
+  if (await page.$('#overlay.open .tip-body')) fail('la feuille du conseil se ferme');
   const on = await page.evaluate(() => { const e = sessionEntryFor(EXO_MAP.dc_haltere), pl = sessionEntryFor(EXO_MAP.planche);
     return { active: deloadActive(), n: e.sets.length, w: e.sets[0].weight, r: e.sets[0].reps, dl: e.deload, note: e.note, plank: pl.sets.length, draft: S.draft.exos.filter(x => !isStretch(EXO_MAP[x.exoId])).every(x => x.deload),
-      card: (document.querySelector('.dl-card.on .dl-t') || {}).textContent, bar: document.querySelectorAll('.dl-card.on .dl-bar i.on').length, advice: deloadAdvice() }; });
+      card: (document.querySelector('.hero-tip') || {}).textContent, advice: deloadAdvice() }; });
+  await page.click('.hero-tip'); await wait(600); on.bar = await page.evaluate(() => document.querySelectorAll('.tip-body .dl-bar i.on').length); await page.evaluate(() => closeSheet()); await wait(500);
   log('Deload on:', JSON.stringify(before), '→', JSON.stringify(on));
   if (!on.active || on.n !== Math.max(2, Math.round(before.n * .6)) || on.w !== before.w || !(on.r <= before.r - 1) || !on.dl || !/Semaine allégée/.test(on.note) || !on.draft || !/jour 1 sur 7/.test(on.card || '') || on.bar !== 1 || on.advice) fail('séances ajustées pendant la semaine allégée');
   await page.evaluate(() => { document.querySelector('#v-today').scrollTop = 0; }); await wait(300); await shot('04_active');
@@ -90,7 +93,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 5. fin naturelle : mot de reprise sur l'accueil ; « Plus tard » repousse d'une semaine
   const end = await page.evaluate(() => { S.deload = { start: addDaysISO(todayISO(), -8), end: addDaysISO(todayISO(), -1) }; save(); switchTab('today'); renderView('today');
-    const done = !!document.querySelector('.dl-card.done'); S.deload = null; S.deloadLog = []; S.meta.deloadSnooze = null; save(); renderView('today');
+    const done = /Semaine allégée terminée/.test((document.querySelector('.hero-tip') || {}).textContent || ''); S.deload = null; S.deloadLog = []; S.meta.deloadSnooze = null; save(); renderView('today');
     const again = !!deloadAdvice(); ACT.deloadLater(); return { done, again, later: deloadAdvice(), snooze: S.meta.deloadSnooze }; });
   log('End / later:', JSON.stringify(end)); if (!end.done || !end.again || end.later || !end.snooze) fail('reprise et « Plus tard »');
 

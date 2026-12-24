@@ -28,9 +28,11 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
   // 1. accueil : une ligne « Prochain cap », la plus proche du but
+  await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : en bas de « Ma semaine »
   const goal = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent.trim(), a: g.dataset.a, n: document.querySelectorAll('.goal-line').length } : null; });
   log('Next goal:', JSON.stringify(goal));
-  if (!goal || goal.n !== 1 || !/Prochain cap|À surveiller/.test(goal.t)) fail('prochain cap sur l\'accueil');
+  if (!goal || goal.n !== 1 || !/Prochain cap|À surveiller/.test(goal.t)) fail('prochain cap dans Ma semaine');
+  await page.evaluate(() => closeSheet()); await wait(500);
   const cands = await page.evaluate(() => {
     const out = {};
     // l'ascension (série en jeu, camp à portée) passe avant : testée par v52 ; neutralisée ici
@@ -99,7 +101,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(400);
   const off = await page.evaluate(() => ({ s: [S.settings.beat, S.settings.nextGoal, S.settings.trend], stored: JSON.parse(localStorage.getItem('forge.v1') || '{}').settings }));
   await page.evaluate(() => switchTab('today')); await wait(500);
-  const offHome = await page.evaluate(() => !!document.querySelector('.goal-line'));
+  await page.evaluate(() => ACT.openWeek()); await wait(600); const offHome = await page.evaluate(() => !!document.querySelector('.goal-line')); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
   const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('.trend-card,.fs-card'); });
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });

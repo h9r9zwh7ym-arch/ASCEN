@@ -238,11 +238,11 @@ Object.assign(ACT, {
   },
   openSessionDetail(d){
     const s = S.sessions.find(x=>x.id===d.id);
-    if(s) openSheet(sessionDetailHTML(s));
+    if(s) openSheet(sessionDetailHTML(s), { child:true, restore:()=>ACT.openSessionDetail({ id:d.id }) });
   },
   redoSession(d){
     const s = S.sessions.find(x=>x.id===d.id); if(!s) return;
-    S.custom = { exos: s.exos.filter(ex=>EXO_MAP[ex.exoId]).map(ex=>({ exoId:ex.exoId, sets:Math.max(1,ex.sets.length) })), name: s.name||null };
+    S.custom = { exos: s.exos.filter(ex=>EXO_MAP[ex.exoId]).map(ex=>({ exoId:ex.exoId, sets:Math.max(1,ex.sets.length) })), name: s.name||null }; customEdit = false;
     S.settings.todayTab = "custom";
     save(); closeSheet();
     switchTab("today");

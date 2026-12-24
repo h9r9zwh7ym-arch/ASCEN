@@ -26,14 +26,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await hist([3, 5, 8, 10], ['pompes', 'squat_pdc'], false);
   await page.evaluate(async () => { S.draft = await tailorGenerate({ kind: 'renfo', zone: 'full', equip: 'none', len: 'court' }, null, { fast: true }); S.settings.todayTab = 'proposal'; save(); renderView('today'); });
   await page.waitForTimeout(400);
-  await page.click('[data-a="chooseSession"]'); await page.waitForTimeout(700);
+  await page.click('#v-today .hero-hd'); await page.waitForTimeout(700); await page.click('#overlay [data-a="chooseSession"]'); await page.waitForTimeout(700);
   await page.click('#overlay [data-a="csRegen"]'); await page.waitForTimeout(900);
   const veil = await page.evaluate(() => { const b = document.querySelector('.tl-host .tl-bg'); return b ? +getComputedStyle(b).opacity : -1; });
   await page.screenshot({ path: path.join(OUT, 'regen.png') });
   await page.waitForFunction(() => !document.querySelector('.tl-host'), null, { timeout: 15000 });
-  const after = await page.evaluate(() => ({ tailored: !!(S.draft && S.draft.tailored), rows: document.querySelectorAll('#v-today .hero .hl-row').length }));
+  const after = await page.evaluate(() => ({ tailored: !!(S.draft && S.draft.tailored), rows: document.querySelectorAll('#v-today .hero .hero-pics > *').length }));
   log('Veil:', veil, JSON.stringify(after));
-  if (!(veil > .95) || !after.tailored) fail('relance depuis « Choisir une autre séance » : voile opaque, séance sur mesure');
+  if (!(veil > .95) || !after.tailored || !after.rows) fail('relance depuis « Choisir une autre séance » : voile opaque, séance sur mesure');
 
   // 2. séries plafonnées : intermédiaire rapide, 20 min → au moins 3 exercices, jamais 5 séries
   await page.evaluate(() => { S.goals.level = 'intermediaire'; S.goals.overall = 'hypertrophie'; S.goals.senior = false; });

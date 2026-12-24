@@ -17,8 +17,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
   await page.evaluate(() => { S.equipment.owned.dumbbells = true; S.equipment.owned.bench = true; S.equipment.weights.dumbbells = [6, 10, 14]; save(); renderViewAnimated('today'); });
   await wait(500);
-  await page.$eval('.tpl-empty', e => e.scrollIntoView({ block: 'center' })); await wait(300);
-  await shot('01_empty');
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
+  if (!(await page.$('#overlay .tpl-empty'))) errors.push('ASSERT: Mes séances vide');
+  await shot('01_empty'); await page.evaluate(() => closeSheet()); await wait(500);
   // --- séance 1 : composée dans Ma séance, puis enregistrée ; l'éditeur complet la modifie
   log('No create button in Mes séances:', !(await page.$('[data-a="tplNew"], .sec-add')));
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes', sets: 3 }] }; customEdit = true; save(); renderView('today'); });   // « Modifier » ouvert
@@ -40,7 +41,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('#tplEdSaveBtn'); await wait(700);
   log('Templates:', await page.evaluate(() => S.templates.map(t => t.n + ' [' + t.days + '] ' + t.exos.length + ' exos')));
   // --- séance 2 : prend le lundi
-  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'squat_pdc', sets: 3 }] }; save(); renderView('today'); });
+  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'squat_pdc', sets: 3 }] }; customEdit = true; save(); renderView('today'); });
   await page.click('.save-row'); await wait(450);
   await page.fill('#tplEdName', 'Jambes');
   await page.click('[data-a="tplEdDay"][data-d="0"]'); await wait(150);
@@ -62,32 +63,33 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('[data-a="tplEdCancel"]'); await wait(400);
   if (await page.$('[data-a="tplEdDiscard"]')) { await page.click('[data-a="tplEdDiscard"]'); await wait(400); }
   // --- modifier depuis la carte
-  await page.$eval('.tpl-card2 .tc-head', e => e.scrollIntoView({ block: 'center' }));
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
   await page.click('.tpl-card2 .tc-head'); await wait(500);
   await page.click('.tpl-card2.open [data-a="tplOpenEditor"]'); await wait(450);
   log('Edit existing title:', await page.textContent('.te-hd .t'), 'name:', await page.$eval('#tplEdName', i => i.value));
   await page.click('[data-a="tplEdCancel"]'); await wait(400);
   await shot('03_list');
   // --- programme de la semaine
-  await page.click('.tpl-add[data-a="weekWizard"]'); await wait(450);
+  if (!(await page.$('#overlay .tpl-card2'))) { await page.evaluate(() => ACT.openMyTpls()); await wait(600); }
+  await page.click('#overlay [data-a="weekWizard"]'); await wait(450);
   await page.click('[data-a="wizardN"][data-v="4"]'); await wait(300);
   await shot('04_wizard');
   await page.click('[data-a="wizardCreate"]'); await wait(900);
   log('After wizard:', await page.evaluate(() => S.templates.map(t => t.n + ' [' + t.days + '] ' + t.exos.length)));
   log('Days covered:', await page.evaluate(() => [0,1,2,3,4,5,6].map(d => (S.templates.find(t => t.days.includes(d)) || {}).n || '—').join(' | ')));
   await shot('05_week');
-  await page.evaluate(() => document.querySelector('#v-today').scrollTo(0, 0)); await wait(300);
+  await page.evaluate(() => closeSheet()); await wait(500);
   await shot('06_home');
   log('Hero next line:', await page.$eval('.hero-next', e => e.textContent).catch(() => 'none'));
   // jour du planning avec séance
-  await page.click('.wk-day.plan, .wk-day.done, .wk-day.missed'); await wait(400);
+  await page.evaluate(() => ACT.openWeek()); await wait(600); await page.click('.wk-day.plan, .wk-day.done, .wk-day.missed'); await wait(600);
   log('Plan day current card:', !!(await page.$('.pd-cur')));
   await shot('07_planday');
   await page.click('.pd-cur [data-a="tplOpenEditor"]'); await wait(400);
   log('Editor from plan day:', await page.$eval('#tplEdName', i => i.value));
-  await page.click('[data-a="tplEdCancel"]'); await wait(400);
+  await page.click('[data-a="tplEdCancel"]'); await wait(400); await page.evaluate(() => closeSheet()); await wait(400);
   // enregistrer Ma séance via l'éditeur
-  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes', sets: 3 }], name: 'Rapide' }; save(); renderView('today'); });
+  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes', sets: 3 }], name: 'Rapide' }; customEdit = true; save(); renderView('today'); });
   await page.click('.save-row[data-a="saveTemplateOpen"]'); await wait(400);
   await page.click('#tplEdSaveBtn'); await wait(600);
   log('Custom linked:', await page.evaluate(() => !!S.custom.tplId && S.templates.some(t => t.id === S.custom.tplId && t.n === 'Rapide')));

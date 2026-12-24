@@ -65,7 +65,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { S.draft.exos.forEach(e => e.sets.forEach(s => { s.done = true; })); stopRestTimer(); finalizeSession(); }); await wait(2600);
   const under = await page.evaluate(() => { const i = document.querySelector('#v-today .wk-bar i'); return { to: i.dataset.to, w: i.style.width, seen: wkSeen.alt }; });
   await page.evaluate(() => closeSheet()); await wait(400);
-  await page.evaluate(() => { const c = document.querySelector('#v-today .wk-sec'); document.querySelector('#v-today').scrollTop = c.offsetTop - 200; }); await wait(1900);
+  await page.evaluate(() => { const c = document.querySelector('#v-today .wk-card'); document.querySelector('#v-today').scrollTop = c.offsetTop - 200; }); await wait(1900);
   const after = await page.evaluate(() => { const i = document.querySelector('#v-today .wk-bar i'); return { w: i.style.width, to: i.dataset.to, alt: document.querySelector('#v-today .wk-alt').textContent, seen: wkSeen.alt, now: wkNow.alt }; });
   log('Climber:', before, JSON.stringify(under), '→', JSON.stringify(after)); await shot('03_week_climbed');
   if (!under.to || under.seen !== before || parseFloat(after.w) !== parseFloat(after.to) || after.seen !== after.now) fail('le grimpeur avance après la fin de séance, une fois la carte visible');

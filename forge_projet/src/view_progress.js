@@ -12,21 +12,21 @@ const VOL_GROUPS = [["pect","Pectoraux"],["dos","Dos"],["epaules","Épaules"],["
 // repères (Pelland et al.) : ~4 séries pondérées par semaine pour un gain de muscle mesurable ;
 // au-delà le gain continue mais ralentit (pas de plafond net) ; la force plafonne vers ~3 séries
 const STIM = { min:4, high:10 };
-function muscleVolume(days){
-  return memo("muscleVol"+days+todayISO(), ()=>{
-    const cutoff = addDaysISO(todayISO(), -days), sets = {}, dset = {};
-    for(let i=S.sessions.length-1;i>=0;i--){
-      const s = S.sessions[i]; if(s.date<=cutoff) break;
-      for(const ex of s.exos){
-        const def = EXO_MAP[ex.exoId]; if(!def || isStretch(def)) continue;
-        // une série facile (3 répétitions ou plus en réserve) compte ½ : loin de l'échec, elle stimule moins
-        // × ce que vaut l'exercice pour l'objectif (une série de gainage compte ½ pour prendre du muscle)
-        const n = ex.sets.reduce((t,st)=>t+setValue(def, st), 0); if(!n) continue;
-        def.muscles.forEach((m,k)=>{ sets[m] = (sets[m]||0) + (k===0 ? n : n/2); (dset[m] = dset[m]||new Set()).add(s.date); });
-      }
+function muscleVolume(days){ return memo("muscleVol"+days+todayISO(), ()=>muscleSets(addDaysISO(todayISO(), 1-days), todayISO())); }
+// séries pondérées de chaque groupe entre deux dates (comprises)
+function muscleSets(from, to){
+  const sets = {}, dset = {};
+  for(let i=S.sessions.length-1;i>=0;i--){
+    const s = S.sessions[i]; if(s.date<from) break; if(s.date>to) continue;
+    for(const ex of s.exos){
+      const def = EXO_MAP[ex.exoId]; if(!def || isStretch(def)) continue;
+      // une série facile (3 répétitions ou plus en réserve) compte ½ : loin de l'échec, elle stimule moins
+      // × ce que vaut l'exercice pour l'objectif (une série de gainage compte ½ pour prendre du muscle)
+      const n = ex.sets.reduce((t,st)=>t+setValue(def, st), 0); if(!n) continue;
+      def.muscles.forEach((m,k)=>{ sets[m] = (sets[m]||0) + (k===0 ? n : n/2); (dset[m] = dset[m]||new Set()).add(s.date); });
     }
-    return VOL_GROUPS.map(([id,n])=>({ id, n, sets:Math.round((sets[id]||0)*2)/2, freq:dset[id] ? dset[id].size : 0, region:REGION_OF_MUSCLE[id] }));
-  });
+  }
+  return VOL_GROUPS.map(([id,n])=>({ id, n, sets:Math.round((sets[id]||0)*2)/2, freq:dset[id] ? dset[id].size : 0, region:REGION_OF_MUSCLE[id] }));
 }
 function weekVolume(){ return muscleVolume(7); }
 function stimZone(v){ return v>=STIM.high ? "high" : v>=STIM.min ? "ok" : v>0 ? "low" : "none"; }
@@ -365,7 +365,7 @@ Object.assign(ACT, {
     }, dir, d.v==="force" || from==="force");
   },
   // depuis l'accueil (alerte de force) : l'onglet Progrès, directement sur l'écran voulu
-  progressGo(d){ if(currentTab!=="progress") switchTab("progress"); ACT.progressTab({ v:d.v, instant:true }); },
+  progressGo(d){ if(sheetShown()) closeSheet(); if(currentTab!=="progress") switchTab("progress"); ACT.progressTab({ v:d.v, instant:true }); },
   openExoChart(d){ exoChartSheet(d.id); },
   allMedals(){
     openSheet(`<div class="sheet-hd"><span class="t">Tous les trophées</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>

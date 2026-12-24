@@ -26,47 +26,47 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 15000 }); await page.waitForTimeout(800);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
-  // 1. carte du jour : étiquette, titre, durée, 3 exercices puis « Voir les 5 exercices », « Commencer », une alternative
+  // 1. carte du jour (2.16.0) : titre, durée, mouvements en images, « Commencer » ; la liste est dans sa feuille
   const hero = await page.evaluate(() => { const h = document.querySelector('#v-today .hero');
-    return { k: (h.querySelector('.hero-eyebrow, .hero-tag') || {}).textContent || '', t: h.querySelector('.hero-title').textContent, rows: [...h.querySelectorAll('.hl-row')].filter(r => r.offsetHeight).length,
-      all: h.querySelectorAll('.hl-row').length, more: (h.querySelector('.hl-toggle') || {}).textContent, go: h.querySelector('.hero-go').textContent.trim(), alt: [...h.querySelectorAll('.hero-alt:not(.hero-tailor)')].map(b => b.textContent.trim()),
-      mod: (h.querySelector('.hero-mod') || {}).textContent, pills: !!document.querySelector('#v-today .stat-pills') }; });
+    return { k: (h.querySelector('.hero-eyebrow, .hero-tag') || {}).textContent || '', t: h.querySelector('.hero-title').textContent, meta: h.querySelector('.hero-meta').textContent, pics: h.querySelectorAll('.hero-pics > *').length,
+      rows: h.querySelectorAll('.hl-row').length, btns: h.querySelectorAll('button').length, go: h.querySelector('.hero-go').textContent.trim(), pills: !!document.querySelector('#v-today .stat-pills') }; });
   log('Hero:', JSON.stringify(hero)); await shot('01_home');
-  if (hero.k || hero.t !== 'Haut du corps' || hero.rows !== 3 || hero.all !== 5 || hero.more !== 'Voir les 5 exercices' || hero.go !== 'Commencer' || hero.alt.join() !== 'Choisir une autre séance' || hero.mod !== 'Modifier' || hero.pills) fail('carte du jour');
-  await page.click('.hl-toggle'); await wait(500);
-  const all = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.hero .hl-row')].filter(r => r.offsetHeight).length, t: document.querySelector('.hl-toggle').textContent }));
-  if (all.rows !== 5 || all.t !== 'Voir moins') fail('« Voir les 5 exercices » sur place');
-  await page.click('.hero .hl-row >> nth=0'); await wait(500);
+  if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, environ \d+ min$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 2 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
+  await page.click('.hero .hero-hd'); await wait(600);
+  const all = await page.evaluate(() => ({ rows: document.querySelectorAll('#overlay .hl-row').length, acts: [...document.querySelectorAll('#overlay .hs-act button')].map(b => b.textContent.trim()).join() }));
+  if (all.rows !== 5 || all.acts !== 'Commencer,Choisir une autre séance,Modifier') fail('la feuille de la séance : ' + JSON.stringify(all));
+  await page.click('#overlay .hl-row >> nth=0'); await wait(600);
   if (!/Fiche exercice/.test(await page.evaluate(() => (document.querySelector('#overlay .sheet-hd') || {}).textContent || ''))) fail('un exercice de la carte ouvre sa fiche');
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // 2. « Modifier » : la liste éditable (séries, retrait, ajout, enregistrement) ; « OK » la referme
-  await page.click('.hero .hero-mod'); await wait(600);
-  const ed = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-list'), builder: document.querySelectorAll('.group.builder .row').length, sets: document.querySelectorAll('[data-a="customSets"]').length, save: !!document.querySelector('.save-row'), go: !!document.querySelector('.hero .hero-go'), ok: document.querySelector('.hero .hero-mod').textContent }));
+  await page.click('.hero .hero-hd'); await wait(600); await page.click('#overlay [data-a^="heroEdit"]'); await wait(800);
+  const ed = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-pics'), builder: document.querySelectorAll('.group.builder .row').length, sets: document.querySelectorAll('[data-a="customSets"]').length, save: !!document.querySelector('.save-row'), go: !!document.querySelector('.hero .hero-go'), ok: document.querySelector('.hero .hero-mod').textContent }));
   await shot('02_edit');
   await page.click('.hero .hero-mod'); await wait(600);
-  const ed2 = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-list'), builder: document.querySelectorAll('.group.builder .row').length, go: !!document.querySelector('.hero .hero-go') }));
+  const ed2 = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-pics'), builder: document.querySelectorAll('.group.builder .row').length, go: !!document.querySelector('.hero .hero-go') }));
   log('Edit:', JSON.stringify(ed), '→', JSON.stringify(ed2));
   // en édition : ni « Commencer » ni ligne d'enregistrement (la séance vient de Mes séances : le choix se fait à « OK », sans changement rien n'est demandé)
   if (ed.list || ed.builder !== 5 || ed.sets !== 10 || ed.save || ed.go || ed.ok !== 'OK' || !ed2.list || ed2.builder || !ed2.go) fail('« Modifier » puis « OK »');
 
   // 3. « Choisir une autre séance » : tes séances, l'app, l'express, composer ; charger une séance enregistrée
-  await page.click('.hero [data-a="chooseSession"]'); await wait(450);
+  await page.click('.hero .hero-hd'); await wait(600); await page.click('#overlay [data-a="chooseSession"]'); await wait(600);
   const acts = await page.evaluate(() => [...document.querySelectorAll('.cs-body .sh')].map(h => h.textContent + ':' + [...h.nextElementSibling.querySelectorAll('.cs-row .t')].map(t => t.textContent).join(',')));
   log('Choose:', JSON.stringify(acts)); await shot('03_choose');
   if (acts.join('|') !== "Mes séances:Jambes|Composée par l'app:Laisse l'app choisir,Séance sur mesure|Sur le moment:Séance express,Composer moi-même") fail('« Choisir une autre séance » : trois familles');
   await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), 'Jambes'); await wait(800);
-  const loaded = await page.evaluate(() => ({ t: document.querySelector('.hero .hero-title').textContent, n: document.querySelectorAll('.hero .hl-row').length, tab: S.settings.todayTab }));
+  const loaded = await page.evaluate(() => ({ t: document.querySelector('.hero .hero-title').textContent, n: document.querySelectorAll('.hero .hero-pics > *').length, tab: S.settings.todayTab }));
   log('Loaded:', JSON.stringify(loaded)); if (loaded.t !== 'Jambes' || loaded.n !== 1 || loaded.tab !== 'custom') fail('séance enregistrée chargée dans la carte du jour');
 
-  // 4. « Cette semaine » : la montagne (image calculée et gardée), le prochain camp, 7 jours, le compte, la série
+  // 4. ascension « Complète » : la montagne sous la séance (image calculée et gardée), le prochain camp ; les 7 jours dans « Ma semaine »
   await page.waitForFunction(() => !!document.querySelector('#v-today .wk-scene img'), null, { timeout: 15000 }).catch(() => {});
   const wkc = await page.evaluate(() => { const c = document.querySelector('.wk-card'), img = c.querySelector('.wk-scene img'), st = JSON.parse(localStorage.getItem('forge.v1.strip') || 'null');
     return { img: !!img, url: img ? img.src.slice(0, 15) : '', kept: !!(st && /^data:image\/jpeg/.test(st.url)), size: st ? Math.round(st.url.length / 1024) : 0, name: c.querySelector('.wk-n b').textContent,
-      days: c.querySelectorAll('.wk-day').length, plan: c.querySelectorAll('.wk-day.plan').length, today: c.querySelectorAll('.wk-day.today').length, foot: c.querySelector('.wk-foot').textContent.replace(/\s+/g, ' ').trim(), act: c.querySelector('.wk-asc').dataset.a }; });
+      act: c.querySelector('.wk-asc').dataset.a }; });
+  await shot('04_week'); await page.click('.hm-week'); await wait(700);
+  Object.assign(wkc, await page.evaluate(() => { const c = document.querySelector('#overlay .wk-body'); return { days: c.querySelectorAll('.wk-day').length, plan: c.querySelectorAll('.wk-day.plan').length, today: c.querySelectorAll('.wk-day.today').length, foot: c.querySelector('.wd').textContent.replace(/\s+/g, ' ').trim() }; }));
   log('Week card:', JSON.stringify(wkc));
-  await page.evaluate(() => { const c = document.querySelector('.wk-card'); document.querySelector('#v-today').scrollTop = c.offsetTop - 120; }); await wait(300); await shot('04_week');
-  if (!wkc.img || !wkc.kept || wkc.size > 120 || wkc.days !== 7 || wkc.today !== 1 || !wkc.plan || !/sur 3 séances/.test(wkc.foot) || wkc.act !== 'openAscent') fail('carte « Cette semaine »');
+  if (!wkc.img || !wkc.kept || wkc.size > 120 || wkc.days !== 7 || wkc.today !== 1 || !wkc.plan || !/^Séances\d\/3/.test(wkc.foot) || wkc.act !== 'openAscent') fail('la montagne, et « Ma semaine »');
   await page.click('.wk-day >> nth=6'); await wait(500);
   if (!/^Le /.test(await page.evaluate(() => (document.querySelector('#overlay .sheet-hd .t') || {}).textContent || ''))) fail('un jour de la semaine : y placer une séance');
   await page.evaluate(() => closeSheet()); await wait(400);

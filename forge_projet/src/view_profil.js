@@ -59,7 +59,7 @@ function trophiesCardHTML(){
 }
 // ---------- réglages regroupés (loi de Hick : peu de choix sur l'écran, le détail à un toucher) ----------
 const MOTIV = [["beat","target","orange","Comparer à la dernière fois","Ta série précédente, affichée pendant la séance"],
-  ["nextGoal","flag","red","Prochain cap sur l'accueil","L'objectif le plus proche : record, trophée ou muscle à reprendre"],
+  ["nextGoal","flag","red","Prochain cap","L'objectif le plus proche : record, trophée ou muscle à reprendre"],
   ["trend","trendUp","green","Progression de force","Ta progression, ton statut et les alertes de pause"],
   ["thenNow","chart","blue","Avant et maintenant","Tes séries d'il y a 3 mois comparées à aujourd'hui"]];
 function sessionPrefsHTML(){
@@ -106,7 +106,7 @@ function motivHTML(){
     </div>`;
 }
 function dataMoreHTML(){
-  return `<div class="group">
+  return `${backupDue() ? `<div class="backup-nudge">${sfIcon("download","green")}<div class="grow"><div class="t">Sauvegarde conseillée</div><div class="s">${S.sessions.length} séances sont enregistrées uniquement sur ce téléphone.</div></div><div class="bn-act"><button data-a="backupData">Sauvegarder</button><button class="later" data-a="backupLater">Plus tard</button></div></div>` : ""}<div class="group">
       <button class="row tap" style="width:100%" data-a="backupData">
         ${sfIcon("download","green")}
         <div class="grow"><div class="t">Sauvegarder mes données</div><div class="s">${backupStatusText()}</div></div>
@@ -172,6 +172,13 @@ function renderProfil(){
     ${profileHeroHTML()}
     ${trophiesCardHTML()}
 
+    <div class="group" style="margin-top:20px">
+      <button class="row tap" style="width:100%" data-a="openMyTpls">
+        ${sfIcon("calPlan","gray")}
+        <div class="grow"><div class="t">Mes séances</div></div><span class="val">${S.templates.length||""}</span>
+        <span class="chev">${icon("chev")}</span>
+      </button>
+    </div>
     <h2 class="sh">Réglages</h2>
     <div class="group">
       <button class="row tap" style="width:100%" data-a="openGoals">
@@ -261,7 +268,7 @@ function backupDue(){
   if(S.settings.autoBackup && canAutoBackup()) return false;   // déjà faite toute seule
   if(S.meta.backupSnooze && daysBetween(S.meta.backupSnooze, todayISO())<7) return false;
   if(!S.meta.lastBackup) return true;
-  // une semaine et trois séances depuis la dernière : on le rappelle (un toucher, sur l'accueil)
+  // une semaine et trois séances depuis la dernière : on le rappelle (un point sur l'onglet Profil)
   return daysBetween(S.meta.lastBackup, todayISO())>=7 && S.sessions.length-(S.meta.backupSessions||0)>=3;
 }
 // fichier partagé (Fichiers, iCloud, AirDrop…) ou, à défaut, téléchargé
@@ -579,11 +586,15 @@ function themeThumb(kind){
   const half = (dark, cls)=>`<span class="tt-half ${cls||""} ${dark ? "tt-dk" : "tt-lt"}"><i class="tt-t"></i><i class="tt-c"><b></b><b></b><em></em></i><i class="tt-c2"></i></span>`;
   return `<span class="tt-ph ${kind}" aria-hidden="true">${kind==="auto" ? half(false, "l")+half(true, "r") : half(kind==="dark")}</span>`;
 }
+// trois couleurs, une par anneau ; « Orange seul » : séries en noir ou blanc, muscles en gris
+const ringColors = ()=>S.settings.rings==="orange" ? "orange" : "colors";
 function appearanceBodyHTML(){
   const th = S.settings.theme||"auto", dark = th==="dark", on = dark || S.settings.liveDark!==false;
   const opts = [["light","Clair"],["dark","Sombre"],["auto","Automatique"]];
   return `<h2 class="sh" style="margin-top:6px">Thème de l'app</h2>
     <div class="group tt-group" role="radiogroup" aria-label="Thème de l'app">${opts.map(([v,l])=>`<button class="tt-opt${th===v?" on":""}" role="radio" aria-checked="${th===v}" data-a="setTheme" data-v="${v}">${themeThumb(v)}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
+    <h2 class="sh">Couleurs des anneaux</h2>
+    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, sets:3, planned:5, mus:7 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Pendant la séance</h2>
     <div class="group"><div class="row${dark?" off":""}">
       <div class="grow"><div class="t">Séance en sombre</div></div>
@@ -693,7 +704,7 @@ Object.assign(ACT, {
     }catch(e){ if(!(e && e.name==="AbortError")) toast("Ce navigateur n'a pas permis l'écriture du fichier"); }
     ACT.openData();
   },
-  backupLater(){ S.meta.backupSnooze = todayISO(); save(); const c = qs(".backup-nudge"); if(c){ c.classList.add("leaving"); setTimeout(()=>changed(), 250); } else changed(); },
+  backupLater(){ S.meta.backupSnooze = todayISO(); save(); changed(); const c = qs(".backup-nudge"); if(c){ c.classList.add("leaving"); setTimeout(()=>c.remove(), 250); } },
   toggleEquip(d){ S.equipment.owned[d.id] = !S.equipment.owned[d.id]; save(); refreshEquip(); regenerateDraftIfIdle(); },
   addWeight(d){
     const input = qs("#wadd-"+d.id); const v = parseFloat(String(input.value).replace(",", "."));
@@ -785,6 +796,7 @@ Object.assign(ACT, {
     const b = qs(".sheet-body"); if(b && qs(".tt-group", b)) b.innerHTML = appearanceBodyHTML();
     else if(el){ el.classList.toggle("on", S.settings.liveDark); el.setAttribute("aria-pressed", S.settings.liveDark); }
   },
+  setRings(d, el){ S.settings.rings = d.v; save(); applyTheme(true); qsa('#overlay [data-a="setRings"]').forEach(b=>{ b.classList.toggle("on", b===el); b.setAttribute("aria-checked", b===el); }); sfx("seg"); changed(); },
   setTheme(d){ S.settings.theme = d.v; save(); applyTheme(); const b=qs(".sheet-body"); if(b) b.innerHTML = appearanceBodyHTML(); changed(); },
 
   confirmReset(){

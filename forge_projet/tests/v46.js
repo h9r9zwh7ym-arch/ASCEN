@@ -35,20 +35,20 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2.14.1 : barre d'état « default » (pleine, couleur de la page), comme Zeste : avec « black-translucent »,
   // iOS 26 laissait un bandeau vide sous la barre d'onglets. Le bandeau #sbar reste un voile sans couleur pleine
   const st = await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content);
-  if (st !== 'default' || s0.bg !== '' || s0.top !== 0 || s0.w !== 390 || s0.pos !== 'fixed' || s0.body !== 'rgb(242, 242, 247)' || s0.meta !== '#f2f2f7' || s0.tipTop !== '-400px') fail('barre d\'état standard (voile, fond en style direct)');
+  if (st !== 'default' || s0.bg !== '' || s0.top !== 0 || s0.w !== 390 || s0.pos !== 'fixed' || s0.body !== 'rgb(255, 255, 255)' || s0.meta !== '#ffffff' || s0.tipTop !== '-400px') fail('barre d\'état standard (voile, fond en style direct)');
 
-  // 2. Ma séance ↔ séance de l'app (liens de la carte principale) : seul le bloc de la séance change, sans cascade de tout l'écran
+  // 2. Ma séance ↔ séance de l'app (liens de la carte principale) : la carte change, sans cascade ni anneaux qui repartent de zéro (2.16.0)
   // au démarrage, les trophées sont vérifiés à part (~1,6 s) et peuvent redessiner l'écran : on passe ce moment
   await page.evaluate(() => { checkMedals(true); renderView('today'); }); await wait(1200);
-  const before = await page.evaluate(() => { window.__head = document.querySelector('#v-today .home-head'); window.__seg = null; return document.querySelector('#v-today .seg-pane').className; });
+  const before = await page.evaluate(() => { window.__sc = ringSeen && ringSeen.scene; return document.querySelector('#v-today .seg-pane').className; });
   await page.evaluate(() => ACT.todayMode({ v: 'proposal' })); await wait(80);
-  const mid = await page.evaluate(() => ({ same: document.querySelector('#v-today .home-head') === window.__head && !document.querySelector('#v-today .home-seg'), enter: document.querySelector('#v-today').classList.contains('enter'),
+  const mid = await page.evaluate(() => ({ same: !!window.__sc && Object.keys(window.__sc).filter(k => k[0] === 's').every(k => Math.abs(homeRing.cur[k].b - window.__sc[k].b) < .01) && document.querySelectorAll('#homeRing path').length > 3 && !document.querySelector('#v-today .home-seg'), enter: document.querySelector('#v-today').classList.contains('enter'),
     pane: document.querySelector('#v-today .seg-pane').className, start: !!document.querySelector('#v-today .seg-pane [data-a="startSession"]'), on: S.settings.todayTab }));
   await wait(500); await shot('01_proposal');
   await page.evaluate(() => ACT.todayMode({ v: 'custom' })); await wait(500);
-  const back = await page.evaluate(() => ({ same: document.querySelector('#v-today .home-head') === window.__head, pane: document.querySelector('#v-today .seg-pane').className }));
+  const back = await page.evaluate(() => ({ same: document.querySelectorAll('#homeRing path').length > 3, pane: document.querySelector('#v-today .seg-pane').className }));
   log('Mode switch:', before, '→', JSON.stringify(mid), '→', JSON.stringify(back));
-  if (!mid.same || mid.enter || !/proposal/.test(mid.pane) || !mid.start || mid.on !== 'proposal' || !back.same || !/custom/.test(back.pane)) fail('bascule sans reconstruire l\'accueil');
+  if (!mid.same || mid.enter || !/proposal/.test(mid.pane) || !mid.start || mid.on !== 'proposal' || !back.same || !/custom/.test(back.pane)) fail('bascule sans rejouer l\'arrivée de l\'accueil');
 
   // 3. pictogrammes : le matériel se voit (et rien pour une barre fixe)
   const pic = await page.evaluate(() => { const p = id => exoPicto(EXO_MAP[id]);

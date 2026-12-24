@@ -15,7 +15,7 @@ const path = require('path');
 
   await page.goto(file);
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
-  { const b = await page.$('[data-a="todayMode"][data-v="proposal"]'); if (b) { await b.click(); await page.waitForTimeout(300); } }
+  await page.evaluate(() => ACT.todayMode({ v: 'proposal' })); await page.waitForTimeout(500);   // la proposition de l'app (2.16.0 : depuis la feuille de la séance)
   await page.waitForTimeout(200);
 
   await page.click('[data-a="startSession"]'); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 }); await page.waitForFunction(() => !MO.busy && !(S.draft && S.draft.startedAt && !document.querySelector('#focusRegion')), null, { timeout: 6000 });

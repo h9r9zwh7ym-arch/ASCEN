@@ -37,8 +37,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (streak.double.max < 2) fail('record de série');
   await page.evaluate(() => { S.sessions = []; renderView('today'); });
   const pill = await page.evaluate(() => { const mk = w => ({ id: 'p' + w, date: addDaysISO(weekKey(todayISO()), -7 * w + 1), exos: [{ exoId: 'pompes', sets: [{ reps: 10, done: true }] }] });
-    S.sessions = [mk(3), mk(2), mk(0)]; save(); renderView('today'); return document.querySelector('.wk-foot').textContent.replace(/\s+/g, ' ').trim(); });
-  log('Week card:', pill); if (/joker|d'affilée/.test(pill)) fail('carte de la semaine : plus de série ni de joker affichés');
+    S.sessions = [mk(3), mk(2), mk(0)]; save(); renderView('today'); return document.querySelector('.hm-week').textContent.replace(/\s+/g, ' ').trim(); });
+  // 2.16.0 : les semaines d'affilée se lisent au centre des anneaux, le joker reste tu
+  log('Week rings:', pill); if (/joker/.test(pill) || !/\dsemaines ?d'affilée/.test(pill)) fail('semaine : les semaines d\'affilée, sans joker');
 
   // 2. progrès concrets en fin de séance
   await page.evaluate(() => {
@@ -69,10 +70,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(300);
   log('Why in profile:', JSON.stringify(prof)); if (!/Être en forme/.test(prof.why) || !/« Être en forme/.test(prof.shown) || prof.html) fail('pourquoi enregistré et échappé');
   const card = await page.evaluate(() => { S.sessions.forEach((s, i) => { s.date = addDaysISO(todayISO(), -5 - i); }); S.sessions.sort((a, b) => a.date < b.date ? -1 : 1); save(); switchTab('today'); renderView('today');
-    return { card: !!document.querySelector('.why-card'), text: (document.querySelector('.why-card .why-t') || {}).textContent }; });
+    const t = homeTip(); return { card: !!(t && t.k === 'why'), text: (document.querySelector('.hero-tip') || {}).textContent }; });
   await wait(400); await shot('02_why_card');
   log('Why reminder:', JSON.stringify(card)); if (!card.card || !/Être en forme/.test(card.text)) fail('rappel du pourquoi après 4 jours');
-  const noCard = await page.evaluate(() => { S.sessions[S.sessions.length - 1].date = addDaysISO(todayISO(), -1); save(); renderView('today'); return !!document.querySelector('.why-card'); });
+  const noCard = await page.evaluate(() => { S.sessions[S.sessions.length - 1].date = addDaysISO(todayISO(), -1); save(); renderView('today'); return !!(homeTip() && homeTip().k === 'why'); });
   if (noCard) fail('pas de rappel si séance récente');
   // persistance + limite de longueur
   await page.evaluate(() => { S.settings.why = 'x'.repeat(300); persistNow(true); }); await page.reload(); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 });

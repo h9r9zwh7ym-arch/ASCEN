@@ -110,7 +110,7 @@ Object.assign(ACT, {
     const p = lastDoneForSave; lastDoneForSave = null; if(!p) return;
     openTplEditor(null, { n:p.n, exos:p.exos, lite:true });
   },
-  tplOpenEditor(d){ openTplEditor(d.id); },
+  tplOpenEditor(d){ if(!tplBack) tplMark(); openTplEditor(d.id); },
   tplEdDay(d){
     const k = +d.d, i = tplEdit.days.indexOf(k);
     if(i>=0) tplEdit.days.splice(i,1); else tplEdit.days.push(k);
@@ -148,11 +148,11 @@ Object.assign(ACT, {
   },
   tplEdCancel(){
     // la feuille d'enregistrement ne perd rien : les exercices restent dans Ma séance
-    if(!tplEdit || !tplEdit.dirty || tplEdit.lite){ tplEdit = null; closeSheet(); return; }
+    if(!tplEdit || !tplEdit.dirty || tplEdit.lite){ tplEdit = null; tplLeave(); return; }
     actionSheet({ label:"Modifications non enregistrées", msg:"Ce que tu as changé dans cette séance ne sera pas enregistré.",
       actions:[{ t:"Ignorer les modifications", a:"tplEdDiscard", danger:true }], cancel:"Continuer à modifier", cancelA:"tplEdResume" });
   },
-  tplEdDiscard(){ tplEdit = null; closeSheet(); },
+  tplEdDiscard(){ tplEdit = null; tplLeave(); },
   tplEdResume(){ renderTplEditor(); },
   tplEdDelete(){ if(!tplEdit) return; const id = tplEdit.id; tplEdit = null; ACT.deleteTemplate({ id }); },
   tplEdSave(){
@@ -169,11 +169,11 @@ Object.assign(ACT, {
     openTpls.add(t.id);
     tplEdit = null;
     if(t.days.includes(weekdayIdx(todayISO())) && !(S.draft && S.draft.startedAt)) applyPlannedSession(true);
-    closeSheet(); save(); changed(); sfx("set");
+    const back = tplBack; save(); tplLeave(t.id); changed(); sfx("set");
     toast(t.days.length ? `« ${name} » : ${t.days.map(k=>JOURS_COURTS[k].toLowerCase()+".").join(" ")}` : `« ${name} » enregistrée`);
-    setTimeout(()=>{ const c = qs(`.tpl-card2[data-id="${t.id}"]`); if(c){ c.scrollIntoView({ behavior:"smooth", block:"center" }); c.classList.add("flash"); } }, 380);
+    if(back) setTimeout(()=>{ const c = qs(`#overlay .tpl-card2[data-id="${t.id}"]`); if(c) c.classList.add("flash"); }, 380);
   },
-  weekWizard(){ openWeekWizard(); },
+  weekWizard(){ tplMark(); openWeekWizard(); },
   wizardN(d){ wizardN = +d.v; const b = qs("#wzBody"); if(b) b.innerHTML = weekWizardBody(); const f = qs('[data-a="wizardCreate"]'); if(f) f.innerHTML = `<svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Créer mes ${wizardN} séances`; },
   wizardCreate(d){
     const split = WEEK_SPLITS[wizardN], days = split.map(s=>s[2]);
@@ -189,15 +189,9 @@ Object.assign(ACT, {
     });
     if(!made.length){ toast("Pas assez d'exercices avec ton matériel"); return; }
     S.goals.daysPerWeek = wizardN;
-    uiState().planOpen = true;
     if(!(S.draft && S.draft.startedAt)) applyPlannedSession(true);
-    closeSheet(); save(); renderTodaySoft(); sfx("exo");
-    // les nouvelles séances apparaissent l'une après l'autre (le reste de l'accueil ne bouge pas)
-    made.forEach((id,k)=>{ const c = qs(`#v-today .tpl-card2[data-id="${id}"]`); if(!c) return;
-      c.style.setProperty("--k", k); c.classList.add("pop-in"); setTimeout(()=>c.classList.remove("pop-in"), 1200); });
+    save(); tplLeave(made); if(currentTab==="today") renderTodaySoft(); else changed(); sfx("exo");
     toast(`${made.length} séances créées et planifiées`, "sparkle");
-    // depuis l'accueil : on montre la semaine remplie ; au premier lancement, l'accueil reste en haut
-    if(!(d && d.first)) setTimeout(()=>{ const w = qs("#v-today .wk-card"); if(w) w.scrollIntoView({ behavior:"smooth", block:"center" }); }, 420);
   },
   pickerCancel(){ const p = picker; if(p && p.onCancel) p.onCancel(); else closeSheet(); },
 });

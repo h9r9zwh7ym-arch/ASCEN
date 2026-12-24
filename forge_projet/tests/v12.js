@@ -18,7 +18,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
 
   await page.goto('file://' + path.resolve(process.argv[2]));
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
-  { const b = await page.$('[data-a="todayMode"][data-v="proposal"]'); if (b) { await b.click(); await page.waitForTimeout(300); } }
+  await page.evaluate(() => ACT.todayMode({ v: 'proposal' })); await page.waitForTimeout(500);   // la proposition de l'app (2.16.0 : depuis la feuille de la séance)
   await page.evaluate(() => { if (!document.querySelector('[data-a="setType"]')) ACT.propAdjust(); });   // types de séance : derrière « Ajuster »
   await wait(600);
   await shot('01_proposal');
@@ -106,7 +106,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Celebration medals:', await page.$$eval('.cel-medal .cm-t', e => e.map(x => x.textContent)));
   await page.click('.center-modal [data-a="closesheet"]');
   await wait(400);
-  log('Done-today card:', !!(await page.$('.hero.done')));
+  log('Home after the session:', await page.textContent('.hm-t'), '|', await page.textContent('.hm-m'));
   log('Feeling sheet gone:', !(await page.$('[data-a="setFeelingAndFinish"]')));
 
   // --- historique ---

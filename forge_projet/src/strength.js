@@ -344,33 +344,6 @@ function deloadAdvice(){
   if(streak>=DELOAD.every) return { kind:"streak", txt:`${streak} semaines intenses d'affilée.` };
   return null;
 }
-// accueil : conseil, semaine en cours (jour X sur 7) ou mot de reprise
-function deloadCardHTML(){
-  if(deloadActive()){
-    const day = Math.min(DELOAD.days, deloadDay());
-    return `<div class="dl-card on stagger" style="--i:1">
-      <span class="dl-ic">${ii("leaf")}</span>
-      <div class="dl-main"><div class="dl-t">Semaine allégée · jour ${day} sur ${DELOAD.days}</div>
-        <div class="dl-s">Moins de séries, même charge, aucune série à fond. Tes séances sont déjà ajustées.</div>
-        <div class="dl-bar" aria-hidden="true">${Array.from({ length:DELOAD.days }, (_,i)=>`<i class="${i<day?"on":""}" style="--k:${i}"></i>`).join("")}</div>
-        <div class="dl-act"><button class="dl-link" data-a="deloadHow">Pourquoi ?</button><button class="dl-link" data-a="deloadStop">Arrêter</button></div></div>
-    </div>`;
-  }
-  if(deloadJustEnded()) return `<div class="dl-card done stagger" style="--i:1">
-      <span class="dl-ic">${ii("bolt")}</span>
-      <div class="dl-main"><div class="dl-t">Semaine allégée terminée</div><div class="dl-s">Tes séances retrouvent leur volume habituel. C'est le bon moment pour viser un record.</div></div>
-      <button class="icon-btn dl-x" data-a="deloadDismiss" aria-label="Masquer">${icon("close")}</button>
-    </div>`;
-  const a = deloadAdvice(); if(!a) return "";
-  // « Pourquoi ? » dans le coin (comme les fiches) : une ligne de boutons en moins avant la séance
-  return `<div class="dl-card stagger" style="--i:1">
-    <span class="dl-ic">${ii("leaf")}</span>
-    <div class="dl-main"><div class="dl-t">Semaine allégée conseillée</div>
-      <div class="dl-s">${esc(a.txt)}</div>
-      <div class="dl-act"><button class="btn sm" data-a="deloadStart">Alléger cette semaine</button><button class="btn tertiary sm" data-a="deloadLater">Plus tard</button></div></div>
-    <button class="info-btn dl-x" data-a="deloadHow" aria-label="Pourquoi une semaine allégée ?">i</button>
-  </div>`;
-}
 const DELOAD_SOURCES = [
   ["Bell et al. 2023, Sports Medicine – Open : intégrer les semaines allégées (consensus Delphi d'entraîneurs experts)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/"],
   ["Bell et al. 2024, Sports Medicine – Open : pratiques de semaine allégée de 246 athlètes de force", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666/"],
@@ -388,14 +361,14 @@ Object.assign(ACT, {
     deloadRefresh(); haptic(15); sfx("open");
     toast("Semaine allégée activée pour 7 jours", "leaf");
   },
-  deloadLater(){ S.meta.deloadSnooze = addDaysISO(todayISO(), DELOAD.snooze); save(); changed(); toast("Rappel dans une semaine"); },
+  deloadLater(){ S.meta.deloadSnooze = addDaysISO(todayISO(), DELOAD.snooze); tipClose(); save(); changed(); toast("Rappel dans une semaine"); },
   deloadStop(){
     if(!S.deload) return;
     // arrêtée avant la fin : elle compte quand même (pas de nouveau conseil tout de suite)
     S.deload = null; if(qs("#overlay.open")) closeSheet();
     deloadRefresh(); toast("Semaine allégée arrêtée");
   },
-  deloadDismiss(){ S.deload = null; save(); changed(); },
+  deloadDismiss(){ S.deload = null; tipClose(); save(); changed(); },
   deloadToggleTips(d, el){ S.settings.deloadTips = S.settings.deloadTips===false; el.classList.toggle("on", S.settings.deloadTips); el.setAttribute("aria-pressed", S.settings.deloadTips); save(); changed(); },
   deloadHow(){
     const a = deloadAdvice(), on = deloadActive(), streak = loadedWeeksStreak(), last = (S.deloadLog||[]).slice(-1)[0];
@@ -409,7 +382,7 @@ Object.assign(ACT, {
       <h3>Quand l'app la propose</h3>
       <p>Elle est proposée après ${DELOAD.every} semaines intenses d'affilée (2 séances ou plus par semaine), en cas de surcharge, ou si ta force baisse alors que tu t'entraînes autant. Jamais deux fois en moins de 4 semaines.</p>
       <div class="group" style="margin-top:16px"><div class="row">
-        <div class="grow"><div class="t">Me la proposer automatiquement</div><div class="s">Une carte s'affiche sur l'accueil</div></div>
+        <div class="grow"><div class="t">Me la proposer automatiquement</div><div class="s">Une ligne s'affiche sur l'accueil</div></div>
         <button class="switch ${S.settings.deloadTips!==false?"on":""}" role="switch" aria-checked="${!!(S.settings.deloadTips!==false)}" aria-label="Proposer automatiquement les semaines allégées" data-a="deloadToggleTips"></button>
       </div></div>
       <div class="btnrow">${on ? `<button class="btn secondary" data-a="deloadStop">Arrêter la semaine allégée</button>` : `<button class="btn" data-a="deloadStart">${icon("play")} Commencer maintenant</button>`}</div>

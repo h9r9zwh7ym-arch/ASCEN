@@ -50,9 +50,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return { then: then.index, now: now.index, days: now.muscles.map(m => m.id + ':' + m.days + ':' + Math.round(m.f * 100)), status: trainingStatus(), alerts: detrainAlerts().map(a => a.label + (a.losing ? ' −' + a.pct + '%' : '')) }; });
   log('After 40 days off:', JSON.stringify(st));
   if (!(st.now < st.then) || Math.abs(st.now / st.then - (1 - 0.03 * (+st.days[0].split(':')[1] - 21) / 7)) > 0.02 || st.status !== 'detraining' || st.alerts.length !== 2 || !/−9%/.test(st.alerts[0])) fail('baisse après 40 jours sans séance');
+  await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : en bas de « Ma semaine »
   const home = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent, warn: g.classList.contains('warn') } : null; });
   log('Home alert:', JSON.stringify(home)); if (!home || !home.warn || !/jours sans séance, force estimée −\d+ %/.test(home.t)) fail('alerte sur l\'accueil');
-  await shot('01_home_alert');
+  await shot('01_home_alert'); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(700);   // Progrès › Ta force
   const card = await page.evaluate(() => { const c = document.querySelector('.trend-card');
     return { status: c.querySelector('.tr-status').textContent.trim(), regs: [...document.querySelectorAll('#v-progress .tr-reg')].map(e => e.textContent.trim() + (e.querySelector('em') ? '!' : '')), lines: [...document.querySelectorAll('#v-progress .tr-line')].map(e => e.textContent.trim()) }; });
@@ -83,10 +84,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // double toucher rapide sur une séance de Mes séances : le contenu rouvert n'est pas vidé par la fin du repli
   await page.evaluate(() => switchTab('today')); await wait(400);
-  await page.evaluate(() => { if (!S.templates.length) S.templates.push({ id: 'tz', n: 'Test', days: [], exos: [{ exoId: 'pompes', sets: 3 }] }); openTpls.clear(); renderView('today'); }); await wait(200);
+  await page.evaluate(() => { if (!S.templates.length) S.templates.push({ id: 'tz', n: 'Test', days: [], exos: [{ exoId: 'pompes', sets: 3 }] }); openTpls.clear(); renderView('today'); ACT.openMyTpls(); }); await wait(700);
   await page.evaluate(() => { const b = () => document.querySelector('.tpl-card2 .tc-head'); b().click(); setTimeout(() => b().click(), 60); setTimeout(() => b().click(), 120); }); await wait(900);
-  const plan = await page.evaluate(() => { const c = document.querySelector('.tpl-card2'); return { open: c.classList.contains('open'), list: !!c.querySelector('.clp .tc-list'), days: document.querySelectorAll('.wk-card .wk-day').length }; });
-  log('Triple tap on a session:', JSON.stringify(plan)); if (!plan.open || !plan.list || plan.days !== 7) fail('séance rouverte pendant son repli');
+  const plan = await page.evaluate(() => { const c = document.querySelector('.tpl-card2'); return { open: c.classList.contains('open'), list: !!c.querySelector('.clp .tc-list'), days: document.querySelectorAll('.tpl-card2.open .tc-actions').length }; });
+  log('Triple tap on a session:', JSON.stringify(plan)); if (!plan.open || !plan.list || plan.days !== 1) fail('séance rouverte pendant son repli');
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
   process.exit(errors.length ? 1 : 0);

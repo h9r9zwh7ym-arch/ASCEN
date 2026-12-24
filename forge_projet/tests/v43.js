@@ -87,11 +87,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Prefs first section:', pr); if (!/^Favoris/.test(pr)) fail('Mes exercices : favoris en tête');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 6. accueil : « Cette semaine » (la semaine et la montagne) puis « Mes séances », le programme de la semaine dedans ; séance : pas de note en double
-  const home = await page.evaluate(() => { const heads = [...document.querySelectorAll('#v-today .wk-h, #v-today .tpl-section .sec-h > span:first-child')].map(e => e.textContent.trim()).filter(Boolean);
-    return { heads, wizardIn: !!document.querySelector('.tpl-section [data-a="weekWizard"]') }; });
+  // 6. accueil (2.16.0) : les anneaux de la semaine puis la séance ; le programme de la semaine dans « Mes séances » ; séance : pas de note en double
+  const order = await page.evaluate(() => { renderView('today'); return [...document.querySelectorAll('#v-today .home > :not(.sr-t)')].map(e => e.className.split(' ')[0]).join(); });
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);
+  const home = { order, wizardIn: await page.evaluate(() => !!document.querySelector('#overlay [data-a="weekWizard"]')) }; await page.evaluate(() => closeSheet()); await wait(500);
   log('Home sections:', JSON.stringify(home));
-  if (home.heads[0] !== 'Cette semaine' || !/^Mes séances/.test(home.heads[1] || '') || !home.wizardIn) fail('accueil : Cette semaine puis Mes séances');
+  if (home.order !== 'hm-week,seg-pane' || !home.wizardIn) fail('accueil : la semaine puis la séance ; programme dans Mes séances');
   const notes = await page.evaluate(() => [{ note: 'Objectif : une répétition de plus par série.' }, { note: 'Objectif : 1 répétition de plus par série.' }, { note: 'Objectif : 5 s de plus par série.' }, { note: 'Reprise après 30 jours : charge légèrement réduite.' }].map(noteIsBeat));
   log('Duplicate notes hidden:', JSON.stringify(notes)); if (notes.join() !== 'true,true,true,false') fail('note de progression en double');
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes_diamant', sets: 2 }] }; ACT.startCustom(); }); await wait(4400);

@@ -33,17 +33,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     await page.mouse.up(); await wait(500);
   };
 
-  // 1. carte du jour : pas d'étiquette « Prête à démarrer / Prévu aujourd'hui » ; titre et « Modifier » sur la même ligne ; alignements
-  const hero = await page.evaluate(() => { const h = document.querySelector('#v-today .hero'), t = h.querySelector('.hero-title').getBoundingClientRect(), m = h.querySelector('.hero-mod').getBoundingClientRect();
+  const edit = async () => { await tap('.hero .hero-hd'); await wait(600); await tap('#overlay [data-a^="heroEdit"]'); };   // « Modifier » est dans la feuille de la séance (2.16.0)
+  // 1. accueil : pas d'étiquette « Prête à démarrer / Prévu aujourd'hui » ; les titres de la semaine et de la séance alignés
+  const hero = await page.evaluate(() => { const h = document.querySelector('#v-today .hero');
     const x = s => { const e = document.querySelector(s); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left); };
-    return { eyebrow: !!h.querySelector('.hero-eyebrow'), tag: !!h.querySelector('.hero-tag'), sameLine: Math.abs((t.top + 17) - (m.top + m.height / 2)) < 8, mod: h.querySelector('.hero-mod').textContent,
-      date: x('.home-head .eyebrow'), title: x('.home-head .lt'), sec: x('.tpl-section .sec-h span'), name: x('.hero .hl-row .t'), toggle: x('.hero .hl-toggle') }; });
+    return { eyebrow: !!h.querySelector('.hero-eyebrow'), tag: !!h.querySelector('.hero-tag'), week: x('.hm-t'), sub: x('.hm-s'), title: x('.hero-title'), meta: x('.hero-meta') }; });
   log('Hero:', JSON.stringify(hero));
-  if (hero.eyebrow || hero.tag || !hero.sameLine || hero.mod !== 'Modifier' || hero.date !== hero.sec || hero.title !== hero.sec || hero.toggle !== hero.name) fail('carte du jour : titre et Modifier, textes alignés');
+  if (hero.eyebrow || hero.tag || hero.week == null || hero.week !== hero.sub || hero.title !== hero.meta) fail('accueil : titres alignés, sans étiquette');
   await shot('01_home');
 
   // 2. « Modifier » : « OK » à sa place ; glisser une ligne change l'ordre ; OK propose de garder ou d'annuler
-  await tap('.hero .hero-mod'); await wait(700);
+  await edit(); await wait(800);
   const bar = await page.evaluate(() => [...document.querySelectorAll('.hero button.hero-mod, .hero .hero-cancel')].map(b => b.textContent.trim()).join('|'));
   const before = await page.evaluate(() => S.custom.exos.map(e => e.exoId).join(','));
   const hint0 = await page.evaluate(() => (document.querySelector('#v-today .sort-hint') || {}).textContent || '');   // le geste, dit une fois
@@ -59,12 +59,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (bar !== 'OK' || moved.order !== 'curl_biceps,dc_haltere,pompes,planche' || moved.sheet || moved.arrows) fail('glisser une ligne de la séance du jour');
   if (ask !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Annuler les modifications" || after.order !== before || after.edit || !after.go || after.tpl !== before) fail('« Annuler les modifications » revient à la séance d\'avant');
   // sans changement : OK referme sans rien demander
-  await tap('.hero .hero-mod'); await wait(600); await tap('.hero [data-a="heroEdit"]'); await wait(600);
+  await edit(); await wait(800); await tap('.hero [data-a="heroEdit"]'); await wait(600);
   const quiet = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open'), edit: customEdit }));
   if (quiet.sheet || quiet.edit) fail('OK sans changement : pas de question');
 
   // 3. « Choisir une séance » : trois familles
-  await tap('.hero [data-a="chooseSession"]'); await wait(800);
+  await tap('.hero .hero-hd'); await wait(600); await tap('#overlay [data-a="chooseSession"]'); await wait(800);
   const cs = await page.evaluate(() => [...document.querySelectorAll('.cs-body .sh')].map(h => h.textContent + ':' + [...h.nextElementSibling.querySelectorAll('.cs-row .t')].map(t => t.textContent).join(',')));
   const sub = await page.evaluate(() => (document.querySelector('.cs-row .s') || {}).textContent);
   log('Choose:', JSON.stringify(cs), sub); await shot('03_choose');

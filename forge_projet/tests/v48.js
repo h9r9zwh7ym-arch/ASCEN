@@ -80,17 +80,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     await page.click('.tabbtn[data-id="today"]'); await wait(400);
     const miss = await page.evaluate(wd => { S.templates = [{ id: 'tm', n: 'Haut du corps', days: [wd - 1], exos: [{ exoId: 'dc_haltere', sets: 3 }], since: addDaysISO(todayISO(), -40) }];
       S.sessions = S.sessions.filter(s => s.date !== addDaysISO(todayISO(), -1)); save(); renderView('today');
-      return { card: (document.querySelector('.dl-card.miss .dl-t') || {}).textContent, m: missedPlanned() && missedPlanned().t.id, adh: monthPlanAdherence() }; }, wd);
+      return { card: (document.querySelector('.hero-tip') || {}).textContent, m: missedPlanned() && missedPlanned().t.id, adh: monthPlanAdherence() }; }, wd);
     await page.evaluate(() => { document.querySelector('#v-today').scrollTop = 0; }); await wait(300); await shot('02_missed');
-    await page.click('[data-a="missCatchUp"]'); await wait(600);
-    const caught = await page.evaluate(() => ({ tpl: S.custom.tplId, mode: S.settings.todayTab, card: !!document.querySelector('.dl-card.miss') }));
+    await page.click('.hero-tip'); await wait(600); await page.click('.tip-body [data-a="missCatchUp"]'); await wait(700);
+    const caught = await page.evaluate(() => ({ tpl: S.custom.tplId, mode: S.settings.todayTab, card: !!(homeTip() && homeTip().k === 'miss') }));
     await page.evaluate(() => { S.custom = { exos: [] }; save(); renderView('today'); }); await wait(200);
-    await page.click('[data-a="missSkip"]'); await wait(400);
-    const skipped = await page.evaluate(() => ({ card: !!document.querySelector('.dl-card.miss'), m: missedPlanned() }));
+    await page.click('.hero-tip'); await wait(600); await page.click('.tip-body [data-a="missSkip"]'); await wait(700);
+    const skipped = await page.evaluate(() => ({ card: !!(homeTip() && homeTip().k === 'miss'), m: missedPlanned() }));
     log('Missed:', JSON.stringify(miss), '| catch-up:', JSON.stringify(caught), '| skip:', JSON.stringify(skipped));
     // le 1er du mois, la séance manquée d'hier appartient au mois précédent : pas de bilan du mois à vérifier
     const firstOfMonth = await page.evaluate(() => todayISO().slice(8) === '01');
-    if (!/Séance manquée : Haut du corps/.test(miss.card || '') || miss.m !== 'tm' || (!firstOfMonth && (!miss.adh || !(miss.adh.planned >= 1) || miss.adh.done > miss.adh.planned)) || caught.tpl !== 'tm' || caught.mode !== 'custom' || skipped.card || skipped.m) fail('rattrapage d\'une séance manquée');
+    if (!/Séance manquée\s: Haut du corps/.test(miss.card || '') || miss.m !== 'tm' || (!firstOfMonth && (!miss.adh || !(miss.adh.planned >= 1) || miss.adh.done > miss.adh.planned)) || caught.tpl !== 'tm' || caught.mode !== 'custom' || skipped.card || skipped.m) fail('rattrapage d\'une séance manquée');
     // (refonte 5 : dans l'en-tête du calendrier de l'Historique)
     const reg = await page.evaluate(() => { switchTab('history'); return document.querySelector('.hc-title span').textContent; });
     log('Regularity:', reg); if (!firstOfMonth && !/ · \d+ (des \d+ prévues|de la prévue)$/.test(reg)) fail('séances prévues du mois');

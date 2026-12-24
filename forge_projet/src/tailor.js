@@ -462,9 +462,9 @@ async function tailorReveal(host, session){
   const n = Math.min(6, session.exos.length);
   await tailorWait(520 + n*90 + 900);   // apparition échelonnée, puis le temps de lire
 }
-// chaque exercice du grand plan glisse à sa ligne de la carte du jour pendant que le fond s'efface
+// chaque exercice du grand plan rejoint sa silhouette sur la carte de la séance pendant que le fond s'efface
 function tailorLandRows(host){
-  const targets = qsa("#v-today .hero .hl-row:not(.more)").filter(t=>{ const b = t.getBoundingClientRect(); return b.top>0 && b.bottom<innerHeight; });
+  const targets = qsa("#v-today .hero-pics .picto").filter(t=>{ const b = t.getBoundingClientRect(); return b.top>0 && b.bottom<innerHeight; });
   const rows = qsa(".tl-rv", host);
   const layer = document.createElement("div"); layer.className = "tl-fly"; document.body.appendChild(layer);
   const ease = "cubic-bezier(.32,.72,0,1)", runs = [];
@@ -543,7 +543,7 @@ Object.assign(ACT, {
     // grand plan des exercices retenus
     if(!fast){ await tailorReveal(host, session); sfx("swipe"); }
     // la carte du jour se construit sous le voile (sans animation d'entrée), puis les exercices y glissent
-    S.draft = session; S.settings.todayTab = "proposal"; propAdjust = false; heroAll = false; save();
+    S.draft = session; S.settings.todayTab = "proposal"; propAdjust = false; save();
     if(currentTab!=="today") switchTab("today");
     scrollTodayTop(); renderView("today");
     if(fast){ host.remove(); document.body.classList.remove("tl-on"); tailorBusy = false; return; }

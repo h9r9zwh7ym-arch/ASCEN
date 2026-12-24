@@ -32,18 +32,18 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 1. accueil : plus de « Toi, il y a 3 mois », plus de durée dans « Mes séances », un « Prochain cap » qui ne répète pas la semaine
   const home = await page.evaluate(() => ({ tn: !!document.querySelector('#v-today .tn-card'), meta: !!document.querySelector('#v-today .tc-meta'),
-    goal: (document.querySelector('#v-today .goal-line') || {}).textContent || '', asc: !!document.querySelector('#v-today .wk-asc'), where: document.querySelector('.wk-n small').textContent }));
+    goal: (() => { ACT.openWeek(); const t = (document.querySelector('#overlay .goal-line') || {}).textContent || ''; closeSheet(); return t; })(), asc: !!document.querySelector('#v-today .wk-asc'), where: document.querySelector('.wk-n small').textContent }));
   log('Home:', JSON.stringify(home)); await shot('01_home');
   if (home.tn || home.meta || !home.asc || /semaine|portée|Retour en force|Camp|sommet|séance de plus/i.test(home.goal)) fail('accueil sans doublon');
   // la série en jeu passe dans la carte de la semaine (samedi, 1 séance manquante sur 3, série de 5 semaines)
   const risk = await page.evaluate(() => { const o = { w: weekdayIdx, s: sessionsThisWeek, k: streakInfo, t: sessionsToday };
     window.weekdayIdx = () => 5; window.sessionsThisWeek = () => 2; window.streakInfo = () => ({ n: 5 }); window.sessionsToday = () => [];
-    renderView('today'); const r = (document.querySelector('.wk-risk') || {}).textContent || '', g = (document.querySelector('#v-today .goal-line') || {}).textContent || '';
+    renderView('today'); const r = (document.querySelector('.wk-risk') || {}).textContent || '', g = weekSheetHTML();
     Object.assign(window, { weekdayIdx: o.w, sessionsThisWeek: o.s, streakInfo: o.k, sessionsToday: o.t });
     const oa = ascent; window.ascent = () => Object.assign({}, oa(), { comeback: 9000, wait: false }); renderView('today');
     const cb = document.querySelector('.wk-n small').textContent; window.ascent = oa; renderView('today'); return { r, g, cb }; });
   log('Week card:', JSON.stringify(risk));
-  if (risk.r.trim() || /en jeu|d'affilée/.test(risk.g)) fail('plus de « semaines d\'affilée en jeu » (retiré à la demande)');
+  if (risk.r.trim() || /en jeu|d'affilée/.test(risk.g) || !/Séances/.test(risk.g)) fail('plus de « semaines d\'affilée en jeu » (retiré à la demande)');
   if (!/^Retour en force : séance ×2 jusqu'à 9\s?000/.test(risk.cb)) fail('retour en force dans la carte de la semaine');
 
   // 2. Progrès › Résumé : Ta force, Muscles, Derniers records, Avant et maintenant, 3 liens ; rien d'autre
@@ -106,7 +106,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Profil:', JSON.stringify(Object.assign({}, prof, { txt: undefined }))); await shot('05_profil');
   if (!/^\d+ séances depuis [a-zéû]+/.test(prof.sub) || prof.xp || prof.txt.includes(ascName)) fail('identité sans ascension');
   if (!/^\d+ gagnés? sur \d+$/.test(prof.tr) || prof.th < 1 || prof.th > 4) fail('carte Trophées');
-  if (prof.rows.join('|') !== "Objectifs|Réglages des séances|Matériel|Mes exercices|Poids du corps|Sons|Clics de l'interface|Retour haptique|Apparence|Ascension|Motivation|Données et sauvegarde|À propos") fail('réglages du Profil : ' + prof.rows.join('|'));
+  if (prof.rows.join('|') !== "Mes séances|Objectifs|Réglages des séances|Matériel|Mes exercices|Poids du corps|Sons|Clics de l'interface|Retour haptique|Apparence|Ascension|Motivation|Données et sauvegarde|À propos") fail('réglages du Profil : ' + prof.rows.join('|'));
   await page.click('.pt-card'); await wait(1200);
   const tro = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, sum: !!document.querySelector('.trophies-body .medal-summary'), t3d: !!document.querySelector('.trophies-body .t3d-card') }));
   await shot('06_trophies');
@@ -128,7 +128,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 5. Apparence : trois vignettes (radio), « Séance en sombre » à part, verrouillée avec le thème Sombre
   await page.click('#v-profil [data-a="openAppearance"]'); await wait(600);
-  const ap = await page.evaluate(() => ({ opts: [...document.querySelectorAll('.tt-opt')].map(b => b.querySelector('.tt-l').textContent + ':' + b.getAttribute('aria-checked')), sw: !document.querySelector('[data-a="toggleLiveDark"]').disabled }));
+  const ap = await page.evaluate(() => ({ opts: [...document.querySelector('.tt-group').querySelectorAll('.tt-opt')].map(b => b.querySelector('.tt-l').textContent + ':' + b.getAttribute('aria-checked')), sw: !document.querySelector('[data-a="toggleLiveDark"]').disabled }));
   await shot('07_appearance');
   await page.click('.tt-opt[data-v="dark"]'); await wait(500);
   const apd = await page.evaluate(() => ({ dark: document.querySelector('.tt-opt[data-v="dark"]').getAttribute('aria-checked'), sw: document.querySelector('[data-a="toggleLiveDark"]').disabled, s: (document.querySelector('.tt-group ~ .group .s') || {}).textContent || '', attr: document.documentElement.dataset.theme }));

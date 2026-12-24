@@ -77,29 +77,34 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 5. Mes séances : plus de repli de section (il ne réduisait rien) ; cartes détaillées, jours visibles ; la semaine garde ses 7 jours
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
+  await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : la semaine et Mes séances sont deux feuilles
+  const wk7 = await page.evaluate(() => ({ days: document.querySelectorAll('.wk-body .wk-day').length, colored: document.querySelectorAll('.wk-body .wk-day.plan, .wk-body .wk-day.done, .wk-body .wk-day.missed').length }));
+  await page.evaluate(() => closeSheet()); await wait(500); await page.evaluate(() => ACT.openMyTpls()); await wait(600);
   const list = await page.evaluate(() => ({ toggle: !!document.querySelector('[data-a="toggleSection"]'), cards: document.querySelectorAll('.tpl-card2').length,
     rows: [...document.querySelectorAll('.tpl-card2')].map(c => c.querySelector('.tc-name').firstChild.textContent.trim() + ':' + c.querySelector('.tc-days').textContent.trim()),
-    days: document.querySelectorAll('.wk-card .wk-day').length, colored: document.querySelectorAll('.wk-card .wk-day.plan, .wk-card .wk-day.done, .wk-card .wk-day.missed').length, showMore: !!document.querySelector('[data-a="tplShowAll"]') }));
-  log('Mes séances:', JSON.stringify(list));
+    showMore: !!document.querySelector('[data-a="tplShowAll"]') }));
+  Object.assign(list, wk7); log('Mes séances:', JSON.stringify(list));
   if (list.toggle || list.cards !== 5 || list.rows[0] !== 'Haut du corps:Lun' || list.rows[4] !== 'Bras:pas de jour fixe' || list.days !== 7 || list.colored < 1 || list.showMore) fail('Mes séances détaillée, sans faux repli');
-  await page.evaluate(() => { const s = document.querySelector('.tpl-section'); document.querySelector('#v-today').scrollTop = s.offsetTop - 80; }); await wait(300); await shot('06_home_sessions');
+  await shot('06_home_sessions');
   await page.click('.tpl-card2[data-id="t5"] .tc-head'); await wait(800);
   const re = await page.evaluate(() => ({ t5: !!document.querySelector('.tpl-card2.open[data-id="t5"] .tc-list') }));
   log('Open a session:', JSON.stringify(re)); if (!re.t5) fail('toucher une séance déplie ses exercices');
+  await page.evaluate(() => closeSheet()); await wait(500);
 
 
   // 6. suggestions de l'app désactivées : plus de « laisse l'app choisir », « Compléter », programme de la semaine
-  const SUG = '#v-today [data-a="customFill"], #v-today [data-a="weekWizard"], #v-today [data-a="todayMode"][data-v="proposal"]';
-  const before = await page.evaluate(s => document.querySelectorAll(s).length, SUG);
+  // (2.16.0 : dans « Mes séances », « Choisir une séance » et la liste éditable)
+  const suggested = () => page.evaluate(() => { let n = 0; const count = s => { n += document.querySelectorAll(s).length; };
+    ACT.openMyTpls(); count('#overlay [data-a="weekWizard"]'); ACT.chooseSession(); n += [...document.querySelectorAll('#overlay .cs-row')].filter(r => /Laisse l'app choisir/.test(r.textContent)).length; closeSheet();
+    S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; customEdit = true; renderView('today'); count('#v-today [data-a="customFill"]'); S.custom = { exos: [] }; customEdit = false; renderView('today'); return n; });
+  const before = await suggested(); await wait(500);
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
   await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Réglages des séances
   await page.click('.sheet [data-a="toggleAppPicks"]'); await wait(300); await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
-  const after = await page.evaluate(s => ({ n: document.querySelectorAll(s).length, set: S.settings.appPicks }), SUG);
-  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; save(); renderView('today'); }); await wait(400);
-  const built = await page.evaluate(() => document.querySelectorAll('#v-today [data-a="customFill"]').length);
-  log('App picks:', before, '→', JSON.stringify(after), '| with exercises:', built);
-  if (!before || after.n || after.set !== false || built) fail('suggestions de l\'app désactivables');
+  const after = { n: await suggested(), set: await page.evaluate(() => S.settings.appPicks) }; await wait(500);
+  log('App picks:', before, '→', JSON.stringify(after));
+  if (before !== 3 || after.n || after.set !== false) fail('suggestions de l\'app désactivables');
   await page.evaluate(() => { S.custom = { exos: [] }; save(); renderView('today'); }); await wait(400); await shot('07_home_no_picks');
 
   await browser.close();

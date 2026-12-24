@@ -223,8 +223,7 @@ Object.assign(ACT, {
   openRecap(d){ openRecap(d && d.kind, d && d.key); },
   recapKind(d){ if(recap.kind===d.v) return; recap = { kind:d.v, key:recapDefault(d.v) }; refreshRecap(); },
   recapStep(d){ recap.key = +d.d>0 ? recapNextKey(recap.kind, recap.key) : recapPrevKey(recap.kind, recap.key); refreshRecap(); sfx("seg"); },
-  recapLater(){ const r = recapNudge(); if(r) recapMarkSeen(r.kind, r.key); save();
-    const c = qs(".rc-nudge"); if(c){ c.classList.add("leaving"); setTimeout(()=>changed(), 250); } else changed(); },
+  recapLater(){ const r = recapNudge(); if(r) recapMarkSeen(r.kind, r.key); tipClose(); save(); changed(); },
   async recapShare(){
     const cv = drawRecap(recap.kind, recap.key);
     const name = `ascen-bilan-${recap.key}.png`;
