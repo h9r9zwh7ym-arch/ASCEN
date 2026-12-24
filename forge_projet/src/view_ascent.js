@@ -72,6 +72,7 @@ function ascLoadScenes(){
 
 // mis en cache dès qu'on est en ligne (sans être lu) : l'écran marche ensuite hors ligne dès la première ouverture
 function ascPrefetch(){
+  if(ascLevel()==="off") return;
   try{ if(!/^https?:/.test(location.protocol) || !window.caches || !navigator.onLine) return;
     caches.match("ascent-scenes.js").then(r=>{ if(!r) fetch("ascent-scenes.js").catch(()=>{}); }).catch(()=>{}); }catch(e){}
 }

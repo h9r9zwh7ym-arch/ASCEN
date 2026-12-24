@@ -26,7 +26,7 @@ function defaultState(){
     deloadLog: [],          // débuts des semaines allégées passées ["AAAA-MM-JJ"]
     medals: {},            // {familleId: {t: palier atteint 0-4, d: {1: iso, 2: iso…}}}
     ascent: { pauses:[], seen:null, descSeen:"", intro:0 }, // ascension (ascent.js) : pauses déclarées (lundis), dernière position vue, dernière descente annoncée
-    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", why:"", sound:true, stretching:false, rest:"normal", beat:true, nextGoal:true, trend:true, appPicks:true, deloadTips:true, thenNow:true }, // why : « ton pourquoi »
+    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", why:"", sound:true, stretching:false, rest:"normal", beat:true, nextGoal:true, trend:true, appPicks:true, deloadTips:true, thenNow:true, ascLevel:"discrete" }, // why : « ton pourquoi »
     meta: { createdAt: new Date().toISOString(), prCount:0 },
   };
 }
@@ -881,6 +881,10 @@ function weeklyAverage(weeks){
 }
 // suggestions de l'app dans « Ma séance » (« laisse l'app choisir », « Compléter », programme de la semaine)
 function appPicksOn(){ return S.settings.appPicks!==false; }
+// place de l'ascension dans l'app : désactivée (aucune trace), discrète (une ligne dans Progrès, une en fin de
+// séance), complète (le paysage à l'accueil et le bloc de fin). Le calcul (ascent.js) n'en dépend pas : rien ne se perd.
+const ASC_LEVELS = ["off", "discrete", "complete"];
+function ascLevel(){ const v = S.settings.ascLevel; return ASC_LEVELS.includes(v) ? v : "discrete"; }
 function sessionsToday(){ return S.sessions.filter(s=>s.date===todayISO()); }
 
 

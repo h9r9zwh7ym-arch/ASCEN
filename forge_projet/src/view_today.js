@@ -296,16 +296,37 @@ function tplMinutes(t){ return estimateMinutes({ exos:t.exos.map(e=>({ exoId:e.e
 function daysLabel(days){ return days.slice().sort().map(d=>JOURS_COURTS[d]).join(" · "); }
 
 
-// ---------- « Cette semaine » : la montagne et la semaine dans une seule carte ----------
-// En haut, la vraie scène de la montagne (view_ascent.js : chargée après l'affichage, puis gardée en image),
-// où l'on en est et la jauge vers le prochain camp (toucher = Mon ascension). En bas, les 7 jours : fait, prévu,
-// manqué (toucher un jour = y placer une séance enregistrée), le compte de la semaine et la série.
+// ---------- « Cette semaine » ----------
+// Les 7 jours : fait, prévu, manqué (toucher un jour = y placer une séance enregistrée), et le compte de la semaine.
+// Au-dessus, le paysage de l'ascension si elle est « Complète » (weekAscHTML).
 function weekCardHTML(){
-  const a = ascent(), D = ASC_DATA[a.key], nc = a.nextCamp;
+  const goal = S.goals.daysPerWeek||3, done = sessionsThisWeek();
+  const today = todayISO(), monday = weekKey(today), doneDays = new Set(S.sessions.map(s=>s.date));
+  const days = JOURS_COURTS.map((j,i)=>{
+    const iso = addDaysISO(monday,i), t = S.templates.find(t=>(t.days||[]).includes(i)), isToday = iso===today;
+    // « manquée » seulement si la séance était déjà prévue ce jour-là (pas pour un programme créé après)
+    const ok = doneDays.has(iso), missed = t && iso<today && !ok && (!t.since || iso>=t.since);
+    const st = ok ? "done" : missed ? "missed" : t ? "plan" : "";
+    return `<button class="wk-day ${st}${isToday ? " today" : ""}" data-a="planDay" data-d="${i}" aria-label="${JOURS[(i+1)%7]} ${parseISO(iso).getDate()}${isToday ? ", aujourd'hui" : ""} : ${t ? esc(t.n) : "rien de prévu"}${ok ? ", séance faite" : ""}${missed ? ", séance manquée" : ""}">
+      <span class="wk-j" aria-hidden="true">${j.charAt(0)}</span><span class="wk-o">${ok ? icon("check") : ""}</span></button>`;
+  }).join("");
+  return `<section class="wk-sec stagger" style="--i:4">
+    <h2 class="sh wk-h"><span class="sh-t">Cette semaine</span></h2>
+    <div class="wk-card">
+      ${ascLevel()==="complete" ? weekAscHTML() : ""}
+      <div class="wk-week">
+        <div class="wk-days">${days}</div>
+        <div class="wk-foot"><span class="wk-cnt"><b>${done}</b> sur ${goal} séances</span></div>
+      </div>
+    </div>
+  </section>`;
+}
+// La vraie scène de la montagne (view_ascent.js : chargée après l'affichage, puis gardée en image), où l'on en est
+// et la jauge vers le prochain camp (toucher = Mon ascension).
+function weekAscHTML(){
+  const a = ascent(), D = ASC_DATA[a.key], nc = a.nextCamp, doneToday = sessionsToday().length;
   const c0 = nc ? (a.camps[a.passed-1] || [a.start])[0] : 0;
   const pct = a.wait ? Math.min(1, a.series/Math.max(1, a.nextReq)) : nc ? Math.max(0, Math.min(1, (a.alt-c0)/Math.max(1, nc[0]-c0))) : Math.max(0, Math.min(1, a.done));
-  const goal = S.goals.daysPerWeek||3, done = sessionsThisWeek();
-  const today = todayISO(), monday = weekKey(today), doneDays = new Set(S.sessions.map(s=>s.date)), doneToday = sessionsToday().length;
   // la ligne sous le nom : le retour en force (séance qui compte double), sinon ce que la séance du jour peut
   // faire atteindre, sinon la distance au prochain camp (une seule ligne, plus de « Prochain cap » qui la répète)
   const promise = !doneToday ? ascTodayPromise(a) : null;
@@ -318,28 +339,11 @@ function weekCardHTML(){
   wkNow = { key:a.key, alt:a.alt, pct, camp:nc ? nc[1] : "" };
   if(!wkSeen || wkSeen.key!==a.key || a.alt<wkSeen.alt-.5) wkSeen = wkNow;
   const climb = a.alt>wkSeen.alt+.5, via = climb && wkSeen.camp!==wkNow.camp;
-  const days = JOURS_COURTS.map((j,i)=>{
-    const iso = addDaysISO(monday,i), t = S.templates.find(t=>(t.days||[]).includes(i)), isToday = iso===today;
-    // « manquée » seulement si la séance était déjà prévue ce jour-là (pas pour un programme créé après)
-    const ok = doneDays.has(iso), missed = t && iso<today && !ok && (!t.since || iso>=t.since);
-    const st = ok ? "done" : missed ? "missed" : t ? "plan" : "";
-    return `<button class="wk-day ${st}${isToday ? " today" : ""}" data-a="planDay" data-d="${i}" aria-label="${JOURS[(i+1)%7]} ${parseISO(iso).getDate()}${isToday ? ", aujourd'hui" : ""} : ${t ? esc(t.n) : "rien de prévu"}${ok ? ", séance faite" : ""}${missed ? ", séance manquée" : ""}">
-      <span class="wk-j" aria-hidden="true">${j.charAt(0)}</span><span class="wk-o">${ok ? icon("check") : ""}</span></button>`;
-  }).join("");
-  return `<section class="wk-sec stagger" style="--i:4">
-    <h2 class="sh wk-h"><span class="sh-t">Cette semaine</span></h2>
-    <div class="wk-card">
-      <button class="wk-asc" data-a="openAscent" aria-label="Mon ascension : ${esc(D.n)}, ${fmtNum(a.alt)} mètres. ${esc(where)}">
-        ${ascStripHTML(a)}
-        <span class="wk-row"><span class="wk-n"><b>${esc(D.n)}</b><small${promise || (a.comeback && !doneToday) ? ' class="wk-hot"' : ""}>${esc(where)}</small></span><span class="wk-alt"${climb ? ` data-climb="${Math.round(a.alt)}" data-from="${Math.round(wkSeen.alt)}" data-unit="m"` : ""}>${fmtNum(climb ? wkSeen.alt : a.alt)} m</span><span class="chev">${icon("chev")}</span></span>
-        <span class="wk-bar"><i style="width:${((climb ? wkSeen.pct : pct)*100).toFixed(1)}%"${climb ? ` data-to="${(pct*100).toFixed(1)}"${via ? ` data-via="1"` : ""}` : ""}></i></span>
-      </button>
-      <div class="wk-week">
-        <div class="wk-days">${days}</div>
-        <div class="wk-foot"><span class="wk-cnt"><b>${done}</b> sur ${goal} séances</span></div>
-      </div>
-    </div>
-  </section>`;
+  return `<button class="wk-asc" data-a="openAscent" aria-label="Mon ascension : ${esc(D.n)}, ${fmtNum(a.alt)} mètres. ${esc(where)}">
+      ${ascStripHTML(a)}
+      <span class="wk-row"><span class="wk-n"><b>${esc(D.n)}</b><small${promise || (a.comeback && !doneToday) ? ' class="wk-hot"' : ""}>${esc(where)}</small></span><span class="wk-alt"${climb ? ` data-climb="${Math.round(a.alt)}" data-from="${Math.round(wkSeen.alt)}" data-unit="m"` : ""}>${fmtNum(climb ? wkSeen.alt : a.alt)} m</span><span class="chev">${icon("chev")}</span></span>
+      <span class="wk-bar"><i style="width:${((climb ? wkSeen.pct : pct)*100).toFixed(1)}%"${climb ? ` data-to="${(pct*100).toFixed(1)}"${via ? ` data-via="1"` : ""}` : ""}></i></span>
+    </button>`;
 }
 let wkSeen = null, wkNow = null; // { key, alt, pct, camp } : ce que la carte a montré / montre maintenant
 function wkClimb(el){

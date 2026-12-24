@@ -65,7 +65,8 @@ function progViewSeg(cur){ return segHTML("pview", [["progress","Résumé"],["hi
 function progLinksHTML(){
   const act = S.targets.filter(t=>!t.doneAt).length + activeChallenges().length;
   const items = [["exos","dumbbell","Tous les exercices",""],["stats","chart","Statistiques",""],["medals","target","Objectifs et défis", act ? `${act} en cours` : ""]];
-  return `<div class="group prog-more stagger" style="--i:6">${items.map(([v,g,t,val])=>`<button class="row tap" style="width:100%" data-a="progressTab" data-v="${v}">${sfIcon(g,"gray")}<div class="grow"><div class="t">${t}</div></div>${val ? `<span class="val">${val}</span>` : ""}<span class="chev">${icon("chev")}</span></button>`).join("")}</div>`;
+  if(ascLevel()!=="off"){ const a = ascent(), D = ASC_DATA[a.key]; items.push(["", "mountain", "Mon ascension", `${esc(D.n)}, ${ascM(a.wait ? D.top : a.alt)}`]); }
+  return `<div class="group prog-more stagger" style="--i:6">${items.map(([v,g,t,val])=>`<button class="row tap" style="width:100%" ${v ? `data-a="progressTab" data-v="${v}"` : 'data-a="openAscent"'}>${sfIcon(g,"gray")}<div class="grow"><div class="t">${t}</div></div>${val ? `<span class="val">${val}</span>` : ""}<span class="chev">${icon("chev")}</span></button>`).join("")}</div>`;
 }
 // ---------- projection d'un exercice (réglage Motivation, 4.0) ; l'indice de force est dans strength.js ----------
 function exoMetric(def, ex, kgOnly){
@@ -205,7 +206,7 @@ function musclesPaneHTML(){
   return weekMuscleMapHTML();
 }
 // Objectifs et défis : objectifs chiffrés et défis en cours
-// (l'ascension est sur l'accueil, les trophées dans Profil : pas de doublon ici)
+// (les trophées sont dans Profil : pas de doublon ici)
 function goalsPaneHTML(){ return `${targetsHTML()}${challengesHTML()}`; }
 
 function exoSeries(id){
