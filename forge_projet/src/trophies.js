@@ -518,8 +518,8 @@ function celRecordHTML(session){
 function showCelebration(session, ups, hits, won){
   const sets = sessionSetCount(session);
   if(typeof T3D!=="undefined") T3D.holdUntil = performance.now()+3500;   // vignettes 3D après les animations
-  // l'ascension remplace l'XP : altitude gagnée, camps franchis, sommet
-  const asc = typeof ascent==="function" ? ascent().log[session.id] : null, summit = asc && asc.summit, moved = !!(asc && (asc.camps.length || asc.summit || asc.started));
+  // l'ascension selon son niveau : le bloc (altitude gagnée, camps, sommet) en « Complète », une ligne en « Discrète »
+  const lvl = ascLevel(), asc = lvl==="complete" ? ascent().log[session.id] : null, summit = asc && asc.summit, moved = !!(asc && (asc.camps.length || asc.summit || asc.started));
   const name = (S.settings.name||"").trim().split(" ")[0];
   const medalsHTML = ups.length ? `<section class="cel-progs"><h3 class="cel-sh">${ups.length>1 ? "Trophées débloqués" : "Trophée débloqué"}</h3><div class="cel-medals">${ups.map((u,i)=>`<div class="cel-medal" style="--i:${i}">${medalHTML(u.m,u.tier)}<div class="cm-t">${esc(u.m.n)}</div><div class="cm-tier">${tierLabel(u.m, u.tier)}</div></div>`).join("")}</div></section>` : "";
   openModal(`<div class="cel">
@@ -529,9 +529,10 @@ function showCelebration(session, ups, hits, won){
     ${celRecordHTML(session)}
     ${(hits||[]).map((t,i)=>`<div class="cel-target" style="--i:${i}">${ii("target")} Objectif atteint : ${esc(EXO_MAP[t.exoId].n)}, ${fmtTarget(t.kind, t.value)}</div>`).join("")}
     ${(won||[]).map((c,i)=>`<div class="cel-target cel-chal" style="--i:${(hits||[]).length+i}">${ii("star")} Défi réussi : ${esc(CHAL_MAP[c.id].n)}</div>`).join("")}
-    ${typeof ascCelHTML==="function" ? ascCelHTML(session.id) : ""}
+    ${lvl==="complete" ? ascCelHTML(session.id) : ""}
     ${medalsHTML}
     ${celLinesHTML(session)}
+    ${lvl==="discrete" ? ascLineHTML(session.id) : ""}
     <button class="cel-note-btn" data-a="celNote" data-id="${esc(session.id)}">${icon("edit")} Ajouter une note</button>
     ${typeof lastDoneForSave!=="undefined" && lastDoneForSave ? `<div class="cel-save">
       <div class="cs-t">Garder cette séance ?</div>

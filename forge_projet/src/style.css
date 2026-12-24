@@ -2635,6 +2635,8 @@ body.live-focus #v-today{padding-bottom:0}
 .cr-txt b{font-size:var(--fs-body);font-weight:600}
 .cr-txt>span{font-size:var(--fs-sub);color:var(--label2)}
 .cel-page .cel-asc{margin:0;padding:16px;border-radius:var(--r-hero);background:var(--bg2);animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) .4s both}
+.cel-asc1{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:14px 16px;border-radius:var(--r-hero);background:var(--bg2);font-size:var(--fs-sub);color:var(--label2);animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) .5s both}
+.cel-asc1 b{font-weight:600;color:var(--label);font-variant-numeric:tabular-nums}
 .cel-page .cel-asc .ca-hd{justify-content:space-between;font-weight:600}
 .cel-asc .ca-t{flex:none!important;font-size:var(--fs-body);font-weight:600;color:var(--label)}
 .cel-asc .ca-mt{flex:none!important;display:flex;align-items:center;gap:8px;font-size:var(--fs-sub);font-weight:400;color:var(--label2)}

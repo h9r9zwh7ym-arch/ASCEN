@@ -1078,7 +1078,14 @@ function ascDrawCard(s){
   return cv;
 }
 
-// ---------- fin de séance : le gain d'altitude (remplace l'XP) ----------
+// ---------- fin de séance ----------
+// « Discrète » : une ligne, sans rien à toucher ; un sommet atteint se lit là, il attend dans Mon ascension.
+function ascLineHTML(sessionId){
+  const e = ascent().log[sessionId]; if(!e) return "";
+  const t = e.waiting ? `Au sommet ${ascDu(e.key)}` : e.summit ? `Sommet ${ascDu(e.key)} atteint` : e.gain>=.5 ? `+${ascM(e.gain)} vers ${ascLe(e.key)}` : "";
+  return t && `<div class="cel-asc1"><span>Ascension</span><b>${esc(t)}</b></div>`;
+}
+// « Complète » : le gain d'altitude.
 // Une piste zoomée sur le tronçon de la séance : du dernier camp sous le départ au premier camp au-dessus de
 // l'arrivée. Le grimpeur y avance franchement ; chaque camp franchi s'allume (son, vibration), puis le badge
 // du camp atteint se révèle. Sinon, la ligne du prochain camp entretient l'envie de revenir.
