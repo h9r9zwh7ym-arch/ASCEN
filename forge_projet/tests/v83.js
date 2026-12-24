@@ -26,8 +26,8 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
   const seed = o => { if (localStorage.getItem('__v83')) return; localStorage.setItem('__v83', '1');
     const day = k => { const d = new Date(); d.setDate(d.getDate() - k); return d.toLocaleDateString('sv'); };
     const set = (reps, weight) => ({ reps, weight, done: true }), ss = [];
-    if (o.history === 'week-off') { // quatre semaines tenues, puis la semaine dernière sans séance
-      const mon = (new Date().getDay() + 6) % 7; for (let w = 6; w >= 2; w--) for (const j of [0, 2, 4]) ss.push({ id: `w${w}${j}`, date: day(mon + 7 * w - j), durationSec: 2400, exos: [{ exoId: 'dc_haltere', sets: Array.from({ length: 15 }, () => set(10, 12)) }] });
+    if (o.history === 'week-off') { // trois semaines tenues, puis la semaine dernière sans séance
+      const mon = (new Date().getDay() + 6) % 7; for (let w = 4; w >= 2; w--) for (const j of [0, 2, 4]) ss.push({ id: `w${w}${j}`, date: day(mon + 7 * w - j), durationSec: 2400, exos: [{ exoId: 'dc_haltere', sets: Array.from({ length: 15 }, () => set(10, 12)) }] });
     } else if (o.history === 'beat') { // record ancien, puis une dernière fois plus légère : la battre n'est pas un record
       ss.push({ id: 'old', date: day(40), durationSec: 2400, exos: [{ exoId: 'dc_haltere', sets: [set(12, 20)] }] });
       ss.push({ id: 'last', date: day(3), durationSec: 2400, exos: [{ exoId: 'dc_haltere', sets: Array.from({ length: 5 }, () => set(8, 12)) }] });

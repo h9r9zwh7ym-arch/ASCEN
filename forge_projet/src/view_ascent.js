@@ -737,7 +737,28 @@ const ASC_SECS = [
   ["pause", "hourglass", "green", "Pause", a=>{ const w = weekKey(todayISO()), pz = ascPauses(); return pz.includes(w) ? "cette semaine" : pz.includes(addDaysISO(w, 7)) ? "semaine prochaine" : "vacances, maladie"; }, "Pause"],
 ];
 function ascRowsHTML(a){
-  return `<div class="group asc-rows">${ASC_SECS.map(([k, g, c, t, v])=>`<button class="row tap asc-row" data-a="ascSub" data-k="${k}">${sfIcon(g, c)}<div class="grow"><div class="t">${t}</div></div><span class="val">${v(a)}</span><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`;
+  return `<div class="group asc-rows">${ASC_SECS.map(([k, g, c, t, v])=>`<button class="row tap asc-row" data-a="ascSub" data-k="${k}">${sfIcon(g, c)}<div class="grow"><div class="t">${t}</div></div><span class="val">${v(a)}</span><span class="chev">${icon("chev")}</span></button>`).join("")}
+    <button class="row tap asc-row" data-a="openAscLevel">${sfIcon("contrast", "gray")}<div class="grow"><div class="t">Affichage</div></div><span class="val" id="ascShow">${ASC_LEVEL_TXT[ascLevel()][0]}</span><span class="chev">${icon("chev")}</span></button></div>`;
+}
+// ---------- réglage « Ascension » (Profil, et « Affichage » dans Mon ascension) ----------
+const ASC_LEVEL_TXT = {
+  off:["Désactivée", "Aucune trace dans l'app : ni montagne, ni altitude, ni sommet."],
+  discrete:["Discrète", "Une ligne dans Progrès et une ligne en fin de séance. Rien ailleurs."],
+  complete:["Complète", "Le paysage sous ta séance à l'accueil, et en fin de séance."],
+};
+// un petit écran par niveau : la même page, et la place qu'y prend la montagne
+function ascLevelThumb(v){
+  const r = (y, h, w, c)=>`<rect x="7" y="${y}" width="${w||40}" height="${h}" rx="${Math.min(4, h/2)}" class="${c||"al-b"}"/>`;
+  const top = r(10, 4, 18, "al-t") + r(19, 22);
+  return `<svg class="al-ph" viewBox="0 0 54 92" aria-hidden="true"><rect class="al-f" x=".75" y=".75" width="52.5" height="90.5" rx="9"/>${top}${
+    v==="off" ? r(46, 16) + r(67, 16)
+    : v==="discrete" ? r(46, 16) + r(67, 8) + `<path class="al-m" d="M8 86.500l4-5.500 2.500 3 2-2 3 4.500z"/>` + r(82, 3, 20, "al-t").replace('x="7"', 'x="24"')
+    : `<rect class="al-s" x="7" y="46" width="40" height="22" rx="4"/><path class="al-m" d="M7 64l9-10 6 5 8-9 9 8 8-4v10a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"/>` + r(73, 10)}</svg>`;
+}
+function ascLevelHTML(){
+  const cur = ascLevel();
+  return `<div class="group al-list" role="radiogroup" aria-label="Où montrer la montagne">${ASC_LEVELS.map(v=>`<button class="al-opt" data-a="setAscLevel" data-v="${v}" role="radio" aria-checked="${cur===v}">${ascLevelThumb(v)}<span class="al-x"><b>${ASC_LEVEL_TXT[v][0]}</b><small>${ASC_LEVEL_TXT[v][1]}</small></span><span class="al-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
+    <p class="al-ft">Tes sommets sont gardés, même si tu la désactives.</p>`;
 }
 // sous-écran poussé depuis Mon ascension (retour en glissant ou par « Retour »)
 function ascOpenSub(k){
@@ -947,6 +968,7 @@ function ascRefreshSheet(){
   if(sub) sub.innerHTML = ascSecBody(sub.dataset.k, a);
   if(wk) wk.outerHTML = ascWeekHTML(a);
   ASC_SECS.forEach(([k, , , , v])=>{ const r = qs(`.asc-row[data-k="${k}"] .val`); if(r) r.textContent = v(a); });
+  const sh = qs("#ascShow"); if(sh) sh.textContent = ASC_LEVEL_TXT[ascLevel()][0];
 }
 
 // ---------- sommet atteint : plein écran ----------
@@ -1152,7 +1174,7 @@ function ascCelSummit(sessionId){ const a = ascent(), e = a.log[sessionId]; retu
 
 // ---------- semaine sans séance : prévenir une fois ----------
 function ascDescentNotice(){
-  if(!S.sessions.length) return;
+  if(!S.sessions.length || ascLevel()!=="complete") return;
   const a = ascent(), d = a.descents[a.descents.length-1]; if(!d) return;
   S.ascent = S.ascent || { pauses:[] };
   if(S.ascent.descSeen && S.ascent.descSeen>=d.w) return;
@@ -1163,6 +1185,19 @@ function ascDescentNotice(){
 
 Object.assign(ACT, {
   openAscent(){ ascBubOn = null; ascCarnetOpen = new Set(); openAscent(); },
+  openAscLevel(){ prefsSheet("Ascension", ascLevelHTML(), ()=>ACT.openAscLevel()); },
+  setAscLevel(d){
+    const old = ascLevel(); if(!ASC_LEVELS.includes(d.v) || d.v===old) return;
+    S.settings.ascLevel = d.v;
+    qsa(".al-opt").forEach(b=>b.setAttribute("aria-checked", b.dataset.v===d.v));
+    changed();
+    if(old==="off") ascPrefetch();
+    // désactivée depuis Mon ascension : cet écran n'existe plus, on ne peut que fermer
+    if(d.v==="off" && sheetStack.length){
+      while(sheetStack.length) sheetStackPop();
+      const hd = qs("#overlay .sheet .sheet-hd"); if(hd){ hd.classList.remove("te-hd"); hd.innerHTML = `<span class="t">Ascension</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button>`; }
+    }
+  },
   ascSub(d){ ascOpenSub(d.k); },
   ascRewatch(){ ascRewatch(); },
   // la montagne suit le mouvement du téléphone (iOS demande l'autorisation une fois par lancement)

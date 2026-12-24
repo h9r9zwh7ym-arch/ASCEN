@@ -221,6 +221,11 @@ function renderProfil(){
         <div class="grow"><div class="t">Apparence</div></div><span class="val">${themeLabel()}</span>
         <span class="chev">${icon("chev")}</span>
       </button>
+      <button class="row tap" style="width:100%" data-a="openAscLevel">
+        ${sfIcon("mountain","gray")}
+        <div class="grow"><div class="t">Ascension</div></div><span class="val">${ASC_LEVEL_TXT[ascLevel()][0]}</span>
+        <span class="chev">${icon("chev")}</span>
+      </button>
       <button class="row tap" style="width:100%" data-a="openMotivation">
         ${sfIcon("flame","gray")}
         <div class="grow"><div class="t">Motivation</div></div>
@@ -616,8 +621,8 @@ function openAbout(){
     <div class="about-hd"><img class="about-ic" src="icon-180.png" alt="" width="76" height="76"><b>ASCEN</b><span>Version ${APP_VERSION}</span></div>
     <h2 class="sh">Application</h2>
     <div class="group">${row("", "Données", "Sur cet appareil")}${row("", "Compte", "Aucun")}</div>
-    <h2 class="sh">Mon ascension</h2>
-    <div class="group">${row("ascHow", "Comment ça marche")}${row("aboutPage", "Sources des reliefs", "", ' data-k="sources"')}</div>
+    ${ascLevel()==="off" ? "" : `<h2 class="sh">Mon ascension</h2>
+    <div class="group">${row("ascHow", "Comment ça marche")}${row("aboutPage", "Sources des reliefs", "", ' data-k="sources"')}</div>`}
     <h2 class="sh">Mentions</h2>
     <div class="group">${row("aboutPage", "Avertissement santé", "", ' data-k="health"')}</div>
     <p class="about-ft">${COPYRIGHT}</p>
