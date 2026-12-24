@@ -96,14 +96,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 4. Profil > Motivation : chaque option se coupe et disparaît de l'app
   await page.evaluate(() => switchTab('profil')); await wait(500);
-  await page.click('[data-a="openMotivation"]'); await wait(500);   // Profil › Motivation
+  await page.click('[data-a="openObjectif"]'); await wait(500); await page.click('#objBody [data-a="openMotivation"]'); await wait(600);   // Profil › Objectif › Motivation
   for (const k of ['beat', 'nextGoal', 'trend']) { await page.click(`[data-a="toggleMotiv"][data-k="${k}"]`); await wait(150); }
   await page.evaluate(() => closeSheet()); await wait(400);
   const off = await page.evaluate(() => ({ s: [S.settings.beat, S.settings.nextGoal, S.settings.trend], stored: JSON.parse(localStorage.getItem('forge.v1') || '{}').settings }));
   await page.evaluate(() => switchTab('today')); await wait(500);
   await page.evaluate(() => ACT.openWeek()); await wait(600); const offHome = await page.evaluate(() => !!document.querySelector('.goal-line')); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
-  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('.trend-card,.fs-card'); });
+  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('.trend-card,.pg-force,.pg-zones'); });
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });
   await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const offLine = await page.evaluate(() => ({ beat: !!document.querySelector('.fc-beat'), last: !!document.querySelector('.fc-last') }));

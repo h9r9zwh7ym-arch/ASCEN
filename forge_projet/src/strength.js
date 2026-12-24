@@ -212,6 +212,12 @@ function detrainAlerts(){
 
 // l'indice vaut 100 au départ (rapport ×100) ; affiché en % de progression : 0 % au départ
 function pctTxt(v){ const p = Math.round(v-100); return (p>0?"+":p<0?"−":"")+Math.abs(p)+"\u202f%"; }
+// les régions travaillées, de la plus forte progression à la plus faible (Progrès et Ta force)
+function strengthZones(){
+  const st = strengthAt(todayISO()), reg = {};
+  if(st) st.muscles.forEach(m=>{ const r = REGION_OF_MUSCLE[m.id]||"core"; (reg[r] = reg[r] || []).push(m); });
+  return Object.keys(REGIONS).filter(r=>reg[r]).map(r=>{ const l = reg[r]; return { r, n:r==="core" ? "Gainage" : REGIONS[r].n, v:Math.round(100*l.reduce((a,m)=>a+m.ratio,0)/l.length), down:l.some(m=>m.f<1) }; }).sort((a,b)=>b.v-a.v);
+}
 function strengthCardHTML(){
   if(S.settings.trend===false || !S.sessions.length) return "";
   const pts = strengthSeries(12);
@@ -238,12 +244,10 @@ function strengthCardHTML(){
     <button class="tr-status st-${status.c}" data-a="strengthHow" aria-label="Statut : ${status.n}. Voir comment il est calculé"><span class="tr-dot"></span><span class="tr-st"><b>${status.n}</b><small>${trainingStatus()==="starting" ? "ton habitude s'établit sur 3 semaines" : `${nb(acute, "série")} difficile${acute>=2?"s":""} cette semaine<br>${chronic} d'habitude`}</small></span><span class="chev">${icon("chev")}</span></button>
   </div>`;
   // 2. par zone : chaque région, de la plus forte à la plus faible
-  const st = strengthAt(todayISO()), reg = {};
-  if(st) st.muscles.forEach(m=>{ const r = REGION_OF_MUSCLE[m.id]||"core"; (reg[r] = reg[r] || []).push(m); });
-  const rows = Object.keys(REGIONS).filter(r=>reg[r]).map(r=>{ const l = reg[r]; return { r, v:Math.round(100*l.reduce((a,m)=>a+m.ratio,0)/l.length), down:l.some(m=>m.f<1) }; }).sort((a,b)=>b.v-a.v);
+  const rows = strengthZones();
   const maxAbs = Math.max(1, ...rows.map(x=>Math.abs(x.v-100)));
   const zones = rows.length ? `<h2 class="sh">Par zone</h2><div class="group tr-regs stagger" style="--i:2">${rows.map(x=>`<div class="row tr-reg">
-      <div class="grow"><div class="t">${x.r==="core" ? "Gainage" : REGIONS[x.r].n}${x.down ? `<em aria-label="en baisse">${ii("warn")}</em>` : ""}</div>
+      <div class="grow"><div class="t">${x.n}${x.down ? `<em aria-label="en baisse">${ii("warn")}</em>` : ""}</div>
         <span class="tr-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/maxAbs*100).toFixed(0)}%"></i></span></div>
       <b class="val strong">${pctTxt(x.v)}</b></div>`).join("")}</div>` : "";
   // 3. à surveiller, puis à venir : seulement ce qui apporte une information (rien sinon)
@@ -280,7 +284,7 @@ Object.assign(ACT, {
       <div class="how-st st-${st.c}"><span class="tr-dot"></span><div><b>${st.n}</b><p>${st.d}</p></div></div>
       <h3>Ta force sur un exercice</h3>
       <p>On part de ta meilleure série de la séance et on estime ton 1RM, la charge maximale que tu pourrais soulever une fois. Le calcul combine les formules d'Epley et de Brzycki, fiables jusqu'à 10 répétitions. Les répétitions que tu gardes en réserve sont prises en compte.</p>
-      <p>Au poids du corps, seules les répétitions changent. Passer de 10 à 20 pompes représente donc +25 % de force, pas +100 %. Avec ton poids renseigné dans Profil, les pompes sont comptées en kilos. En gainage, 3 secondes valent une répétition.</p>
+      <p>Au poids du corps, seules les répétitions changent. Passer de 10 à 20 pompes représente donc +25 % de force, pas +100 %. Avec ton poids renseigné dans Profil, Objectif, les pompes sont comptées en kilos. En gainage, 3 secondes valent une répétition.</p>
       <h3>Ta progression</h3>
       <p>Pour chaque muscle, on compare ton niveau actuel à celui de tes deux premières séances. Ton niveau actuel correspond à ta meilleure performance des 12 dernières semaines.</p>
       <p>Une mauvaise séance ne fait pas baisser la courbe. En revanche, un record que tu ne retrouves plus perd 1,5 % par séance à partir de la troisième. Le résultat final est la moyenne de tous tes muscles : 0 % correspond à ton niveau de départ.</p>
@@ -426,7 +430,7 @@ function thenVsNow(){
   });
 }
 Object.assign(ACT, { tnOpen(d){ exoChartSheet(d.id); } });
-// Progrès > Résumé : les 3 plus belles progressions (la seule place où elles apparaissent)
+// Progrès, Exercice par exercice : les 3 plus belles progressions (la seule place où elles apparaissent)
 function thenNowListHTML(){
   if(S.settings.thenNow===false) return "";
   const list = thenVsNow().slice(0, 3); if(!list.length) return "";

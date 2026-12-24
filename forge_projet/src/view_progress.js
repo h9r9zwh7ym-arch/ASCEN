@@ -45,29 +45,18 @@ function recentPRs(n){
 }
 
 function renderProgress(){
-  // refonte 5.0 : en haut, Résumé | Historique. Le Résumé montre l'essentiel (ta force, tes muscles de la
-  // semaine, tes derniers records, avant/maintenant) ; chaque détail s'ouvre comme un écran poussé
-  // (bouton retour), à la façon des apps Apple : Ta force, Muscles, Exercices, Statistiques, Objectifs et défis
+  // Progrès montre la preuve que ça marche (progress_home.js) ; chaque détail s'ouvre comme un écran poussé,
+  // avec un retour : Ta force, Muscles, Exercice par exercice, Statistiques (depuis Toutes les séances)
   const sub = PROG_SUB[progressTab];
   if(sub){
-    const pane = { force:forcePaneHTML, exos:exosPaneHTML, stats:statsPaneHTML, medals:goalsPaneHTML }[progressTab] || musclesPaneHTML;
-    return `<div class="navbar"><div class="nb-left"><button class="back-link" data-a="progressTab" data-v="overview">${icon("chevL")}Résumé</button></div><div class="nb-title">${sub}</div></div><div class="content">
+    const pane = { force:forcePaneHTML, exos:exosPaneHTML, stats:statsPaneHTML }[progressTab] || musclesPaneHTML, st = progressTab==="stats";
+    return `<div class="navbar"><div class="nb-left"><button class="back-link" ${st ? `data-a="progView" data-v="history" aria-label="Retour à Toutes les séances"` : `data-a="progressTab" data-v="overview" aria-label="Retour à Progrès"`}>${icon("chevL")}${st ? "Séances" : "Progrès"}</button></div><div class="nb-title">${sub}</div></div><div class="content">
       <h1 class="lt">${sub}</h1><div class="seg-pane">${pane()}</div></div>`;
   }
   return `<div class="navbar"><div class="nb-title">Progrès</div></div><div class="content">
-    <h1 class="lt">Progrès</h1>${progViewSeg("progress")}<div class="seg-pane">${overviewPaneHTML()}</div></div>`;
+    <h1 class="lt">Progrès</h1><div class="seg-pane">${progHomeHTML()}</div></div>`;
 }
-
-// sous-écrans de Progrès, ouverts depuis le Résumé
-const PROG_SUB = { force:"Ta force", muscles:"Muscles", exos:"Exercices", stats:"Statistiques", medals:"Objectifs et défis" };
-function progViewSeg(cur){ return segHTML("pview", [["progress","Résumé"],["history","Historique"]], cur, "progView"); }
-// les liens du bas du Résumé : ce qui n'a pas de carte au-dessus
-function progLinksHTML(){
-  const act = S.targets.filter(t=>!t.doneAt).length + activeChallenges().length;
-  const items = [["exos","dumbbell","Tous les exercices",""],["stats","chart","Statistiques",""],["medals","target","Objectifs et défis", act ? `${act} en cours` : ""]];
-  if(ascLevel()!=="off"){ const a = ascent(), D = ASC_DATA[a.key]; items.push(["", "mountain", "Mon ascension", `${esc(D.n)}, ${ascM(a.wait ? D.top : a.alt)}`]); }
-  return `<div class="group prog-more stagger" style="--i:6">${items.map(([v,g,t,val])=>`<button class="row tap" style="width:100%" ${v ? `data-a="progressTab" data-v="${v}"` : 'data-a="openAscent"'}>${sfIcon(g,"gray")}<div class="grow"><div class="t">${t}</div>${val ? `<span class="val">${val}</span>` : ""}</div><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`;
-}
+const PROG_SUB = { force:"Ta force", muscles:"Muscles", exos:"Exercice par exercice", stats:"Statistiques" };
 // ---------- projection d'un exercice (réglage Motivation, 4.0) ; l'indice de force est dans strength.js ----------
 function exoMetric(def, ex, kgOnly){
   let m = 0;
@@ -106,69 +95,6 @@ function exoProjection(){
   });
 }
 
-function overviewPaneHTML(){
-  if(!S.sessions.length){
-    return emptyHTML("chart", "Tes progrès commencent ici", "Force, muscles travaillés, records : tout s'affiche après ta première séance.", EMPTY_GO);
-  }
-  return `${forceSumHTML()}${muscleSumHTML()}${recordsSumHTML()}${thenNowListHTML()}${progLinksHTML()}`;
-}
-// « Ta force » : le chiffre et sa courbe depuis tes débuts ; le détail (statut, régions, projections) est un toucher plus loin
-function forceSumHTML(){
-  if(S.settings.trend===false) return "";
-  const first = firstSessionDate(), weeks = Math.max(2, Math.min(26, Math.floor(daysBetween(weekKey(first), todayISO())/7)+1));
-  const pts = strengthSeries(weeks);
-  if(pts.length<2) return strengthCardHTML(); // en calibrage : les trois pastilles, sur place
-  const last = pts[pts.length-1], d0 = parseISO(first), y0 = d0.getFullYear()!==parseISO(todayISO()).getFullYear() ? " "+d0.getFullYear() : "";
-  const p = Math.round(last.v-100);
-  return `<button class="fs-card stagger" style="--i:1" data-vt="force" data-a="progressTab" data-v="force" aria-label="Ta force : ${pctTxt(last.v)} depuis tes débuts. Voir le détail">
-    <span class="fs-h"><span>Ta force</span><span class="chev">${icon("chev")}</span></span>
-    <span class="fs-v" data-vt="force-n" data-count="${Math.abs(p)}" data-pre="${p>0?"+":p<0?"−":""}" data-unit="%" data-thin="1">${uHTML(pctTxt(last.v))}</span>
-    <span class="fs-s">depuis tes débuts, en ${MOIS_LONG[d0.getMonth()]}${y0}</span>
-    ${forceSparkSVG(pts.map(x=>x.v))}
-    <span class="fs-ax"><span>${esc(fmtDate(pts[0].wk))}</span><span>Aujourd'hui</span></span>
-  </button>`;
-}
-// animation signature n° 2 : la courbe se trace et le chiffre défile, une fois par version des données,
-// quand le Résumé est réellement à l'écran (pas pendant un rendu en coulisses)
-let fsDrawn = -1;
-function fsDraw(el){
-  if(currentTab!=="progress" || progressTab!=="overview" || fsDrawn===DATA_VER) return;
-  const c = qs(".fs-card", el); if(!c) return;
-  fsDrawn = DATA_VER; c.classList.add("draw"); animateCounts(c);
-}
-// courbe pleine largeur, sans axes : la forme suffit (le détail a le vrai graphique)
-function forceSparkSVG(vals){
-  const W = 326, H = 100, top = 10, bot = 96, lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(1, hi-lo);
-  const xy = vals.map((v,i)=>[4 + i*(W-12)/Math.max(1, vals.length-1), bot - (v-lo)/span*(bot-top)]);
-  const line = xy.map((q,i)=>`${i?"L":"M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(""), e = xy[xy.length-1];
-  return `<svg class="fs-chart" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <path class="fs-base" d="M4 ${bot}H${W}"/>
-    <path class="fs-area" d="${line}V${bot}H4Z"/>
-    <path class="fs-line" d="${line}" pathLength="1"/>
-    <circle class="fs-dot" cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5"/>
-  </svg>`;
-}
-// « Muscles · 7 derniers jours » : les plus travaillés et, s'il y en a un, celui qui traîne ; le détail est l'écran Muscles
-function muscleSumHTML(){
-  const rows = weekVolume(), worked = rows.filter(r=>r.sets>0).sort((a,b)=>b.sets-a.sets);
-  // le muscle en retard qu'on montre : sous le seuil cette semaine mais travaillé ces 4 dernières semaines
-  // (pas un muscle que tu ne travailles jamais : ce serait un reproche à chaque visite)
-  const month = muscleVolume(28), lag = stimLagging().filter(r=>(month.find(m=>m.id===r.id)||{}).sets>0).sort((a,b)=>a.sets-b.sets)[0];
-  const show = worked.filter(r=>r.sets>=STIM.min).slice(0, lag ? 3 : 4);
-  if(lag) show.push(lag);
-  if(show.length<4) worked.forEach(r=>{ if(show.length<4 && !show.includes(r)) show.push(r); });
-  const bars = show.map(r=>`<span class="ms-row${r.sets<STIM.min ? " low" : ""}"><span class="ms-top"><span class="ms-n">${esc(r.n)}</span><span class="ms-v">${fmtDec(r.sets)} série${r.sets>=2?"s":""}</span></span><span class="ms-bar"><i style="width:${Math.min(100, r.sets/STIM.high*100).toFixed(1)}%"></i></span></span>`).join("");
-  return `<section class="ms-sec stagger" style="--i:2"><h2 class="sh">Muscles · 7 derniers jours</h2>
-    <button class="ms-card" data-a="progressTab" data-v="muscles" aria-label="Muscles des 7 derniers jours : voir le détail">${bars || `<span class="ms-empty">Aucune série ces 7 derniers jours.</span>`}</button></section>`;
-}
-// « Derniers records » : les 3 plus récents (la liste complète est dans chaque exercice)
-function recordsSumHTML(){
-  const prs = recentPRs(3); if(!prs.length) return "";
-  return `<h2 class="sh">Derniers records</h2><div class="group rec-group stagger" style="--i:3">${prs.map(p=>`<button class="row tap" style="width:100%" data-a="openExoChart" data-id="${p.def.id}">
-      ${exoIcon(p.def)}
-      <div class="grow"><div class="t">${esc(p.def.n)}</div><div class="s">${esc(setTxt(p.def, p.st))} · ${esc(fmtRelative(p.s.date))}</div></div>
-      <span class="chev">${icon("chev")}</span></button>`).join("")}</div>`;
-}
 // Ta force (écran poussé) : la carte complète, statut, régions, alertes et projections
 function forcePaneHTML(){
   if(S.settings.trend===false) return emptyHTML("trendUp", "Suivi de force désactivé", "Ta courbe depuis tes débuts, ton statut et les alertes de pause.", `<button class="btn sm es-cta" data-a="trendOn">Activer</button>`);
@@ -205,8 +131,7 @@ function musclesPaneHTML(){
   if(!S.sessions.length) return emptyHTML("person", "Pas encore de muscles travaillés", "Après ta première séance, tu verras ici les muscles travaillés et leur volume.", EMPTY_GO);
   return weekMuscleMapHTML();
 }
-// Objectifs et défis : objectifs chiffrés et défis en cours
-// (les trophées sont dans Profil : pas de doublon ici)
+// Objectifs chiffrés et défis en cours : la feuille « Objectifs et défis » (Profil, Objectif)
 function goalsPaneHTML(){ return `${targetsHTML()}${challengesHTML()}`; }
 
 function exoSeries(id){
@@ -230,7 +155,7 @@ function exoSeries(id){
 function exosPaneHTML(){
   const ids = trainedExoIds();
   if(!ids.length) return emptyHTML("dumbbell", "Aucun exercice suivi", "Termine une séance pour suivre ta progression exercice par exercice.", EMPTY_GO);
-  return `<h2 class="sh">Tous mes exercices</h2>
+  return `${thenNowListHTML()}<h2 class="sh">Tous mes exercices</h2>
     <div class="group">${ids.map((id,i)=>{
     const { def, loaded, pts } = exoSeries(id);
     if(!def) return "";
@@ -338,9 +263,9 @@ function allMedalsHTML(){
 }
 
 const paneSeen = {}; // sous-onglet de Progrès → version des données déjà affichée
-let progScroll = 0;    // position du Résumé, retrouvée au retour d'un sous-écran (comme iOS)
+let progScroll = 0;    // position de Progrès, retrouvée au retour d'un sous-écran (comme iOS)
 // change d'écran sans animation ; rend vrai à la première visite pour ces données (les graphiques se
-// dessinent alors, pas à chaque aller-retour Résumé ↔ Muscles)
+// dessinent alors, pas à chaque aller-retour Progrès ↔ Muscles)
 function progSet(v){
   const el = qs("#v-progress");
   paneSeen[progressTab] = DATA_VER;
@@ -353,7 +278,7 @@ function progSet(v){
   return first;
 }
 Object.assign(ACT, {
-  // Résumé → sous-écran : il entre par la droite ; retour : il repart à droite (navGo, ui_shell.js)
+  // Progrès → sous-écran : il entre par la droite ; retour : il repart à droite (navGo, ui_shell.js)
   progressTab(d){
     if(progressTab===d.v) return;
     const el = qs("#v-progress"), from = progressTab;
@@ -366,11 +291,18 @@ Object.assign(ACT, {
   },
   // depuis l'accueil (alerte de force) : l'onglet Progrès, directement sur l'écran voulu
   progressGo(d){ if(sheetShown()) closeSheet(); if(currentTab!=="progress") switchTab("progress"); ACT.progressTab({ v:d.v, instant:true }); },
+  // Progrès ↔ Toutes les séances : deux vues du même onglet, le même glissement qu'un sous-écran
+  progView(d){
+    if(d.v===currentTab) return;
+    if(d.v==="history" && progressTab==="stats") navView("history", "pop", ()=>progSet("overview"));
+    else navView(d.v, d.v==="history" ? "push" : "pop");
+  },
+  histStats(){ navView("progress", "push", ()=>progSet("stats")); },
   openExoChart(d){ exoChartSheet(d.id); },
   allMedals(){
     openSheet(`<div class="sheet-hd"><span class="t">Tous les trophées</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body all-medals">${allMedalsHTML()}</div>`, { tall:true, child:true, restore:()=>ACT.allMedals() });
-    sheetBackHead(); // ouverte depuis Profil › Trophées : « Retour » y ramène
+    sheetBackHead(); // ouverte depuis Trophées : « Retour » y ramène
   },
 });
 // ---------- objectifs personnels chiffrés ----------
@@ -415,7 +347,7 @@ function targetSheetHTML(){
   const t = targetDraft, def = EXO_MAP[t.exoId], kinds = targetKindsFor(def);
   const cur = bestOf(t.exoId, t.kind);
   const step = t.kind==="kg" ? (DEFAULT_INCREMENT[kgType(def)]||2) : t.kind==="sec" ? 5 : 1;
-  return `<div class="sheet-hd te-hd"><button class="te-cancel" data-a="${t.id?"closesheet":"newTarget"}">${t.id?"Fermer":"Retour"}</button><span class="t">${t.id?"Objectif":"Nouvel objectif"}</span><span class="te-spacer"></span></div>
+  return `<div class="sheet-hd te-hd"><button class="te-cancel" data-a="${t.id ? "sheetBack" : "newTarget"}">${icon("chev")}<span>Retour</span></button><span class="t">${t.id?"Objectif":"Nouvel objectif"}</span><span class="te-spacer"></span></div>
     <div class="sheet-body" id="tgBody">
       <div class="group"><div class="row">${exoIcon(def)}<div class="grow"><div class="t">${esc(def.n)}</div><div class="s">${cur ? `Ton record : ${fmtTarget(t.kind, cur)}` : "Pas encore pratiqué"}</div></div></div></div>
       ${kinds.length>1 && !t.id ? `<div class="tg-seg">${segHTML("tgKind", [["kg","Charge"],["reps","Répétitions"]], t.kind, "tgKind")}</div>` : ""}
@@ -427,7 +359,7 @@ function targetSheetHTML(){
 }
 function openTargetSheet(){
   const t = targetDraft;
-  openSheet(targetSheetHTML(), { footer: t.id ? null : `<button class="btn" id="tgSave" data-a="saveTarget" ${t.value>bestOf(t.exoId,t.kind)?"":"disabled"}>Enregistrer l'objectif</button>` });
+  openSheet(targetSheetHTML(), { child:!!t.id && !qs("#tgBody"), restore:openTargetSheet, footer: t.id ? null : `<button class="btn" id="tgSave" data-a="saveTarget" ${t.value>bestOf(t.exoId,t.kind)?"":"disabled"}>Enregistrer l'objectif</button>` });
   settleSegs(qs("#tgBody"));
 }
 function suggestTarget(exoId, kind){
@@ -440,9 +372,11 @@ function suggestTarget(exoId, kind){
   if(kind==="sec") return Math.max(30, Math.ceil(cur*1.25/5)*5);
   return Math.max(def.repsMin||5, Math.ceil(cur*1.3) || def.repsMax || 10);
 }
+// enregistré ou supprimé : retour à la liste, à jour
+function targetsDone(){ changed(); if(!sheetBack()) closeSheet(); }
 Object.assign(ACT, {
   newTarget(){
-    openPicker({ title:"Objectif sur quel exercice ?", exclude:new Set(S.targets.filter(t=>!t.doneAt).map(t=>t.exoId)),
+    openPicker({ title:"Objectif sur quel exercice ?", child:!!qs("#tgList"), back:true, exclude:new Set(S.targets.filter(t=>!t.doneAt).map(t=>t.exoId)),
       onDone:ids=>{ const def = EXO_MAP[ids[0]]; if(!def) return; const kind = targetKindsFor(def)[0];
         targetDraft = { exoId:def.id, kind, value:suggestTarget(def.id, kind) }; openTargetSheet(); } });
   },
@@ -462,20 +396,31 @@ Object.assign(ACT, {
   saveTarget(){
     const t = targetDraft; if(!t || t.value<=bestOf(t.exoId, t.kind)) return;
     S.targets.push({ id:uid(), exoId:t.exoId, kind:t.kind, value:t.value, start:bestOf(t.exoId, t.kind), createdAt:todayISO() });
-    targetDraft = null; closeSheet(); changed(); toast("Objectif enregistré", "target");
+    targetDraft = null; targetsDone(); toast("Objectif enregistré", "target");
   },
   openTarget(d){
     const t = S.targets.find(x=>x.id===d.id); if(!t) return;
     targetDraft = Object.assign({}, t); openTargetSheet();
   },
-  delTarget(d){ S.targets = S.targets.filter(x=>x.id!==d.id); targetDraft = null; closeSheet(); changed(); },
+  delTarget(d){ S.targets = S.targets.filter(x=>x.id!==d.id); targetDraft = null; targetsDone(); },
+  openTargets(){
+    openSheet(`<div class="sheet-hd"><span class="t">Objectifs et défis</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
+      <div class="sheet-body" id="tgList">${goalsPaneHTML()}</div>`, { child:true, restore:()=>ACT.openTargets(), refresh:el=>{ qs("#tgList", el).innerHTML = goalsPaneHTML(); } });
+    sheetBackHead();
+  },
 });
 VIEWS.progress = renderProgress;
 
 
-// glisser depuis le bord gauche sur un sous-écran : retour au Résumé (ui_shell.js, NAV_BACKS)
+// glisser depuis le bord gauche : un sous-écran revient à Progrès, Statistiques à Toutes les séances (NAV_BACKS)
+const progHere = id=>currentTab===id && !qs("#overlay").classList.contains("open");
 NAV_BACKS.push({
-  host(){ return currentTab==="progress" && PROG_SUB[progressTab] && !qs("#overlay").classList.contains("open") ? qs("#v-progress") : null; },
-  go(){ this.from = progressTab; progSet("overview"); return qs("#v-progress"); },
-  back(){ progSet(this.from); return qs("#v-progress"); },
+  host(){ return progHere("progress") && PROG_SUB[progressTab] ? qs("#v-progress") : null; },
+  go(){ this.from = progressTab; progSet("overview"); if(this.from!=="stats") return qs("#v-progress"); viewQuiet("history"); return qs("#v-history"); },
+  back(){ if(this.from==="stats") viewQuiet("progress"); progSet(this.from); return qs("#v-progress"); },
+});
+NAV_BACKS.push({
+  host(){ return progHere("history") ? qs("#v-history") : null; },
+  go(){ viewQuiet("progress"); return qs("#v-progress"); },
+  back(){ viewQuiet("history"); return qs("#v-history"); },
 });

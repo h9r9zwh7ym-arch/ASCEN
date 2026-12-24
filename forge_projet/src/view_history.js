@@ -76,14 +76,14 @@ function histChartHTML(){
 }
 // « de mars », « d'avril »
 function deMois(m){ return /^[aeiouéh]/i.test(m) ? "d'"+m : "de "+m; }
-// Historique (refonte 5.0) : un mois à la fois. Le calendrier montre les jours d'entraînement (toucher un
+// Toutes les séances : un mois à la fois. Le calendrier montre les jours d'entraînement (toucher un
 // jour = sa séance), le Rewind du mois, puis les séances du mois. Avant, toute la liste défilait par paquets
-// de 25 sous un graphique ; le graphique vit maintenant dans Progrès › Statistiques.
+// de 25 sous un graphique ; le graphique vit dans Statistiques.
 let histMonth = null, histMonthN = -1; // mois affiché (AAAA-MM) ; revient au mois en cours après une nouvelle séance
 function renderHistory(){
   if(!S.sessions.length){
-    return `<div class="navbar"><div class="nb-title">Historique</div></div><div class="content">
-      <h1 class="lt">Progrès</h1>${progViewSeg("history")}
+    return `<div class="navbar"><div class="nb-left"><button class="back-link" data-a="progView" data-v="progress" aria-label="Retour à Progrès">${icon("chevL")}Progrès</button></div><div class="nb-title">Toutes les séances</div></div><div class="content">
+      <h1 class="lt">Toutes les séances</h1>
       ${emptyHTML("history", "Aucune séance pour l'instant", "Termine ta première séance pour la retrouver ici.", EMPTY_GO)}
     </div>`;
   }
@@ -91,8 +91,8 @@ function renderHistory(){
   if(!histMonth || histMonthN!==S.sessions.length || histMonth>cur) histMonth = cur;
   if(histMonth<first) histMonth = first;
   histMonthN = S.sessions.length;
-  return `<div class="navbar"><div class="nb-title">Historique</div></div><div class="content">
-    <h1 class="lt">Progrès</h1>${progViewSeg("history")}
+  return `<div class="navbar"><div class="nb-left"><button class="back-link" data-a="progView" data-v="progress" aria-label="Retour à Progrès">${icon("chevL")}Progrès</button></div><div class="nb-title">Toutes les séances</div></div><div class="content">
+    <h1 class="lt">Toutes les séances</h1>
     <div id="histMonth">${histMonthHTML()}</div>
   </div>`;
 }
@@ -125,12 +125,12 @@ function histMonthHTML(){
   return `<section class="hc-card stagger" style="--i:0" aria-label="Calendrier ${esc(deMois(title.toLowerCase()))}">
       <div class="hc-head">
         <button class="hc-nav" data-a="histNav" data-d="-1" aria-label="Mois précédent : ${MOIS_LONG[parseISO(prev+"-01").getMonth()]}" ${key<=first ? "disabled" : ""}>${icon("chevL")}</button>
-        <div class="hc-title"><b>${esc(title)}</b><span>${list.length ? `${nb(list.length,"séance")}${dur ? " · "+fmtDuration(dur) : ""}` : "Aucune séance"}${adh ? ` · ${adh.done} ${adh.planned>1 ? "des" : "de la"} ${adh.planned>1 ? adh.planned+" prévues" : "prévue"}` : ""}</span></div>
+        <div class="hc-title"><b>${esc(title)}</b><span>${list.length ? nb(list.length, "séance")+(dur ? ", "+fmtDuration(dur) : "") : "Aucune séance"}</span>${adh ? `<span>${adh.done} ${adh.planned>1 ? `des ${adh.planned} prévues` : "sur 1 prévue"}</span>` : ""}</div>
         <button class="hc-nav" data-a="histNav" data-d="1" aria-label="Mois suivant : ${MOIS_LONG[parseISO(next+"-01").getMonth()]}" ${key>=cur ? "disabled" : ""}>${icon("chev")}</button>
       </div>
       <div class="hc-grid" role="group" aria-label="Jours ${esc(deMois(title.toLowerCase()))}"><span class="hc-w" aria-hidden="true">L</span><span class="hc-w" aria-hidden="true">M</span><span class="hc-w" aria-hidden="true">M</span><span class="hc-w" aria-hidden="true">J</span><span class="hc-w" aria-hidden="true">V</span><span class="hc-w" aria-hidden="true">S</span><span class="hc-w" aria-hidden="true">D</span>${cells}</div>
     </section>
-    ${rk ? `<div class="group rc-entry stagger" style="--i:1"><button class="row tap" style="width:100%" data-a="openRecap" data-kind="month" data-key="${rk}">${sfIcon("sparkles","gray")}<div class="grow"><div class="t">Rewind ${deMois(MOIS_LONG[parseISO(rk+"-01").getMonth()])}</div></div><span class="chev">${icon("chev")}</span></button></div>` : ""}
+    <div class="group rc-entry stagger" style="--i:1">${rk ? kvRow(`data-a="openRecap" data-kind="month" data-key="${rk}"`, `Rewind ${deMois(MOIS_LONG[parseISO(rk+"-01").getMonth()])}`) : ""}${kvRow('data-a="histStats"', "Statistiques")}</div>
     ${list.length ? `<h2 class="sh">Séances</h2><div class="group hs-group">${rows}</div>` : `<p class="hr-note center hs-none">Aucune séance en ${mName}.</p>`}`;
 }
 

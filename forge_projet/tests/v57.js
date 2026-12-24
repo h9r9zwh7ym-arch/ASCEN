@@ -46,24 +46,25 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (risk.r.trim() || /en jeu|d'affilée/.test(risk.g) || !/Séances/.test(risk.g)) fail('plus de « semaines d\'affilée en jeu » (retiré à la demande)');
   if (!/^Retour en force : séance ×2 jusqu'à 9\s?000/.test(risk.cb)) fail('retour en force dans la carte de la semaine');
 
-  // 2. Progrès › Résumé : Ta force, Muscles, Derniers records, Avant et maintenant, 3 liens ; rien d'autre
-  await page.evaluate(() => switchTab('progress')); await wait(900);
+  // 2. Progrès (2.18.0) : la force, les semaines, les zones, les records, puis quatre lignes ; rien d'autre
+  await page.evaluate(() => switchTab('progress')); await wait(1500);
   const ov = await page.evaluate(() => { const v = document.querySelector('#v-progress');
-    return { fs: (v.querySelector('.fs-v') || {}).textContent, fsS: (v.querySelector('.fs-s') || {}).textContent, ms: v.querySelectorAll('.ms-row').length,
-      rec: v.querySelectorAll('.rec-group .row').length, tn: v.querySelectorAll('.tn-list .row').length,
-      links: [...v.querySelectorAll('.prog-more .row')].map(r => r.querySelector('.t').textContent + (r.querySelector('.val') ? '=' + r.querySelector('.val').textContent : '')),
+    return { fs: (v.querySelector('.pg-v') || {}).textContent, fsS: (v.querySelector('.pg-leg') || {}).textContent, wk: v.querySelectorAll('.pg-weeks button').length, zones: v.querySelectorAll('.pg-zone').length,
+      rec: v.querySelectorAll('.pg-recs .row').length, tn: v.querySelectorAll('.tn-list .row').length,
+      links: [...v.querySelectorAll('.pg-more .row')].map(r => r.querySelector('.t').textContent + (r.querySelector('.val') ? '=' + r.querySelector('.val').textContent : '')),
       kpi: !!v.querySelector('.kpi-grid,.kpi'), heat: !!v.querySelector('.heatmap,.hm-grid'), habits: !!v.querySelector('.habits'), txt: v.textContent }; });
-  log('Résumé:', JSON.stringify(Object.assign({}, ov, { txt: undefined }))); await shot('02_resume');
-  if (!/^[+−]?\d+ %$/.test(ov.fs || '') || !/^depuis tes débuts, en /.test(ov.fsS || '')) fail('carte « Ta force »');
-  if (ov.ms < 1 || ov.ms > 4 || ov.rec < 1 || ov.rec > 3 || ov.tn < 1 || !/^Tous les exercices\|Statistiques\|Objectifs et défis=1 en cours\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs du Résumé');
-  if (ov.kpi || ov.heat || ov.habits || ov.txt.split(ascName).length !== 2) fail('le Résumé ne répète ni chiffres clés, ni régularité ; l\'ascension y tient en une ligne');
-  await page.click('.fs-card'); await wait(700);
+  log('Progrès:', JSON.stringify(Object.assign({}, ov, { txt: undefined }))); await shot('02_resume');
+  if (!/^[+−]?\d+\s?%$/.test(ov.fs || '') || !/^de force (en plus )?depuis le /.test(ov.fsS || '')) fail('le gain de force en tête');
+  if (ov.wk < 2 || ov.wk > 12 || ov.zones < 1 || ov.rec < 1 || ov.rec > 3 || ov.tn || !/^Toutes les séances=\d+\|Exercice par exercice\|Trophées=\d+ sur \d+\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs de Progrès');
+  if (ov.kpi || ov.heat || ov.habits || ov.txt.split(ascName).length !== 2) fail('Progrès ne répète ni chiffres clés, ni habitudes ; l\'ascension y tient en une ligne');
+  await page.click('.pg-zones'); await wait(700);
   const force = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, card: !!document.querySelector('#v-progress .trend-card') }));
-  if (force.t !== 'Ta force' || !force.card) fail('« Ta force » ouvre le détail');
+  if (force.t !== 'Ta force' || !force.card) fail('les zones ouvrent « Ta force »');
   await page.click('#v-progress .back-link'); await wait(600);
-  await page.click('.ms-card'); await wait(700);
-  const mus = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, map: !!document.querySelector('#v-progress .mm-card') }));
-  if (mus.t !== 'Muscles' || !mus.map) fail('les muscles ouvrent l\'écran Muscles');
+  // les muscles s'ouvrent depuis le détail de la semaine (accueil)
+  await page.evaluate(() => { switchTab('today'); ACT.openWeek({}); }); await wait(700); await page.click('#overlay [data-a="progressGo"][data-v="muscles"]'); await wait(900);
+  const mus = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, map: !!document.querySelector('#v-progress .mm-card'), sheet: !!document.querySelector('#overlay.open') }));
+  if (mus.t !== 'Muscles' || !mus.map || mus.sheet) fail('« Voir la carte du corps » ouvre l\'écran Muscles');
   await page.evaluate(() => ACT.progressTab({ v: 'exos' })); await wait(500);
   if (await page.evaluate(() => /Derniers records/.test(document.querySelector('#v-progress').textContent))) fail('« Derniers records » n\'est plus répété dans Exercices');
   await page.evaluate(() => ACT.progressTab({ v: 'stats' })); await wait(600);
@@ -72,22 +73,22 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const vol = await page.evaluate(() => document.querySelector('.hist-kpi b').textContent);
   log('Stats:', JSON.stringify(st), vol); await shot('03_stats');
   if (!st.chart || !st.habits || !/kg|t/.test(vol)) fail('Statistiques : graphique et habitudes');
-  await page.evaluate(() => ACT.progressTab({ v: 'medals' })); await wait(600);
-  const goals = await page.evaluate(() => { const v = document.querySelector('#v-progress'); return { t: v.querySelector('.lt').textContent, tg: !!v.querySelector('.tg-group'), ch: !!v.querySelector('.ch-group'),
+  await page.evaluate(() => { switchTab('profil'); ACT.openTargets(); }); await wait(700);
+  const goals = await page.evaluate(() => { const v = document.querySelector('#overlay .sheet'); return { t: v.querySelector('.sheet-hd .t').textContent, tg: !!v.querySelector('.tg-group'), ch: !!v.querySelector('.ch-group'),
     dup: !!v.querySelector('.asc-card,.t3d-card,.medal-summary,.all-medals-g'), asc: v.textContent.includes(ASC_DATA[ascent().key].n) }; });
   log('Goals:', JSON.stringify(goals));
   if (goals.t !== 'Objectifs et défis' || !goals.tg || !goals.ch || goals.dup || goals.asc) fail('Objectifs et défis sans ascension ni trophées');
-  await page.evaluate(() => ACT.progressTab({ v: 'overview' })); await wait(400);
+  await page.evaluate(() => { closeSheet(); }); await wait(400); await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }); await wait(400);
 
   // 3. Historique : calendrier du mois, Rewind, séances du mois ; mois précédent / suivant ; un jour ouvre sa séance
   await page.evaluate(() => switchTab('history')); await wait(800);
   const hist = await page.evaluate(() => { const key = todayISO().slice(0, 7), mine = S.sessions.filter(s => s.date.startsWith(key));
     return { title: document.querySelector('.hc-title b').textContent, sum: document.querySelector('.hc-title span').textContent, on: document.querySelectorAll('.hc-on').length,
       days: new Set(mine.map(s => s.date)).size, rows: document.querySelectorAll('.hs-row').length, n: mine.length, next: document.querySelector('.hc-nav[data-d="1"]').disabled,
-      rw: (document.querySelector('#v-history .rc-entry .t') || {}).textContent || '', chart: !!document.querySelector('#v-history #histChart') }; });
+      rw: (document.querySelector('#v-history .rc-entry [data-a="openRecap"] .t') || {}).textContent || '', chart: !!document.querySelector('#v-history #histChart') }; });
   log('History:', JSON.stringify(hist)); await shot('04_history');
   if (!/^[A-ZÉ][a-zéû]+ \d{4}$/.test(hist.title) || hist.on !== hist.days || hist.rows !== hist.n || !hist.next || !/^Rewind (de |d')/.test(hist.rw) || hist.chart) fail('Historique : calendrier, Rewind, séances du mois');
-  if (hist.n && !new RegExp('^' + hist.n + ' séances? · ').test(hist.sum)) fail('Historique : résumé du mois');
+  if (hist.n && !new RegExp('^' + hist.n + ' séances?, ').test(hist.sum)) fail('Historique : résumé du mois');
   await page.click('.hc-nav[data-d="-1"]'); await wait(500);
   const prev = await page.evaluate(() => ({ title: document.querySelector('.hc-title b').textContent, next: document.querySelector('.hc-nav[data-d="1"]').disabled, rows: document.querySelectorAll('.hs-row').length }));
   log('Previous month:', JSON.stringify(prev));
@@ -98,16 +99,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.hc-nav[data-d="1"]'); await wait(500);
   if (await page.evaluate(() => document.querySelector('.hc-title b').textContent) !== hist.title) fail('mois suivant');
 
-  // 4. Profil : identité sans ascension, Trophées, réglages ; Données et sauvegarde ; Motivation avec « Ton pourquoi »
+  // 4. Profil (2.18.0) : sept lignes et À propos, ni ascension ni trophées répétés ; Sauvegarde ; Motivation avec « Ton pourquoi »
   await page.evaluate(() => switchTab('profil')); await wait(800);
   const prof = await page.evaluate(() => { const v = document.querySelector('#v-profil');
-    return { sub: v.querySelector('.ph-sub').textContent, xp: !!v.querySelector('.profile-hero .xpbar,.ph-asc'), tr: v.querySelector('.pt-foot span').textContent, th: v.querySelectorAll('.pt-th').length,
-      rows: [...v.querySelectorAll('.group .row .t')].map(t => t.textContent), txt: v.textContent }; });
+    return { who: v.querySelector('.pf-me').textContent.trim(), rows: [...v.querySelectorAll('.group .row .t')].map(t => t.textContent), about: !!v.querySelector('[data-a="openAbout"]'), tr: !!v.querySelector('[data-a="openTrophies"]'), txt: v.textContent }; });
   log('Profil:', JSON.stringify(Object.assign({}, prof, { txt: undefined }))); await shot('05_profil');
-  if (!/^\d+ séances depuis [a-zéû]+/.test(prof.sub) || prof.xp || prof.txt.includes(ascName)) fail('identité sans ascension');
-  if (!/^\d+ gagnés? sur \d+$/.test(prof.tr) || prof.th < 1 || prof.th > 4) fail('carte Trophées');
-  if (prof.rows.join('|') !== "Mes séances|Objectifs|Réglages des séances|Matériel|Mes exercices|Poids du corps|Sons|Clics de l'interface|Retour haptique|Apparence|Ascension|Motivation|Données et sauvegarde|À propos") fail('réglages du Profil : ' + prof.rows.join('|'));
-  await page.click('.pt-card'); await wait(1200);
+  if (!prof.who || prof.txt.includes(ascName) || prof.tr) fail('Profil sans altitude ni trophées');
+  if (prof.rows.join('|') !== 'Objectif|Mes séances|Mon matériel|Ascension|Apparence|Pendant la séance|Sauvegarde' || !prof.about) fail('lignes du Profil : ' + prof.rows.join('|'));
+  await page.evaluate(() => switchTab('progress')); await wait(500); await page.click('.pg-more [data-a="openTrophies"]'); await wait(1200);
   const tro = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, sum: !!document.querySelector('.trophies-body .medal-summary'), t3d: !!document.querySelector('.trophies-body .t3d-card') }));
   await shot('06_trophies');
   await page.click('.trophies-body [data-a="allMedals"]'); await wait(700);
@@ -117,12 +116,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Trophies:', JSON.stringify(tro), JSON.stringify(all), back);
   if (tro.t !== 'Trophées' || !tro.sum || !tro.t3d || all.t !== 'Tous les trophées' || !all.back || all.n < 20 || back !== 'Trophées') fail('Trophées puis « Tous les trophées » et retour');
   await page.evaluate(() => closeSheet()); await wait(400);
-  await page.click('#v-profil [data-a="openData"]'); await wait(600);
+  await page.evaluate(() => switchTab('profil')); await wait(500); await page.click('#v-profil [data-a="openData"]'); await wait(600);
   const data = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, txt: document.querySelector('#overlay .sheet-body').textContent }));
-  if (data.t !== 'Données et sauvegarde' || !/Sauvegarder mes données/.test(data.txt) || !/Restaurer une sauvegarde/.test(data.txt) || !/Réinitialiser toutes les données/.test(data.txt)) fail('Données et sauvegarde');
+  if (data.t !== 'Sauvegarde' || !/Sauvegarder mes données/.test(data.txt) || !/Restaurer une sauvegarde/.test(data.txt) || !/Réinitialiser toutes les données/.test(data.txt)) fail('Sauvegarde');
   await page.evaluate(() => closeSheet()); await wait(400);
-  await page.click('#v-profil [data-a="openMotivation"]'); await wait(600);
-  const why = await page.evaluate(() => (document.querySelector('#overlay [data-a="editWhy"]') || {}).textContent || '');
+  await page.click('#v-profil [data-a="openObjectif"]'); await wait(600); await page.click('#objBody [data-a="openMotivation"]'); await wait(700);
+  const why = await page.evaluate(() => (document.querySelector('#overlay .sheet:not(.sheet-kept) [data-a="editWhy"]') || {}).textContent || '');
   if (!/Ton pourquoi/.test(why) || !/Rando d'été/.test(why)) fail('« Ton pourquoi » dans Motivation');
   await page.evaluate(() => closeSheet()); await wait(400);
 

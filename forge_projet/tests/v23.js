@@ -34,7 +34,7 @@ const OUT = OUT_ROOT + '/v23'; fs.mkdirSync(OUT, { recursive: true });
   await shot('02_history');
   // 3) poids du corps
   await page.evaluate(() => switchTab('profil')); await wait(500);
-  await page.click('[data-a="openBody"]'); await wait(500); await shot('03_body_empty');
+  await page.click('[data-a="openObjectif"]'); await wait(500); await page.click('#objBody [data-a="openBody"]'); await wait(500); await shot('03_body_empty');
   await page.fill('#bodyIn', '72,4'); await page.click('[data-a="bodyAdd"]'); await wait(300); log('after add:', await page.evaluate(() => JSON.stringify(S.body)), await page.$eval('#toast, .toast', e => e.textContent).catch(() => '-'));
   await page.evaluate(() => { const t = todayISO(); S.body = [{ d: addDaysISO(t, -40), kg: 74 }, { d: addDaysISO(t, -33), kg: 73.6 }, { d: addDaysISO(t, -10), kg: 72.9 }].concat(S.body); refreshBody(); });
   await wait(300); await shot('04_body_chart');

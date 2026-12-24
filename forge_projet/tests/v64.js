@@ -64,7 +64,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const left = banned.filter(r => Object.values(texts).some(t => r.test(t))).map(String);
   log('Phrases restantes:', JSON.stringify(left));
   if (left.length) fail('phrases d\'explication retirées : ' + left.join(' '));
-  if (!/Échauffement/.test(texts.prefs)) fail('réglage « Échauffement » dans Réglages des séances');
+  if (!/Échauffement/.test(texts.prefs)) fail('réglage « Échauffement » dans Pendant la séance');
 
   // 3. À propos : icône, nom, version 2.1.2, listes titrées ; l'avertissement s'ouvre dans son écran
   await page.evaluate(() => ACT.openAbout()); await wait(600);

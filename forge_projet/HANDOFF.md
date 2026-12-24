@@ -1,4 +1,4 @@
-APP_VERSION 2.17.0 · cache sw.js forge-v115 · mis à jour le 24 décembre 2026. Refonte « anneaux » en cours, en quatre livraisons : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md` (étapes 1 à 3 livrées : ascension réglable ; anneaux, couleurs et nouvel accueil ; séance et écran de fin). Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.18.0 · cache sw.js forge-v116 · mis à jour le 24 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -44,14 +44,14 @@ sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, gén�
 sh tests/run.sh webkit # un seul moteur
 ```
 - Un test seul : `CHROMIUM_PATH=/opt/pw-browsers/chromium NODE_PATH=tests/node_modules node tests/v57.js $PWD/dist/forge.html` ; WebKit : `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers …`.
-- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v85 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
+- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v86 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 Progrès et liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
 - Écriture 400 ms après `save()` : `persistNow()` avant de lire localStorage en test.
 - Livrer : `APP_VERSION` (`src/init.js`) et `CACHE` (`/sw.js` à la racine, `forge-vNN`) incrémentés à chaque livraison, puis build, commit, push sur la branche de travail.
 - GitHub Pages sert la racine du dépôt ; `forge_projet/dist/` n'est pas versionné.
 
 ## 4. Architecture
 
-**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js end.js rings.js home.js view_today.js live.js tailor.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
+**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js end.js rings.js home.js view_today.js live.js tailor.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js progress_home.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
 
 **Fichiers clés** : `core.js` (état, stockage, dates, agrégats mémoïsés), `engine.js` (propositions, double progression `suggestForExo`, `startWeight`), `ui_shell.js` (onglets, feuilles, dispatcher, glisser-déposer, navigation poussée), `sfx.js`, `fx.js`, `timer.js` (repos, chrono), vues `view_*.js`, `tpl_editor.js`, `onboarding.js` ; logique `strength.js`, `challenges.js`, `ascent.js`, `trophies.js`, `trophy3d.js`, `recap.js`, `rewind.js`, `musclemap.js`, `charts.js`.
 
@@ -114,7 +114,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 
 ## 7. Écrans
 
-**Onglets** : Aujourd'hui, Progrès, Profil (`TABS`). Historique est une vue sans onglet (`bar:false`), atteinte par le sélecteur Résumé | Historique de Progrès (`progView`, `tabOf`). Toucher l'onglet actif remonte en haut (Progrès revient au Résumé). En séance (`body.live-focus`), la barre d'onglets s'efface.
+**Onglets** : Aujourd'hui, Progrès, Profil (`TABS`). « Toutes les séances » (`history`) est une vue sans onglet (`bar:false`), atteinte par une ligne de Progrès (`progView`, `navView`, `tabOf`). Toucher l'onglet actif remonte en haut (Progrès revient à son premier écran). En séance (`body.live-focus`), la barre d'onglets s'efface.
 
 **Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, quatre zones à toucher au plus :
 - **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, séries faites sur prévues, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
@@ -134,18 +134,25 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 
 **Fin de séance** (`end.js`, `showCelebration(session, { gains, before, from, ups, hits, won })`, page `cel-page`) : « Séance terminée » ou « Semaine bouclée », une ligne de résumé, l'anneau de la séance devient celui de la semaine puis les trois avancent, « Mieux que la dernière fois » (`sessionGains`, calculé avant d'ajouter la séance), ce qui vient d'être gagné (objectif, défi, trophée), l'ascension selon son niveau (`ascCelHTML` / `ascLineHTML` / rien), « Terminé ». La note et « Ajouter à Mes séances » sont dans le détail de la séance (Progrès, toucher la séance). Le noir de la séance reste jusqu'à « Terminé » (classe `cel-on`).
 
-**Progrès**
-- Résumé (`overviewPaneHTML`) : « Ta force » (→ écran Ta force : statut, régions, alertes, projections, « Comment c'est calculé »), « Muscles · 7 derniers jours » (→ écran Muscles : carte du corps mono-teinte, stimulus par muscle, `stimSession`), Derniers records, Avant et maintenant (`thenNowListHTML`), puis lignes Tous les exercices, Statistiques (graphique séances / durée / séries / tonnage par période, habitudes), Objectifs et défis, Mon ascension (montagne et altitude ; absente si désactivée).
-- Écrans poussés (`navGo`, glisser depuis le bord gauche pour revenir, position du Résumé conservée).
-- **Historique** (`renderHistory`) : un mois à la fois, calendrier ‹ › (`histNav`), pastilles des jours (toucher = séance), « Rewind de <mois> », liste des séances ; détail avec note, Modifier (`histEdit`, copie, « Ignorer les modifications ? »), supprimer (annulable).
+**Progrès** (`progress_home.js`, `progHomeHTML`), du plus grand au plus petit :
+- **La force** : le gain depuis la première séance en grand (`.pg-v`), sa courbe (`pgDraw`, une valeur par semaine, un an au plus) à parcourir du doigt (levé, le gain total revient), tracée une fois par version des données. Pas encore calculable : « Encore 2 séances avec un même exercice… ».
+- **Tes 12 dernières semaines** : un petit anneau par semaine (`ringMini`), toucher en dit le détail dessous (`pgWeek`).
+- **Où tu progresses** : les zones (`strengthZones`, partagé avec Ta force ; caché tant que rien n'a bougé) → écran Ta force. **Derniers records** → courbe de l'exercice.
+- **Quatre lignes** : Toutes les séances, Exercice par exercice (« Avant et maintenant » en tête), Trophées, Mon ascension (absente si désactivée).
+- Écrans poussés (`PROG_SUB`, `navGo`, glisser depuis le bord gauche pour revenir, position conservée). Muscles s'ouvre depuis « Voir la carte du corps » dans « Ma semaine ». Statistiques revient à Toutes les séances.
+- **Toutes les séances** (`renderHistory`) : un mois à la fois, calendrier ‹ › (`histNav`), pastilles des jours (toucher = séance), « Rewind de <mois> », Statistiques, liste des séances ; détail avec note, « Ajouter à Mes séances », Modifier (`histEdit`, copie, « Ignorer les modifications ? »), supprimer (annulable).
 
-**Profil** (`renderProfil`) : carte d'identité (initiale, prénom, « N séances depuis <mois> »), Mes séances (`openMyTpls`), carte Trophées (3 derniers + prochain → feuille avec carte 3D et « Tous les trophées »), Réglages : Objectifs, Réglages des séances (repos, échauffement, étirements, semaine allégée, suggestions de l'app), Matériel, Mes exercices (favoris, exclus, « Sans ton matériel »), Poids du corps / Sons, Clics de l'interface, Retour haptique, Apparence (Clair / Sombre / Automatique, couleurs des anneaux, séance en sombre), Ascension (Désactivée / Discrète / Complète, `openAscLevel`), Motivation (pourquoi, à battre, prochain cap, tendance, avant/maintenant), Données et sauvegarde (sauvegarder, installer, restaurer, exporter CSV, programme IA, stockage, réinitialiser en rouge), À propos (version, sources de l'ascension, avertissement santé). La liste exacte des lignes est vérifiée par v57.
+**Profil** (`renderProfil`) : prénom et image à droite du titre (`editName`), sept lignes en trois groupes, À propos en bas. La liste exacte est vérifiée par v57 et v86.
+- **Objectif** (`openObjectif`) : séances par semaine ; Mes préférences (`openGoals`), Objectifs et défis (`openTargets`, `#tgList`), Poids du corps, Motivation. **Mes séances** (`openMyTpls`). **Mon matériel** (`openEquip`), avec Mes exercices (favoris, exclus).
+- **Ascension** (`openAscLevel`). **Apparence** (thème, couleurs des anneaux, séance en sombre). **Pendant la séance** (`openSessionPrefs`) : enchaînement, repos, échauffement, étirements, sons, clics, vibrations, semaine allégée, suggestions.
+- **Sauvegarde** (`openData`) : sauvegarder, installer, restaurer, exporter CSV, programme IA, stockage, réinitialiser en rouge.
+- Une ligne qui ouvre quelque chose s'écrit avec `kvRow(attributs, nom, valeur)` (`ui_shell.js`) : le nom reste entier, la valeur passe à la ligne. Une feuille ouverte depuis une autre a « Retour » (`sheetBackHead`).
 
 **Mon ascension** (`openAscent`, feuille haute) : scène réelle recadrée sous la voie, HUD, carte « prochain objectif » (nom, distance, délai `ascEtaLine`), « Cette semaine », liste Vitesse, Étapes, Itinéraire, Carnet de route, Trophées, Pause, Affichage (chaque ligne pousse son écran ; Affichage = le réglage du Profil), bouton ⓘ « Comment ça marche ». Toucher la montagne ouvre une bulle (`ascBubble`). Le grimpeur rejoue la montée depuis la dernière visite. Moteur `ascent()` recalculé depuis l'historique : 13 montagnes (Moléson → Everest, puis 2e tour), jamais modifié par le niveau d'affichage (désactiver ne perd rien), vitesse = effort × régularité × force, camps toutes les 2–3 séances, semaine sans séance = camp précédent puis « Retour en force » ×2, 2 pauses par trimestre.
 
 **Feuilles communes** : fiche exercice (`showExoInfo`, étoile favori, « Ajouter » selon le contexte), choix d'exercices (`openPicker` : recherche avec alias, Tes habituels, Favoris ; `pickerAsk`), éditeur de séance, programme de la semaine, onboarding, Rewind, bilan image, trophée 3D, toasts avec « Annuler » 5 s.
 
-**Choix actés** : l'éditeur complet ne sert qu'à modifier une séance enregistrée ; trophées dans le Profil ; 158 exercices proposés (`EXOS`), 18 retirés gardés dans `EXOS_ALL`, fusions `EXO_MERGED`.
+**Choix actés** : l'éditeur complet ne sert qu'à modifier une séance enregistrée ; trophées dans Progrès (2.18.0) ; 158 exercices proposés (`EXOS`), 18 retirés gardés dans `EXOS_ALL`, fusions `EXO_MERGED`.
 
 ## 8. Haptique, sons, animations
 
@@ -153,7 +160,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - Safari iOS ignore `navigator.vibrate` ; seule la bascule d'un `<input type="checkbox" switch>` natif par un vrai toucher fait vibrer (iOS 18+). Un `.click()` en JavaScript est bloqué.
 - Motif : `hxBtn(cls, attrs, html)` rend `<label class=… role="button" tabindex="0" data-a=…>html<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true"></label>`. Le dispatcher ignore le clic relayé dont la cible est `.hx` (pas de double déclenchement) ; Entrée / Espace sur un label `role=button|switch` lance l'action. CSS : `.hx` hors écran, `label.btn` non sélectionnable.
 - Branché sur : Valider la série (×2), Valider sans chrono, Lancer le chrono (`holdStart`, le bouton remet son input après mise à jour du texte), S'arrêter (pas « Annuler » de la préparation), Ajouter un exercice (×2). Pas sur la barre d'onglets, ni sur la navigation, la fermeture ou « Passer le repos » (règle : la vibration confirme une validation importante).
-- Réglage Profil « Retour haptique » (`S.settings.haptic`, actif par défaut, `hapticOn()`). Désactivé, `hxBtn` rend un `<button>` normal. L'interrupteur du réglage lui-même (`hapticSwitch()`) porte l'input natif quand il est coupé, donc l'activer vibre ; le couper ne vibre pas.
+- Réglage Profil « Vibrations » (`S.settings.haptic`, actif par défaut, `hapticOn()`). Désactivé, `hxBtn` rend un `<button>` normal. L'interrupteur du réglage lui-même (`hapticSwitch()`) porte l'input natif quand il est coupé, donc l'activer vibre ; le couper ne vibre pas.
 - `haptic(ms)` est un no-op (`USE_LEGACY_VIBRATE = false`) gardé pour Android ; appelé à de nombreux endroits (glisser, chiffres, camps, lancement).
 - `navigator.vibrate` direct restant : `timer.js` (fin du repos `[120,60,120]`, 3 dernières secondes `10`), hors du drapeau.
 
@@ -175,12 +182,12 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 
 - 100 % local, aucune requête sortante, pas de compte ni de synchronisation.
 - Identifiants internes « forge » conservés (voir § 5).
-- Trois onglets ; Historique sous Progrès ; pas de swipe entre onglets.
+- Trois onglets ; Toutes les séances sous Progrès ; pas de swipe entre onglets.
 - Pas d'écran de lancement (`startApp` direct) ; mises à jour du service worker silencieuses (pas de « Mise à jour prête »).
 - Ascension discrète par défaut (demande du propriétaire, décembre 2026) : elle ne reprend pas de place à l'accueil ni en séance ; la semaine sans séance n'est annoncée au lancement qu'en « Complète ».
 - Pas de niveau XP : l'ascension le remplace. Pas de « Bilan de la semaine » ni de bouton Partager en fin de séance (refusés).
 - Pas de saisie au clavier des répétitions et de la charge en séance : glisser ou − / +. Gainage : 15 s minimum, la dernière durée est reproposée, pas de raccourcis.
-- Un seul orange (régions non colorées) ; police système ; pas de capitales décoratives.
+- Trois couleurs réservées aux anneaux (ou « Orange seul » au choix), le reste en encre ; police système ; pas de capitales décoratives.
 - Une seule façon de créer une séance ; « Programme de la semaine » reste.
 - Pas de mode une main, pas de Siri, pas d'export Calendrier.
 - Retour haptique seulement sur les validations ; jamais déclenché par un événement automatique.
@@ -189,8 +196,8 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 
 ## 10. Bugs connus et « pas fait »
 
-- `timer.js` appelle `navigator.vibrate` directement (fin de repos, 3 dernières secondes), sans passer par `USE_LEGACY_VIBRATE` ni le réglage « Retour haptique » : sans effet sur iPhone, mais vibre sur Android même réglage coupé. À confirmer puis faire passer par `haptic()`.
-- Le réglage « Retour haptique » ne coupe pas `haptic()` (déjà no-op) ; il ne concerne que les boutons à switch.
+- `timer.js` appelle `navigator.vibrate` directement (fin de repos, 3 dernières secondes), sans passer par `USE_LEGACY_VIBRATE` ni le réglage « Vibrations » : sans effet sur iPhone, mais vibre sur Android même réglage coupé. À confirmer puis faire passer par `haptic()`.
+- Le réglage « Vibrations » ne coupe pas `haptic()` (déjà no-op) ; il ne concerne que les boutons à switch.
 - Tests en échec indépendants des dernières versions : v27 WebKit (retour à la carte 3D mise en avant), v38 (joker selon la date du jour), v39 WebKit (retour sur un onglet sans reconstruction), v47 (propositions guidées par le stimulus). v46 et v14 peuvent dépasser leur délai quand d'autres scripts tournent en parallèle.
 - Écarts avec le cap design (§ 2) : échelle de texte, multiples de 8, marge 20 px, sélections à bordure, rebonds hors barre d'onglets.
 - Pas fait : espaces insécables automatiques avant « : ; ! ? » ; trophées 2D et 3D tout à fait homogènes ; redessin de la carte des muscles ; vérification de chaque exercice auprès d'une source nommée (NSCA/ACSM) ; essai systématique sur un vrai iPhone (gestes, haptique, zones de sécurité).

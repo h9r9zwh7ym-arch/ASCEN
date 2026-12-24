@@ -99,7 +99,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; customEdit = true; renderView('today'); count('#v-today [data-a="customFill"]'); S.custom = { exos: [] }; customEdit = false; renderView('today'); return n; });
   const before = await suggested(); await wait(500);
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
-  await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Réglages des séances
+  await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Pendant la séance
   await page.click('.sheet [data-a="toggleAppPicks"]'); await wait(300); await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
   const after = { n: await suggested(), set: await page.evaluate(() => S.settings.appPicks) }; await wait(500);

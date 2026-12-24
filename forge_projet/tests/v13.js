@@ -127,18 +127,17 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => document.querySelector('#v-profil').scrollTo(0, 500));
   await wait(200);
   await shot('16_profile_stats');
-  await page.click('[data-a="openExoPrefs"]');
+  await page.click('[data-a="openEquip"]'); await wait(500); await page.click('#equipBody [data-a="openExoPrefs"]');
   await wait(500);
   log('Prefs groups:', await page.$$eval('.sheet-body h2.sh', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim())));
   await shot('17_prefs');
+  await page.click('.sheet:not(.sheet-kept) .sheet-hd [data-a="sheetBack"]'); await wait(500);
   await page.click('.sheet-hd [data-a="closesheet"]');
-  await wait(350);
+  await wait(400);
 
   // médailles
   await page.click('.tabbtn[data-id="progress"]');
   await wait(400);
-  await page.evaluate(() => ACT.progressTab({ v: 'medals' }));
-  await wait(900);
   await page.evaluate(() => ACT.allMedals()); await wait(900);   // la collection : feuille « Tous les trophées »
   log('Medal families:', await page.$$eval('.medal-card', e => e.length));
   await shot('18_medals');

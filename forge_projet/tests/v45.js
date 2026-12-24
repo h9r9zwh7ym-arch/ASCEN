@@ -22,20 +22,22 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(600);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
-  // 1. Progrès : la carte de force vide ne colle pas au bloc suivant, et dit où on en est
+  // 1. Progrès : pas encore de courbe ; on dit où on en est, sans coller au bloc suivant
   await page.click('.tabbtn[data-id="progress"]'); await wait(800);
-  const ov = await page.evaluate(() => { const t = document.querySelector('.trend-card'), c = t.getBoundingClientRect(), k = t.nextElementSibling.getBoundingClientRect();
-    return { gap: Math.round(k.top - c.bottom), dots: document.querySelectorAll('.tr-dots i.on').length, txt: document.querySelector('.tr-empty b').textContent }; });
-  log('Empty strength card:', JSON.stringify(ov)); if (ov.gap < 10 || ov.dots !== 1 || !/Encore 2 séances/.test(ov.txt)) fail('carte de force vide : écart et progression');
+  const ov = await page.evaluate(() => { const t = document.querySelector('.pg-start'), c = t.getBoundingClientRect(), k = t.nextElementSibling.getBoundingClientRect();
+    return { gap: Math.round(k.top - c.bottom), dots: document.querySelectorAll('.tr-dots i.on').length, txt: document.querySelector('.pg-wait').textContent }; });
+  log('Empty strength card:', JSON.stringify(ov)); if (ov.gap < 10 || ov.dots !== 1 || !/Encore 2 séances/.test(ov.txt)) fail('force pas encore calculée : écart et progression');
   await shot('01_empty_strength');
 
   // 2. barre d'état : couleur du fond en haut de page, de la barre de navigation après défilement
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
   const top = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
-  await page.click('.tabbtn[data-id="profil"]'); await wait(500); await page.evaluate(() => { document.querySelector('#v-profil').scrollTop = 300; }); await wait(300);   // l'accueil tient sur l'écran (2.16.0) : on défile dans le Profil
+  // l'accueil et le Profil tiennent sur l'écran (2.18.0) : on défile dans Toutes les séances, sur un petit écran
+  await page.setViewportSize({ width: 390, height: 500 }); await page.evaluate(() => switchTab('history')); await wait(500); await page.evaluate(() => { document.querySelector('#v-history').scrollTop = 300; }); await wait(300);
   const scrolled = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
-  await page.evaluate(() => { document.querySelector('#v-profil').scrollTop = 0; }); await wait(300);
+  await page.evaluate(() => { document.querySelector('#v-history').scrollTop = 0; }); await wait(300);
   const back = await page.evaluate(() => document.querySelector('meta[name="theme-color"]:not([media])').content);
+  await page.setViewportSize({ width: 390, height: 844 }); await wait(200);
   log('Status bar:', top, '→', scrolled, '→', back); if (top !== '#000000' || scrolled !== '#121213' || back !== top) fail('barre d\'état assortie à la barre de navigation');
 
   // 3. justesse : 1RM relatif au poids du corps, muscle secondaire, séries faciles

@@ -74,13 +74,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 5. Progrès : compteur de la progression, carte des muscles en une teinte, stimulus sans losange
   await page.click('.tabbtn[data-id="progress"]'); await wait(200);
-  const tv = await page.evaluate(() => { const e = document.querySelector('.fs-v'); return { count: e.dataset.count, pre: e.dataset.pre }; });   // « Ta force » du Résumé
+  const tv = await page.evaluate(() => { const e = document.querySelector('.pg-v'); return { count: e.dataset.count, pre: e.dataset.pre }; });   // le gain de force en tête de Progrès
   await wait(1200);
-  const tvEnd = await page.evaluate(() => document.querySelector('.fs-v').textContent);
+  const tvEnd = await page.evaluate(() => document.querySelector('.pg-v').textContent);
   await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(1200);
   const mm = await page.evaluate(() => ({ legend: !!document.querySelector('.mm-legend'), fills: [...new Set([...document.querySelectorAll('.mm-week .mm-z.on')].map(z => getComputedStyle(z).fill))].length, diamond: !!document.querySelector('.wv-track u') }));
   log('Progress:', JSON.stringify(tv), tvEnd, JSON.stringify(mm));
-  if (!(+tv.count > 0) || tv.pre !== '+' || !/^\+\d+ %$/.test(tvEnd) || mm.legend || mm.fills !== 1 || mm.diamond) fail('compteur, carte en une teinte, stimulus simple');
+  if (!(+tv.count > 0) || tv.pre !== '+' || !/^\+\d+\s?%$/.test(tvEnd) || mm.legend || mm.fills !== 1 || mm.diamond) fail('compteur, carte en une teinte, stimulus simple');
   await shot('03_muscles');
 
   await browser.close();

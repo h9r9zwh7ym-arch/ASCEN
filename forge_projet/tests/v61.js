@@ -70,7 +70,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Aliases:', JSON.stringify(names));
   if (names.n < 10 || names.paren.length) fail('noms anglais séparés');
 
-  // 4. lot B : feuilles modales (rôle, titre, fond inerte), interrupteurs, Objectifs en liste et steppers compacts
+  // 4. lot B : feuilles modales (rôle, titre, fond inerte), interrupteurs, préférences en liste et stepper compact
   await page.evaluate(() => { switchTab('profil'); openGoals(); }); await wait(600);
   const goals = await page.evaluate(() => { const d = document.querySelector('#overlay .sheet');
     return { modal: d.getAttribute('aria-modal'), label: (document.getElementById(d.getAttribute('aria-labelledby') || 'x') || {}).textContent, inert: document.querySelector('#app').inert && document.querySelector('.tabbar').inert,
@@ -81,8 +81,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(450);
   const freed = await page.evaluate(() => !document.querySelector('#app').inert && !document.querySelector('.tabbar').inert);
   log('Goals sheet:', JSON.stringify(goals), JSON.stringify(goal2), 'freed', freed);
-  if (goals.modal !== 'true' || goals.label !== 'Objectifs' || !goals.inert || !goals.focus || !freed) fail('feuille modale : rôle, titre, fond inerte, focus');
-  if (goals.radios !== 3 || goals.mini !== 2 || !(goals.hd < goals.title + 0.5) || goal2.g !== 'endurance' || goal2.on !== 'endurance' || goal2.aria !== 'true') fail('Objectifs : liste à cocher, steppers compacts, en-têtes discrets');
+  if (goals.modal !== 'true' || goals.label !== 'Mes préférences' || !goals.inert || !goals.focus || !freed) fail('feuille modale : rôle, titre, fond inerte, focus');
+  if (goals.radios !== 3 || goals.mini !== 1 || !(goals.hd < goals.title + 0.5) || goal2.g !== 'endurance' || goal2.on !== 'endurance' || goal2.aria !== 'true') fail('Mes préférences : liste à cocher, steppers compacts, en-têtes discrets');
   await page.evaluate(() => openAppearance()); await wait(500);
   const sw = await page.evaluate(() => { const b = document.querySelector('#overlay .switch'); return { role: b.getAttribute('role'), before: b.getAttribute('aria-checked'), pressed: b.hasAttribute('aria-pressed') }; });
   await page.click('#overlay .switch'); await wait(200);

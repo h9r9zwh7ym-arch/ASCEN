@@ -29,16 +29,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const tab = async v => { await page.evaluate(v => ACT.progressTab({ v }), v); await wait(400);
     return page.evaluate(() => ({ trend: !!document.querySelector('#v-progress .trend-card'), kpi: document.querySelectorAll('#v-progress .kpi').length, heat: !!document.querySelector('#v-progress .heatmap, #v-progress .hm'), habits: !!document.querySelector('#v-progress .group.habits'),
       level: !!document.querySelector('#v-progress .asc-card'), mm: !!document.querySelector('#v-progress .mm-card'), stim: !!document.querySelector('#v-progress .stim-card'), medals: !!document.querySelector('#v-progress .medal-summary'),
-      fs: !!document.querySelector('#v-progress .fs-card'), exos: !!document.querySelector('#v-progress [data-a="openExoChart"]'), titles: [...document.querySelectorAll('#v-progress .sh, #v-progress .cc-t')].map(e => e.textContent.trim()) })); };
-  const labels = [...await page.$$eval('[data-seg="pview"] button', b => b.map(x => x.textContent)), ...await page.$$eval('#v-progress .prog-more [data-a="progressTab"]', b => b.map(x => x.dataset.v))];
-  const ov = await tab('overview'), mu = await tab('muscles'), ex = await tab('exos'), go = await tab('medals');
+      fs: !!document.querySelector('#v-progress .pg-force'), exos: !!document.querySelector('#v-progress [data-a="openExoChart"]'), titles: [...document.querySelectorAll('#v-progress .sh, #v-progress .cc-t')].map(e => e.textContent.trim()) })); };
+  const labels = await page.$$eval('#v-progress .pg-more .row', b => b.map(x => x.dataset.v || x.dataset.a));
+  const ov = await tab('overview'), mu = await tab('muscles'), ex = await tab('exos'); await page.evaluate(() => ACT.openTargets()); await wait(600);
+  const go = await page.evaluate(() => { const v = document.querySelector('#overlay .sheet'); return { level: !!v.querySelector('.asc-card'), medals: !!v.querySelector('.medal-summary'), titles: [...v.querySelectorAll('.sh')].map(e => e.textContent.trim()) }; }); await page.evaluate(() => closeSheet()); await wait(400);
   log('Tabs:', labels.join('|'), '| overview', JSON.stringify(ov), '| muscles', JSON.stringify({ mm: mu.mm, stim: mu.stim }), '| goals', JSON.stringify({ level: go.level, medals: go.medals, t: go.titles.slice(0, 4) }));
-  // refonte 5 : le Résumé (Ta force en bref, muscles, records, avant/maintenant) et trois lignes ; Muscles s'ouvre depuis sa carte
-  if (labels.join('|') !== 'Résumé|Historique|exos|stats|medals') fail('Résumé | Historique et trois écrans poussés');
-  if (!ov.fs || ov.trend || ov.kpi || ov.habits || ov.heat || ov.level || ov.mm || ov.titles.some(t => /Séances par semaine|Tonnage par semaine|Mes objectifs|Défis/.test(t))) fail('Résumé recentré');
+  // 2.18.0 : la force, les semaines, les zones, les records, puis quatre lignes ; Objectifs et défis dans Profil, Objectif
+  if (labels.join('|') !== 'history|exos|openTrophies|openAscent') fail('Progrès : quatre lignes');
+  if (!ov.fs || ov.trend || ov.kpi || ov.habits || ov.heat || ov.level || ov.mm || ov.titles.some(t => /Séances par semaine|Tonnage par semaine|Mes objectifs|Défis/.test(t))) fail('Progrès recentré');
   if (!mu.mm || !mu.stim || mu.trend) fail('onglet Muscles');
   if (!ex.exos || !ex.titles.includes('Tous mes exercices')) fail('onglet Exercices');
-  if (go.level || go.medals || !go.titles.includes('Mes objectifs') || !go.titles.includes('Défis')) fail('onglet Objectifs (sans ascension ni trophées)');
+  if (go.level || go.medals || !go.titles.includes('Mes objectifs') || !go.titles.includes('Défis')) fail('Objectifs et défis (sans ascension ni trophées)');
 
   // 2. progression de force en % (0 au départ) ; stimulus : séries pondérées et zones
   const pc = await page.evaluate(() => ({ zero: pctTxt(100), up: pctTxt(124), down: pctTxt(91), z: [0, 3.5, 4, 9.5, 10, 14].map(stimZone) }));
@@ -59,14 +60,15 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 4. Profil : identité et réglages seulement, la réinitialisation en dernier
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
-  // (refonte 5 : Trophées puis Réglages ; les données dans une seule feuille, la réinitialisation en dernier)
+  // (2.18.0 : sept lignes sans titre ; Mes exercices dans Mon matériel ; la réinitialisation en dernier dans Sauvegarde)
   const pf = await page.evaluate(() => ({ secs: [...document.querySelectorAll('#v-profil h2.sh')].map(e => e.textContent.trim()), medals: !!document.querySelector('.ph-medals'),
-    exRow: (document.querySelector('[data-a="openExoPrefs"] .t') || {}).textContent }));
+    rows: document.querySelectorAll('#v-profil .group .row').length }));
+  await page.click('#v-profil [data-a="openEquip"]'); await wait(500); pf.exRow = await page.evaluate(() => (document.querySelector('#equipBody [data-a="openExoPrefs"] .t') || {}).textContent); await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('#v-profil [data-a="openData"]'); await wait(500);
   pf.lastData = await page.evaluate(() => { const rows = document.querySelectorAll('#overlay .sheet-body [data-a]'); return rows[rows.length - 1].dataset.a; });
   await page.evaluate(() => closeSheet()); await wait(400);
   log('Profile:', JSON.stringify(pf));
-  if (pf.secs.join('|') !== 'Trophées|Réglages' || pf.medals || pf.lastData !== 'confirmReset' || pf.exRow !== 'Mes exercices') fail('Profil réorganisé');
+  if (pf.secs.length || pf.rows !== 7 || pf.medals || pf.lastData !== 'confirmReset' || pf.exRow !== 'Mes exercices') fail('Profil réorganisé');
 
   // 5. favoris : étoile dans la fiche, en tête du choix d'exercices, filtre, menu de séance
   await page.evaluate(() => ACT.showExoInfo({ id: 'pompes_diamant' })); await wait(600);

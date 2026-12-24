@@ -289,8 +289,9 @@ function renderPickerSheet(){
       <div class="chip-scroll" id="pickerChips" style="margin-top:8px">${chips}</div>
     </div>
     <div class="sheet-body" id="pickerList">${pickerListHTML()}</div>`,
-    { tall:true, footer: picker.multi ? `${picker.sets ? `<div class="pk-sets"><span>Séries par exercice</span><div class="mini-step"><button data-a="pickerSets" data-d="-1" aria-label="Une série de moins">−</button><span>${picker.sets}</span><button data-a="pickerSets" data-d="1" aria-label="Une série de plus">+</button></div></div>` : ""}<button class="btn" id="pickerDone" data-a="pickerDone" disabled>Ajouter</button>` : null,
+    { tall:true, child:!!picker.child, footer: picker.multi ? `${picker.sets ? `<div class="pk-sets"><span>Séries par exercice</span><div class="mini-step"><button data-a="pickerSets" data-d="-1" aria-label="Une série de moins">−</button><span>${picker.sets}</span><button data-a="pickerSets" data-d="1" aria-label="Une série de plus">+</button></div></div>` : ""}<button class="btn" id="pickerDone" data-a="pickerDone" disabled>Ajouter</button>` : null,
       restore:renderPickerSheet, onBack:picker.onCancel || null });
+  if(picker.child){ picker.back = true; picker.child = false; } if(picker.back) sheetBackHead();
   const inp = qs("#pickerSearch");
   // recherche : une seule reconstruction de la liste par image, même en tapant vite
   let pending = 0;

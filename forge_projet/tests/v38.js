@@ -63,7 +63,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 3. « ton pourquoi » : Profil → enregistré ; rappel après 4 jours sans séance ; lancement
   // (refonte 5 : dans Profil › Motivation, qui revient après l'enregistrement)
   await page.evaluate(() => { switchTab('profil'); }); await wait(500);
-  await page.click('[data-a="openMotivation"]'); await wait(500);
+  await page.click('[data-a="openObjectif"]'); await wait(500); await page.click('#objBody [data-a="openMotivation"]'); await wait(600);
   await page.click('.sheet [data-a="editWhy"]'); await wait(300);
   await page.fill('#whyInput', 'Être en forme pour la rando <b>d\'été</b>'); await page.click('[data-a="saveWhy"]'); await wait(600);
   const prof = await page.evaluate(() => { const r = document.querySelector('.sheet [data-a="editWhy"] .s'); return { why: S.settings.why, shown: r.textContent.trim(), html: r.innerHTML.includes('<b>') }; });

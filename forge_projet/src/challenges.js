@@ -1,6 +1,6 @@
 // ================= DÉFIS (v3.6) =================
 // Un défi = un but chiffré sur une durée courte (7 à 30 jours), à lancer quand on veut depuis
-// Progrès. La progression est calculée à partir de l'historique (séances faites depuis le
+// Objectif. La progression est calculée à partir de l'historique (séances faites depuis le
 // lancement) : rien à saisir. Défi réussi : fêté à la fin de la séance et compté dans le trophée
 // « Défis relevés » ; délai dépassé : marqué manqué, on peut le relancer.
 // État : S.challenges = [{ id, start:"AAAA-MM-JJ", doneAt?, missedAt? }] (au plus CHAL_MAX en cours)
@@ -73,14 +73,15 @@ function openChallengesSheet(){
     </div>`).join("");
   openSheet(`<div class="sheet-hd"><span class="t">Défis</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
     <div class="sheet-body"><p class="body" style="margin:0 20px 12px">${CHAL_MAX} défis au plus en même temps.</p>
-    <div class="group">${rows}</div></div>`, { tall:true });
+    <div class="group">${rows}</div></div>`, { tall:true, child:true, restore:openChallengesSheet });
+  sheetBackHead();
 }
 Object.assign(ACT, {
   openChallenges(){ openChallengesSheet(); },
   startChallenge(d){
     if(!CHAL_MAP[d.id] || activeChallenges().length>=CHAL_MAX || activeChallenges().some(c=>c.id===d.id)) return;
     S.challenges = (S.challenges||[]).concat([{ id:d.id, start:todayISO() }]);
-    closeSheet(); save(); renderView(currentTab); sfx("open");
+    changed(); if(!sheetBack()) closeSheet(); sfx("open");
     toast(`Défi lancé : ${CHAL_MAP[d.id].n}`, "flag");
   },
   dropChallenge(d){

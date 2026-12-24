@@ -44,7 +44,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 4. image de profil : choisie, gardée, refusée si inconnue
   const av = await page.evaluate(() => { switchTab('profil'); ACT.setAvatar({ v: 'sommet' });
-    const ok = S.settings.avatar, pic = !!document.querySelector('.profile-hero .pic svg');
+    const ok = S.settings.avatar, pic = !!document.querySelector('.pf-me .pic svg');
     const n = normalizeState(JSON.parse(JSON.stringify({ ...S, settings: { ...S.settings, avatar: '<x>' } })));
     return { ok, pic, bad: n.settings.avatar, size: Object.keys(AVATARS).map(avatarSVG).join('').length };
   });

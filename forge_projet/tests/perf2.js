@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
     const time = (fn, n = 8) => { const a = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); fn(); a.push(performance.now() - t0); } a.sort((x, y) => x - y); return +a[Math.floor(n / 2)].toFixed(1); };
     // rendu « à froid » : juste après une modification des données (caches invalidés)
     for (const t of ['today', 'history', 'progress', 'profil']) out['cold_' + t] = time(() => { save(); renderView(t); });
-    out.cold_medals = time(() => { save(); progressTab = 'medals'; renderView('progress'); });
+    out.cold_exos = time(() => { save(); progressTab = 'exos'; renderView('progress'); });
     progressTab = 'overview';
     // changement d'onglet complet (rendu + mise en page)
     const frame = () => new Promise(r => requestAnimationFrame(() => r()));

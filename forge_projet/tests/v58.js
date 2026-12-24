@@ -36,14 +36,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const num = t => +t.replace(/\D/g, '');
   if (!(num(cnt.first) >= 1840 && num(cnt.first) < 1864) || !(num(cnt.mid) > 1840 && num(cnt.mid) < 1864) || num(cnt.end) !== 1864 || !/ m$/.test(cnt.end) || !/tabular-nums/.test(cnt.tab)) fail('chiffres qui défilent de data-from à la valeur');
 
-  // 2. « Ta force » : la courbe se trace à la première vue, pas au retour d'un sous-écran (mêmes données)
+  // 2. la courbe de force se trace à la première vue, pas au retour d'un sous-écran (mêmes données)
   await page.evaluate(() => switchTab('progress')); await wait(300);
-  const fs1 = await page.evaluate(() => { const l = document.querySelector('.fs-line'); return { draw: !!document.querySelector('.fs-card.draw'), anim: getComputedStyle(l).animationName }; });
+  const fs1 = await page.evaluate(() => { const l = document.querySelector('.pg-line'); return { draw: !!document.querySelector('#pgCurve.draw'), anim: getComputedStyle(l).animationName }; });
   await wait(1500); await shot('01_force_drawn');
   await page.evaluate(() => ACT.progressTab({ v: 'force' })); await wait(300); await page.evaluate(() => ACT.progressTab({ v: 'overview' })); await wait(300);
-  const fs2 = await page.evaluate(() => !!document.querySelector('.fs-card.draw'));
+  const fs2 = await page.evaluate(() => !!document.querySelector('#pgCurve.draw') || !document.querySelector('.pg-line'));
   log('Force curve:', JSON.stringify(fs1), '| redrawn after back:', fs2);
-  if (!fs1.draw || fs1.anim !== 'ctDraw' || fs2) fail('courbe de « Ta force » tracée une fois');
+  if (!fs1.draw || fs1.anim !== 'ctDraw' || fs2) fail('courbe de force tracée une fois');
 
   // 4. une vibration à la validation, la série annoncée une fois (pas à chaque rendu du repos)
   await page.evaluate(() => { switchTab('today'); window.__hap = []; const h = window.haptic; window.haptic = ms => { window.__hap.push(ms); return h(ms); };
@@ -87,7 +87,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   for (const [n, f] of [['résumé', () => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }], ['historique', () => switchTab('history')], ['profil', () => switchTab('profil')]]) {
     await page.evaluate(f); await wait(600);
     const r = await page.evaluate(() => { const v = document.querySelector('.view.active');
-      const off = [...v.querySelectorAll('.row,.fs-card,.ms-card,.hc-card,.pt-card,.profile-hero')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length;
+      const off = [...v.querySelectorAll('.row,.pg-v,.pg-zone,.pg-weeks,.hc-card,.pf-me')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length;
       const chev = [...v.querySelectorAll('.row>.chev')].map(c => { const a = c.getBoundingClientRect(), b = c.parentElement.getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)); });
       return { wide: document.documentElement.scrollWidth > innerWidth, off, chev: chev.length ? Math.max(...chev) : 0 }; });
     log('Large text', n, JSON.stringify(r));
@@ -99,7 +99,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // réduction des animations : tout est à sa place tout de suite
   page = await open({ reducedMotion: 'reduce' });
   await page.evaluate(() => switchTab('progress')); await page.waitForTimeout(300);
-  const rm = await page.evaluate(() => { const l = document.querySelector('.fs-line'); return { anim: getComputedStyle(l).animationName, dash: getComputedStyle(l).strokeDasharray, v: document.querySelector('.fs-v').textContent }; });
+  const rm = await page.evaluate(() => { const l = document.querySelector('.pg-line'); return { anim: getComputedStyle(l).animationName, dash: getComputedStyle(l).strokeDasharray, v: document.querySelector('.pg-v').textContent }; });
   await page.evaluate(() => { switchTab('today'); wkSeen = Object.assign({}, wkNow, { alt: wkNow.alt - 20, pct: Math.max(0, wkNow.pct - .2) }); renderView('today'); });
   await page.waitForTimeout(900);
   const rmw = await page.evaluate(() => { const i = document.querySelector('#v-today .wk-bar i'); return { w: i.style.width, to: i.dataset.to }; });

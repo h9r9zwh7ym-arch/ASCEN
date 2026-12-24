@@ -50,7 +50,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 3. derniers records : un exercice n'apparaît qu'une fois
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }); await wait(700);
-  const rec = await page.evaluate(() => [...document.querySelectorAll('.rec-group .row .t')].map(e => e.textContent));
+  const rec = await page.evaluate(() => [...document.querySelectorAll('.pg-recs .row .t')].map(e => e.textContent));
   log('Recent records:', rec.join(' | ')); if (!rec.length || new Set(rec).size !== rec.length) fail('derniers records sans doublon');
 
   // 4. saisie : clavier du prénom, équipement perso borné et sans doublon, Entrée qui ajoute
@@ -96,12 +96,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // bord gauche (geste suivi, annulé s'il est court et lent), même geste dans une feuille ouverte depuis une autre
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }); await wait(500);
   await page.evaluate(() => { document.querySelector('#v-progress').scrollTop = 250; }); await wait(150);
-  await page.click('[data-a="progressTab"][data-v="stats"]'); await wait(150);
+  await page.click('.pg-more [data-a="progressTab"][data-v="exos"]'); await wait(150);
   const push = await page.evaluate(() => ({ g: document.querySelectorAll('.nav-ghost').length, x: new DOMMatrix(getComputedStyle(document.querySelector('#v-progress')).transform).m41 }));
   await wait(600);
   const pushed = await page.evaluate(() => ({ tab: progressTab, g: document.querySelectorAll('.nav-ghost, .nav-dim').length, tf: document.querySelector('#v-progress').style.transform, keep: progScroll }));   // keep : position du Résumé au toucher (le clic y fait défiler)
   log('Push:', JSON.stringify(push), JSON.stringify(pushed));
-  if (!(push.g === 1 && push.x > 5) || pushed.tab !== 'stats' || pushed.g || pushed.tf) fail('sous-écran poussé par la droite');
+  if (!(push.g === 1 && push.x > 5) || pushed.tab !== 'exos' || pushed.g || pushed.tf) fail('sous-écran poussé par la droite');
   if (!wk) {
     const cdp = await ctx.newCDPSession(page);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -109,7 +109,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     await swipe(60, 8, 35); const short = await page.evaluate(() => ({ tab: progressTab, g: document.querySelectorAll('.nav-ghost, .nav-dim').length }));
     await swipe(300, 8, 20); const full = await page.evaluate(() => ({ tab: progressTab, g: document.querySelectorAll('.nav-ghost, .nav-dim').length, top: document.querySelector('#v-progress').scrollTop }));
     log('Edge swipe: short', JSON.stringify(short), '| full', JSON.stringify(full));
-    if (short.tab !== 'stats' || short.g || full.tab !== 'overview' || full.g || !(pushed.keep > 0) || Math.abs(full.top - pushed.keep) > 1) fail('retour en glissant depuis le bord gauche');
+    if (short.tab !== 'exos' || short.g || full.tab !== 'overview' || full.g || !(pushed.keep > 0) || Math.abs(full.top - pushed.keep) > 1) fail('retour en glissant depuis le bord gauche');
     await page.evaluate(() => { switchTab('today'); openPicker({ title: 'x', multi: true, onDone: () => {} }); }); await wait(700);
     await page.evaluate(() => document.querySelector('.pick-row .info-btn').click()); await wait(700);
     const fiche = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, body: document.querySelectorAll('#overlay .sheet .cue, #overlay .sheet .exo-stage').length }));

@@ -80,7 +80,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     templates: [{ id: X('tid'), n: X('tname'), days: [0, 1, 2, 3, 4, 5, 6], exos: [{ exoId: 'pompes', sets: 3 }] }],
     targets: [{ id: X('gid'), exoId: 'pompes', kind: 'reps', value: 30, start: iso(9) }], custom: { exos: [{ exoId: 'pompes', sets: 3 }], tplId: X('ctpl') } });
   const steps = [() => switchTab('today'), () => switchTab('history'), () => ACT.openSessionDetail({ id: S.sessions[0].id }), () => closeSheet(),
-    () => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }, () => ACT.progressTab({ v: 'medals' }), () => switchTab('profil'), () => openEquip(), () => closeSheet(), () => openGoals(), () => closeSheet(), () => switchTab('today')];
+    () => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }, () => switchTab('profil'), () => ACT.openObjectif(), () => ACT.openTargets(), () => closeSheet(), () => openEquip(), () => closeSheet(), () => openGoals(), () => closeSheet(), () => switchTab('today')];
   for (const f of steps) { await p.evaluate(f); await p.waitForTimeout(350); }
   const x = await p.evaluate(() => ({ xss: window.__xss || '', ids: [S.sessions[0].id, S.templates[0].id, S.targets[0].id, S.equipment.custom[0].id].every(i => /^[A-Za-z0-9_.:-]+$/.test(i)),
     days: S.goals.daysPerWeek, level: S.goals.level, theme: S.settings.theme }));

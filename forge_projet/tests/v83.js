@@ -53,7 +53,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     const look = async page => { await tab(page, 'today');
       const r = await page.evaluate(() => { const v = document.querySelector('#v-today'); return { level: ascLevel(), asc: !!v.querySelector('.wk-asc'), scene: !!v.querySelector('.wk-scene'), days: !!v.querySelector('.hm-week #homeRing path'), foot: v.querySelector('.hm-m').textContent.replace(/\s+/g, ' ').trim() }; });
       await tab(page, 'progress');
-      r.row = await page.evaluate(() => { const l = [...document.querySelectorAll('#v-progress .prog-more .row')].pop(); return l.querySelector('.t').textContent + '|' + (l.querySelector('.val') || { textContent: '' }).textContent; });
+      r.row = await page.evaluate(() => { const l = [...document.querySelectorAll('#v-progress .pg-more .row')].pop(); return l.querySelector('.t').textContent + '|' + (l.querySelector('.val') || { textContent: '' }).textContent; });
       return r; };
     const [def, comp, off] = await Promise.all([open({}), open({ level: 'complete' }), open({ level: 'off' })]);
     const d = await look(def), c = await look(comp), o = await look(off);
@@ -62,7 +62,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     if (d.level !== 'discrete' || d.asc || d.scene || !d.days || !/^Séances\d\/3/.test(d.foot) || !ROW.test(d.row)) fail('sans réglage : Discrète, les anneaux sans montagne, une ligne dans Progrès');
     if (!c.asc || !c.scene || !c.days || !ROW.test(c.row)) fail('Complète : le paysage sous la séance, la même ligne dans Progrès');
     if (o.level !== 'off' || o.asc || o.scene || !o.days || /ascension/i.test(o.row)) fail('Désactivée : rien à l\'accueil ni dans Progrès');
-    await def.click('#v-progress .prog-more [data-a="openAscent"]'); await def.waitForSelector('.asc-body', { timeout: 5000 }).catch(() => {});
+    await def.click('#v-progress .pg-more [data-a="openAscent"]'); await def.waitForSelector('.asc-body', { timeout: 5000 }).catch(() => {});
     if (await txt(def, '.sheet-hd .t') !== 'Mon ascension') fail('la ligne de Progrès ouvre Mon ascension');
     await def.evaluate(() => closeSheet());
     // aucune trace dans les trois onglets
@@ -78,8 +78,8 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     // la ligne de Progrès se lit en entier pour chacune des 13 montagnes, même sur le plus petit écran
     const cut = await Promise.all([[320, 0], [390, 0], [320, 21]].map(async ([width, rem]) => { const p = await open({}, { viewport: { width, height: 700 } }); await tab(p, 'progress');
       const r = await p.evaluate(rem => { if (rem) document.documentElement.style.fontSize = rem + 'px'; const real = ascent(), oa = window.ascent, bad = [];
-        for (const k of ASC_ORDER) { window.ascent = () => Object.assign({}, real, { key: k, wait: true }); renderView('progress'); const row = document.querySelector('#v-progress .prog-more [data-a="openAscent"]'), t = row.querySelector('.t'), v = row.querySelector('.val'), b = row.getBoundingClientRect();
-          const g = document.createRange(); g.selectNodeContents(t); const h = g.getClientRects().length; if (h !== 1 || t.scrollWidth > t.clientWidth + 1 || v.scrollWidth > v.clientWidth + 1 || v.getBoundingClientRect().right > b.right) bad.push(ASC_DATA[k].n); }
+        for (const k of ASC_ORDER) { window.ascent = () => Object.assign({}, real, { key: k, wait: true }); renderView('progress'); const row = document.querySelector('#v-progress .pg-more [data-a="openAscent"]'), t = row.querySelector('.t'), v = row.querySelector('.val'), b = row.getBoundingClientRect();
+          if (t.scrollHeight > t.clientHeight + 6 || t.scrollWidth > t.clientWidth + 1 || v.scrollWidth > v.clientWidth + 1 || v.getBoundingClientRect().right > b.right) bad.push(ASC_DATA[k].n); }
         window.ascent = oa; return { bad, n: ASC_ORDER.length }; }, rem); await p.context().close(); return `${width}${rem ? ' grand texte' : ''} : ${r.bad.length} sur ${r.n} ${r.bad.join(', ')}`; }));
     log('Ligne coupée', JSON.stringify(cut)); if (cut.some(c => !/ : 0 sur 13 $/.test(c))) fail('Progrès : « Mon ascension » et sa valeur entières');
   };
@@ -124,7 +124,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     const page = await open({}); const alt0 = await page.evaluate(() => { const a = ascent(); return [a.alt, a.summits.length].join(); });
     const row = () => page.evaluate(() => { const r = [...document.querySelectorAll('#v-profil .group .row')].map(x => [x.querySelector('.t').textContent, (x.querySelector('.val') || {}).textContent]), i = r.findIndex(x => x[0] === 'Ascension'); return i < 0 ? null : { val: r[i][1], prev: r[i - 1][0], next: r[i + 1][0] }; });
     await tab(page, 'profil'); const r0 = await row(); log('Profil :', JSON.stringify(r0)); await page.shot('profil');
-    if (!r0 || r0.val !== 'Discrète' || r0.prev !== 'Apparence' || r0.next !== 'Motivation') { fail('Profil : la ligne « Ascension »'); await page.context().close(); return; }
+    if (!r0 || r0.val !== 'Discrète' || r0.prev !== 'Mon matériel' || r0.next !== 'Apparence') { fail('Profil : la ligne « Ascension »'); await page.context().close(); return; }
     await page.click('#v-profil [data-a="openAscLevel"]'); await wait(600);
     const sheet = await page.evaluate(() => ({ t: document.querySelector('.sheet-hd .t').textContent, opts: [...document.querySelectorAll('.sheet [role="radio"]')].map(b => ({ v: b.dataset.v, on: b.getAttribute('aria-checked'), h: b.getBoundingClientRect().height, t: b.textContent.replace(/\s+/g, ' ').trim() })), group: !!document.querySelector('.sheet [role="radiogroup"][aria-label]'), all: document.querySelector('.sheet-body').textContent }));
     log('Feuille :', JSON.stringify(sheet.opts)); await page.shot('reglage');

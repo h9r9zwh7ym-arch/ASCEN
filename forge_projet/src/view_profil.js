@@ -16,7 +16,6 @@ const LEVEL_LABELS = { debutant:"Moins d'un an", intermediaire:"1 à 3 ans", ava
 
 const LEVEL_HINTS = { debutant:"Exercices accessibles, la technique d'abord.", intermediaire:"Tous les exercices courants.", avance:"Variantes exigeantes privilégiées." };
 
-function ownedEquipCount(){ return EQUIP_TYPES.filter(e=>!e.always && S.equipment.owned[e.id]).length; }
 
 // ---------- images de profil : petites scènes dessinées (≈ 400 octets chacune), dans les couleurs de l'app ----------
 const AVATARS = {
@@ -31,65 +30,31 @@ const AVATARS = {
   kettle:`<rect width="64" height="64" fill="#EDE6E0"/><path d="M23 30a9 9 0 0 1 18 0" fill="none" stroke="#2F3540" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="40" r="14" fill="#2F3540"/><path d="M24 50h16" stroke="#E07A55" stroke-width="3" stroke-linecap="round"/><path d="M25 36a8 8 0 0 1 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35"/>`,
 };
 function avatarSVG(id){ return AVATARS[id] ? `<svg class="av-svg" viewBox="0 0 64 64" aria-hidden="true">${AVATARS[id]}</svg>` : ""; }
-// carte d'identité : qui tu es et depuis quand (l'ascension est sur l'accueil, les chiffres dans Progrès)
-function profileHeroHTML(){
-  const name = (S.settings.name||"").trim(), since = firstSessionDate(), n = S.sessions.length;
-  const initial = name ? esc(name[0].toUpperCase()) : `<svg viewBox="0 0 24 24" class="ph-person">${GLYPHS.person.replace(/#fff/g,"currentColor")}</svg>`;
-  const d = since ? parseISO(since) : null, y = d && d.getFullYear()!==parseISO(todayISO()).getFullYear() ? " "+d.getFullYear() : "";
-  return `<button class="profile-hero stagger" style="--i:0" data-a="editName" aria-label="${name ? esc(name)+" : modifier ton prénom" : "Ajoute ton prénom"}">
-    <span class="ph-avatar${AVATARS[S.settings.avatar] ? " pic" : ""}" aria-hidden="true"><span>${AVATARS[S.settings.avatar] ? avatarSVG(S.settings.avatar) : initial}</span></span>
-    <span class="ph-main">
-      <span class="ph-name">${name ? esc(name) : "Ajoute ton prénom"}</span>
-      <span class="ph-sub">${n ? `${nb(n, "séance")} depuis ${MOIS_LONG[d.getMonth()]}${y}` : "Ta première séance t'attend"}</span>
-    </span>
-  </button>`;
-}
-// Trophées : les trois derniers gagnés et le prochain à portée ; la collection s'ouvre au toucher
-function trophiesCardHTML(){
-  const won = MEDALS.filter(m=>medalTier(m)).length, total = MEDALS.length;
-  const recent = Object.keys(S.medals||{}).map(id=>{ const m = MEDAL_MAP[id], st = S.medals[id]; return m && st.t ? { m, t:st.t, d:(st.d||{})[st.t]||"" } : null; })
-    .filter(Boolean).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3);
-  const next = MEDALS.filter(m=>!m.secret).map(m=>({ m, p:medalProgress(m) })).filter(x=>x.p.next!=null).sort((a,b)=>b.p.pct-a.p.pct).slice(0, 4-recent.length);
-  const thumbs = recent.map(r=>`<span class="pt-th">${medalHTML(r.m, r.t, "sm", true)}</span>`).join("") + next.map(x=>`<span class="pt-th next">${medalHTML(x.m, x.p.t+1, "sm", true)}</span>`).join("");
-  return `<h2 class="sh">Trophées</h2>
-    <button class="pt-card stagger" style="--i:1" data-a="openTrophies" aria-label="Trophées : ${won} sur ${total} ${won>1?"gagnés":"gagné"}. Voir tous les trophées">
-      <span class="pt-thumbs" aria-hidden="true">${thumbs}</span>
-      <span class="pt-foot"><span>${won} gagné${won>1?"s":""} sur ${total}</span><span class="chev">${icon("chev")}</span></span>
-    </button>`;
+// qui tu es : à droite du titre, l'image et le prénom (toucher pour les changer)
+function profileMeHTML(){
+  const name = (S.settings.name||"").trim(), pic = AVATARS[S.settings.avatar];
+  return `<button class="pf-me" data-a="editName" aria-label="${name ? esc(name)+" : modifier ton profil" : "Ajoute ton prénom"}"><span class="ph-name">${name ? esc(name) : "Ton prénom"}</span>
+    <span class="ph-avatar${pic ? " pic" : ""}" aria-hidden="true"><span>${pic ? avatarSVG(S.settings.avatar) : name ? esc(name[0].toUpperCase()) : `<svg viewBox="0 0 24 24" class="ph-person">${GLYPHS.person.replace(/#fff/g,"currentColor")}</svg>`}</span></span></button>`;
 }
 // ---------- réglages regroupés (loi de Hick : peu de choix sur l'écran, le détail à un toucher) ----------
 const MOTIV = [["beat","target","orange","Comparer à la dernière fois","Ta série précédente, affichée pendant la séance"],
   ["nextGoal","flag","red","Prochain cap","L'objectif le plus proche : record, trophée ou muscle à reprendre"],
   ["trend","trendUp","green","Progression de force","Ta progression, ton statut et les alertes de pause"],
   ["thenNow","chart","blue","Avant et maintenant","Tes séries d'il y a 3 mois comparées à aujourd'hui"]];
+const swRow = (t, on, a, aria)=>`<div class="row"><div class="grow"><div class="t">${t}</div></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${aria||t}" data-a="${a}"></button></div>`;
+const segRow = (t, opts, cur, a)=>`<div class="row rest-row"><div class="grow"><div class="t">${t}</div></div></div><div class="rest-seg">${opts.map(([k,l])=>`<button class="chip ${cur===k ? "on" : ""}" data-a="${a}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join("")}</div>`;
 function sessionPrefsHTML(){
-  return `<div class="group">
-      <div class="row rest-row">
-        ${sfIcon("stopwatch","teal")}
-        <div class="grow"><div class="t">Temps de repos</div></div>
-      </div>
-      <div class="rest-seg">${[["court","Court"],["normal","Conseillé"],["long","Long"]].map(([k,l])=>`<button class="chip ${(S.settings.rest||"normal")===k?"on":""}" data-a="setRest" data-v="${k}" aria-pressed="${(S.settings.rest||"normal")===k}">${l}</button>`).join("")}</div>
-      <div class="row">
-        ${sfIcon("flame","orange")}
-        <div class="grow"><div class="t">Échauffement</div></div>
-        <button class="switch ${S.settings.warmup?"on":""}" role="switch" aria-checked="${!!S.settings.warmup}" aria-label="Échauffement" data-a="toggleWarmup"></button>
-      </div>
-      <div class="row">
-        ${sfIcon("mat","indigo")}
-        <div class="grow"><div class="t">Étirements en fin de séance</div></div>
-        <button class="switch ${S.settings.stretching?"on":""}" role="switch" aria-checked="${!!(S.settings.stretching)}" aria-label="Étirements en fin de séance" data-a="toggleStretching"></button>
-      </div>
-      <button class="row tap" style="width:100%" data-a="deloadHow">
-        ${sfIcon("leaf","green")}
-        <div class="grow"><div class="t">Semaine allégée</div><div class="s">${deloadActive() ? `En cours · jour ${Math.min(DELOAD.days, deloadDay())} sur ${DELOAD.days}` : S.settings.deloadTips===false ? "Pas de conseil automatique" : "Conseillée au bon moment"}</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <div class="row">
-        ${sfIcon("sparkles","purple")}
-        <div class="grow"><div class="t">Suggestions de l'app</div></div>
-        <button class="switch ${appPicksOn()?"on":""}" role="switch" aria-checked="${!!(appPicksOn())}" aria-label="Suggestions de l'app dans Ma séance" data-a="toggleAppPicks"></button>
-      </div>
-    </div>`;
+  return `<div class="group">${segRow("Enchaînement", [["circuit","En circuit"],["classic","Un par un"]], circuitMode() ? "circuit" : "classic", "setFlow")}
+      ${segRow("Temps de repos", [["court","Court"],["normal","Conseillé"],["long","Long"]], S.settings.rest||"normal", "setRest")}
+      ${swRow("Échauffement", S.settings.warmup, "toggleWarmup")}
+      ${swRow("Étirements en fin de séance", S.settings.stretching, "toggleStretching")}</div>
+    <div class="group">${swRow("Sons", S.settings.sound!==false, "toggleSound")}
+      ${swRow("Clics de l'interface", S.settings.uiSound!==false, "toggleUiSound").replace('class="row"', `class="row sub-setting ${S.settings.sound===false ? "off" : ""}"`)}
+      <div class="row"><div class="grow"><div class="t">Vibrations</div></div>${hapticSwitch()}</div></div>
+    <div class="group"><button class="row tap" data-a="deloadHow">
+        <div class="grow"><div class="t">Semaine allégée</div><div class="s">${deloadActive() ? `En cours, jour ${Math.min(DELOAD.days, deloadDay())} sur ${DELOAD.days}` : S.settings.deloadTips===false ? "Pas de conseil automatique" : "Conseillée au bon moment"}</div></div>
+        <span class="chev">${icon("chev")}</span></button>
+      ${swRow("Suggestions de l'app", appPicksOn(), "toggleAppPicks", "Suggestions de l'app dans Ma séance")}</div>`;
 }
 function motivHTML(){
   return `<div class="group"><button class="row tap" style="width:100%" data-a="editWhy" data-from="motiv">
@@ -157,6 +122,16 @@ function prefsSheet(title, body, again){
     <div class="sheet-body prefs-body">${body}</div>`, { child:true, restore:again });
   sheetBackHead();
 }
+// ---------- Objectif : le rythme, puis ce qui te guide ----------
+function objectifHTML(){
+  const act = S.targets.filter(t=>!t.doneAt).length + activeChallenges().length, bl = bodyLast();
+  return `<div class="group">${stepRow("Séances par semaine", S.goals.daysPerWeek, "stepDays", "Une séance de moins par semaine", "Une séance de plus par semaine")}</div>
+    <div class="group">${kvRow('data-a="openGoals"', "Mes préférences", GOAL_LABELS[S.goals.overall]||"")}${kvRow('data-a="openTargets"', "Objectifs et défis", act ? `${act} en cours` : "")}${kvRow('data-a="openBody"', "Poids du corps", bl ? fmtDec(bl.kg)+" kg" : "")}${kvRow('data-a="openMotivation"', "Motivation")}</div>`;
+}
+function openObjectif(){
+  openSheet(`<div class="sheet-hd"><span class="t">Objectif</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
+    <div class="sheet-body prefs-body" id="objBody">${objectifHTML()}</div>`, { restore:openObjectif, refresh:el=>{ qs("#objBody", el).innerHTML = objectifHTML(); } });
+}
 function themeLabel(){ return S.settings.theme==="auto" ? "Automatique" : S.settings.theme==="dark" ? "Sombre" : "Clair"; }
 // dernière sauvegarde, en court ; en orange quand il est temps d'en refaire une
 function backupShort(){
@@ -166,90 +141,13 @@ function backupShort(){
   return { t:n===0 ? "aujourd'hui" : n===1 ? "hier" : `il y a ${n} j`, due:backupDue() };
 }
 function renderProfil(){
-  const eq = ownedEquipCount(), bk = backupShort(), bl = bodyLast();
-  return `<div class="navbar"><div class="nb-title">Profil</div></div><div class="content">
-    <h1 class="lt">Profil</h1>
-    ${profileHeroHTML()}
-    ${trophiesCardHTML()}
-
-    <div class="group" style="margin-top:20px">
-      <button class="row tap" style="width:100%" data-a="openMyTpls">
-        ${sfIcon("calPlan","gray")}
-        <div class="grow"><div class="t">Mes séances</div></div><span class="val">${S.templates.length||""}</span>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-    </div>
-    <h2 class="sh">Réglages</h2>
-    <div class="group">
-      <button class="row tap" style="width:100%" data-a="openGoals">
-        ${sfIcon("target","gray")}
-        <div class="grow"><div class="t">Objectifs</div></div><span class="val">${S.goals.daysPerWeek} par semaine</span>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openSessionPrefs">
-        ${sfIcon("stopwatch","gray")}
-        <div class="grow"><div class="t">Réglages des séances</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openEquip">
-        ${sfIcon("toolbox","gray")}
-        <div class="grow"><div class="t">Matériel</div></div><span class="val">${nb(eq, "équipement")}</span>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openExoPrefs">
-        ${sfIcon("list","gray")}
-        <div class="grow"><div class="t">Mes exercices</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openBody">
-        ${sfIcon("scale","gray")}
-        <div class="grow"><div class="t">Poids du corps</div></div>${bl ? `<span class="val">${fmtDec(bl.kg)} kg</span>` : ""}
-        <span class="chev">${icon("chev")}</span>
-      </button>
-    </div>
-    <div class="group" style="margin-top:16px">
-      <div class="row">
-        ${sfIcon("speaker","gray")}
-        <div class="grow"><div class="t">Sons</div></div>
-        <button class="switch ${S.settings.sound!==false?"on":""}" role="switch" aria-checked="${!!(S.settings.sound!==false)}" aria-label="Sons" data-a="toggleSound"></button>
-      </div>
-      <div class="row sub-setting ${S.settings.sound===false?"off":""}">
-        ${sfIcon("tap","gray")}
-        <div class="grow"><div class="t">Clics de l'interface</div></div>
-        <button class="switch ${S.settings.uiSound!==false?"on":""}" role="switch" aria-checked="${!!(S.settings.uiSound!==false)}" aria-label="Clics de l'interface" data-a="toggleUiSound"></button>
-      </div>
-      <div class="row">
-        ${sfIcon("tap","gray")}
-        <div class="grow"><div class="t">Retour haptique</div></div>
-        ${hapticSwitch()}
-      </div>
-      <button class="row tap" style="width:100%" data-a="openAppearance">
-        ${sfIcon("contrast","gray")}
-        <div class="grow"><div class="t">Apparence</div></div><span class="val">${themeLabel()}</span>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openAscLevel">
-        ${sfIcon("mountain","gray")}
-        <div class="grow"><div class="t">Ascension</div></div><span class="val">${ASC_LEVEL_TXT[ascLevel()][0]}</span>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openMotivation">
-        ${sfIcon("flame","gray")}
-        <div class="grow"><div class="t">Motivation</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openData">
-        ${sfIcon("storage","gray")}
-        <div class="grow"><div class="t">Données et sauvegarde</div></div>${bk.t ? `<span class="val${bk.due ? " due" : ""}">${bk.t}</span>` : ""}
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openAbout">
-        ${sfIcon("info","gray")}
-        <div class="grow"><div class="t">À propos</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-    </div>
-    <div style="height:40px"></div>
+  const bk = backupShort();
+  return `<div class="navbar"><div class="nb-title">Profil</div></div><div class="content pf">
+    <div class="pf-top"><h1 class="lt">Profil</h1>${profileMeHTML()}</div>
+    <div class="group">${kvRow('data-a="openObjectif"', "Objectif", `${S.goals.daysPerWeek} par semaine`)}${kvRow('data-a="openMyTpls"', "Mes séances", S.templates.length||"")}${kvRow('data-a="openEquip"', "Mon matériel")}</div>
+    <div class="group">${kvRow('data-a="openAscLevel"', "Ascension", ASC_LEVEL_TXT[ascLevel()][0])}${kvRow('data-a="openAppearance"', "Apparence", themeLabel())}${kvRow('data-a="openSessionPrefs"', "Pendant la séance", circuitMode() ? "En circuit" : "Un par un")}</div>
+    <div class="group">${kvRow('data-a="openData"', "Sauvegarde", bk.t, bk.due ? " due" : "")}</div>
+    <button class="pf-about" data-a="openAbout">À propos</button>
   </div>`;
 }
 
@@ -460,24 +358,27 @@ function equipBodyHTML(){
       <div class="hr-note" style="margin:0 0 10px">${esc(e.hint||"")}</div>
       <div class="chips" style="padding:0 0 10px">${chips||'<span class="hr-note" style="margin:0">Aucun poids renseigné</span>'}</div>
       <div style="display:flex;gap:8px">
-        <input type="text" inputmode="decimal" enterkeyhint="done" maxlength="6" placeholder="${e.unit}" id="wadd-${e.id}" style="flex:1;min-width:0;background:var(--fill2);border:0;border-radius:10px;padding:0 12px;height:38px">
-        <button class="btn sm" style="flex:none;width:auto" data-a="addWeight" data-id="${e.id}">Ajouter</button>
+        <input type="text" inputmode="decimal" enterkeyhint="done" maxlength="6" placeholder="${e.unit}" id="wadd-${e.id}" style="flex:1;min-width:0;background:var(--fill2);border:0;border-radius:12px;padding:0 12px;height:44px">
+        <button class="btn sm" style="flex:none;width:auto;height:44px" data-a="addWeight" data-id="${e.id}">Ajouter</button>
       </div>
     </div>`;
   }).join("");
   const customs = S.equipment.custom.map(c=>`<div class="row">${sfIcon("wrench","gray")}<div class="grow"><div class="t">${esc(c.n)}</div></div><button class="icon-btn" data-a="removeCustom" data-id="${c.id}" aria-label="Retirer ${esc(c.n)}">${icon("close")}</button></div>`).join("");
-  return `<div class="group">${rows}</div>${weightEditors}
+  const fav = S.prefs.included.filter(id=>EXO_MAP[id] && !EXO_RETIRED.has(id)).length;
+  return `<div class="group eq-exos">${kvRow('data-a="openExoPrefs"', "Mes exercices", fav ? nb(fav, "favori") : "")}</div>
+    <div class="group">${rows}</div>${weightEditors}
     <h2 class="sh">Autre équipement</h2>
     <div class="group">${customs}
-      <div class="row"><input placeholder="Nom de l'équipement" id="customEquipName" maxlength="40" autocomplete="off" enterkeyhint="done" style="flex:1;border:0;background:transparent;height:100%;font-size:calc(17rem/17)"><button class="btn sm" data-a="addCustomEquip">Ajouter</button></div>
+      <div class="row"><input placeholder="Nom de l'équipement" id="customEquipName" maxlength="40" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;border:0;background:transparent;height:44px;font-size:calc(17rem/17)"><button class="btn sm" data-a="addCustomEquip">Ajouter</button></div>
     </div>`;
 }
 function openEquip(){
-  openSheet(`<div class="sheet-hd"><span class="t">Matériel</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body">${equipBodyHTML()}</div>`);
+  openSheet(`<div class="sheet-hd"><span class="t">Mon matériel</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body" id="equipBody">${equipBodyHTML()}</div>`,
+    { restore:openEquip, refresh:el=>{ qs("#equipBody", el).innerHTML = equipBodyHTML(); } });
 }
-function refreshEquip(){ const b=qs(".sheet-body"); if(b) b.innerHTML = equipBodyHTML(); }
+function refreshEquip(){ const b = qs("#equipBody"); if(b) b.innerHTML = equipBodyHTML(); }
 
-// ---------- Objectifs ----------
+// ---------- Mes préférences (Objectif) ----------
 function goalsBodyHTML(){
   const lenChips = Object.keys(LEN_LABELS).map(k=>`<button class="chip ${S.goals.sessionLength===k?"on":""}" data-a="setSessionLength" data-v="${k}">${LEN_LABELS[k]}</button>`).join("");
   const emphasisRows = MUSCLES.filter(m=>m.id!=="cardio").map(m=>{
@@ -488,9 +389,8 @@ function goalsBodyHTML(){
     </div>`;
   }).join("");
   return `<h2 class="sh" style="margin-top:6px">Objectif principal</h2><div class="group ob-list" role="radiogroup" aria-label="Objectif principal">${checkRows(Object.keys(GOAL_LABELS), GOAL_LABELS, S.goals.overall, "setGoalOverall", GOAL_HINTS)}</div>
-    <h2 class="sh">Rythme</h2>
-    <div class="group">${stepRow("Séances par semaine", S.goals.daysPerWeek, "stepDays", "Une séance de moins par semaine", "Une séance de plus par semaine")}
-      ${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}</div>
+    <h2 class="sh">Taille des séances</h2>
+    <div class="group">${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}</div>
     <p class="hr-note">≈ ${sessionSize()*3} séries · ≈ ${Math.round(sessionSize()*3*(40+75)/60/5)*5} min</p>
     <h2 class="sh">Pratique de la musculation</h2><div class="chips">${Object.keys(LEVEL_LABELS).map(k=>`<button class="chip ${(S.goals.level||"intermediaire")===k?"on":""}" data-a="setLevel" data-v="${k}">${LEVEL_LABELS[k]}</button>`).join("")}</div>
     <h2 class="sh">Âge</h2><div class="chips">${[[false,"Moins de 65 ans"],[true,"65 ans et plus"]].map(([v,l])=>`<button class="chip ${!!S.goals.senior===v?"on":""}" data-a="setSenior" data-v="${v?1:0}" aria-pressed="${!!S.goals.senior===v}">${l}</button>`).join("")}</div>
@@ -498,10 +398,8 @@ function goalsBodyHTML(){
     <h2 class="sh">Groupes musculaires</h2>
     <div class="group">${emphasisRows}</div>`;
 }
-function openGoals(){
-  openSheet(`<div class="sheet-hd"><span class="t">Objectifs</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body">${goalsBodyHTML()}</div>`);
-}
-function refreshGoals(){ const b=qs(".sheet-body"); if(b){ const st = b.scrollTop; b.innerHTML = goalsBodyHTML(); b.scrollTop = st; } }
+function openGoals(){ prefsSheet("Mes préférences", goalsBodyHTML(), openGoals); qs(".sheet-body", sheetActive()).id = "goalsBody"; }
+function refreshGoals(){ const b = qs("#goalsBody"); if(b){ const st = b.scrollTop; b.innerHTML = goalsBodyHTML(); b.scrollTop = st; } }
 
 // ---------- Mes exercices : favoris et exclus ----------
 // Exercices inclus / exclus : chaque catégorie ne liste que ce que ton matériel permet (tous au
@@ -556,7 +454,8 @@ function exoPrefSync(id){
 }
 function openExoPrefs(){
   openSheet(`<div class="sheet-hd"><span class="t">Mes exercices</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body ep-body">${exoPrefsBodyHTML()}</div>`,
-    { restore:openExoPrefs, refresh:el=>{ const b = qs(".sheet-body", el); if(!b) return; const top = b.scrollTop, open = !!qs(".pref-more[open]", b); b.innerHTML = exoPrefsBodyHTML(); if(open){ const d = qs(".pref-more", b); if(d) d.open = true; } b.scrollTop = top; } });
+    { child:true, restore:openExoPrefs, refresh:el=>{ const b = qs(".sheet-body", el); if(!b) return; const top = b.scrollTop, open = !!qs(".pref-more[open]", b); b.innerHTML = exoPrefsBodyHTML(); if(open){ const d = qs(".pref-more", b); if(d) d.open = true; } b.scrollTop = top; } });
+  sheetBackHead();
 }
 function refreshExoPrefs(){
   const b = qs(".sheet-body"); if(!b) return;
@@ -662,7 +561,7 @@ Object.assign(ACT, {
     if(d.v) S.settings.avatar = d.v; else delete S.settings.avatar;
     qsa(".av-opt").forEach(b=>{ const on = (b.dataset.v||"")===(d.v||""); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
     sfx("seg"); haptic(6); save();
-    const hero = qs("#v-profil .profile-hero"); if(hero){ hero.outerHTML = profileHeroHTML(); const h = qs("#v-profil .profile-hero"); if(h) h.classList.remove("stagger"); }
+    const me = qs("#v-profil .pf-me"); if(me) me.outerHTML = profileMeHTML();
   },
   aboutPage(d){
     const P = ABOUT_PAGES[d.k]; if(!P) return;
@@ -670,14 +569,16 @@ Object.assign(ACT, {
       <div class="sheet-body about-body">${P[1]()}</div>`, { child:true, restore:()=>ACT.aboutPage(d) });
     sheetBackHead();
   },
-  openSessionPrefs(){ prefsSheet("Réglages des séances", sessionPrefsHTML(), ()=>ACT.openSessionPrefs()); },
+  openSessionPrefs(){ prefsSheet("Pendant la séance", sessionPrefsHTML(), ()=>ACT.openSessionPrefs()); },
   openMotivation(){ prefsSheet("Motivation", motivHTML(), ()=>ACT.openMotivation()); },
-  openData(){ prefsSheet("Données et sauvegarde", dataMoreHTML(), ()=>ACT.openData()); },
+  openData(){ prefsSheet("Sauvegarde", dataMoreHTML(), ()=>ACT.openData()); },
   openTrophies(){
     openSheet(`<div class="sheet-hd"><span class="t">Trophées</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body trophies-body">${medalsPaneHTML()}</div>`, { tall:true, restore:()=>ACT.openTrophies() });
     const b = qs(".trophies-body"); if(b && typeof mountTrophy3D==="function") mountTrophy3D(b);
   },
+  setFlow(d){ if(!["circuit","classic"].includes(d.v)) return; S.settings.flow = d.v; changed(); sfx("seg");
+    qsa('[data-a="setFlow"]').forEach(b=>{ const on = b.dataset.v===d.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); },
   setRest(d){ if(!REST_SCALE[d.v]) return; S.settings.rest = d.v; save(); changed();
     qsa('[data-a="setRest"]').forEach(b=>{ const on = b.dataset.v===d.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     toast(d.v==="normal" ? "Repos conseillés" : d.v==="court" ? "Repos plus courts (≈ −30 %)" : "Repos plus longs (≈ +35 %)", "timer"); },
@@ -693,7 +594,7 @@ Object.assign(ACT, {
   },
   saveWhy(){ S.settings.why = ((qs("#whyInput")||{}).value||"").trim().slice(0,120); closeSheet(); save(); changed(); if(whyFrom==="motiv") ACT.openMotivation(); whyFrom = null; },
   saveName(){ S.settings.name = ((qs("#nameInput")||{}).value||"").trim(); closeSheet(); save(); changed(); },
-  openEquip, openGoals, openExoPrefs, openExportImport, openAppearance, openAbout,
+  openObjectif, openEquip, openGoals, openExoPrefs, openExportImport, openAppearance, openAbout,
   backupData(){ backupData(); }, exportCSV(){ exportCSV(); }, restoreData(){ restoreData(); }, openInstall(){ openInstall(); },
   async toggleAutoBackup(){
     if(S.settings.autoBackup){ S.settings.autoBackup = false; save(); try{ await fsHandle(null); }catch(e){} toast("Sauvegarde automatique désactivée"); ACT.openData(); return; }
@@ -737,7 +638,7 @@ Object.assign(ACT, {
   setSenior(d){ S.goals.senior = d.v==="1"; save(); refreshGoals(); },
   setLevel(d){ S.goals.level = d.v; save(); refreshGoals(); regenerateDraftIfIdle(); },
   stepExoCount(d){ S.goals.exoCount = Math.max(2, Math.min(10, sessionSize()+parseInt(d.d,10))); save(); refreshGoals(); regenerateDraftIfIdle(); },
-  stepDays(d){ S.goals.daysPerWeek = Math.max(2,Math.min(6, S.goals.daysPerWeek+parseInt(d.d,10))); save(); refreshGoals(); },
+  stepDays(d){ S.goals.daysPerWeek = Math.max(2,Math.min(6, S.goals.daysPerWeek+parseInt(d.d,10))); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   cycleEmphasis(d){
     const cur = S.goals.emphasis[d.id]||"normal";
     S.goals.emphasis[d.id] = cur==="normal"?"prioriser":cur==="prioriser"?"eviter":"normal";
@@ -836,7 +737,8 @@ function refreshBody(){ const b = qs("#bodyBody"); if(b) b.innerHTML = bodyBodyH
 Object.assign(ACT, {
   openBody(){
     openSheet(`<div class="sheet-hd"><span class="t">Poids du corps</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body" id="bodyBody">${bodyBodyHTML()}</div>`, { tall:true });
+      <div class="sheet-body" id="bodyBody">${bodyBodyHTML()}</div>`, { tall:true, child:true, restore:()=>ACT.openBody() });
+    sheetBackHead();
   },
   bodyAdd(){
     const inp = qs("#bodyIn"); if(!inp) return;

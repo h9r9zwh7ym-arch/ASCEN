@@ -114,8 +114,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (!wk && ep.cv !== 'auto') fail('longues listes : groupes hors écran non dessinés (content-visibility)');
 
   // 7. phrases d'exemple et notes retirées
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'medals', instant: true }); }); await wait(900);
-  const txt = await page.evaluate(() => document.querySelector('#v-progress').innerText);
+  await page.evaluate(() => { switchTab('progress'); ACT.openTargets(); }); await wait(900);
+  const txt = await page.evaluate(() => document.querySelector('#tgList').innerText); await page.evaluate(() => closeSheet()); await wait(400);
   await page.evaluate(() => ACT.progressTab({ v: 'overview', instant: true })); await wait(700);
   const sum = await page.evaluate(() => document.querySelector('#v-progress').innerText);
   log('Textes :', /Ex\. 10 tractions|Ex\. 100 pompes/.test(txt), /Repère :/.test(sum));

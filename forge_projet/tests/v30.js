@@ -19,7 +19,7 @@ const OUT = path.join(OUT_ROOT, 'v30'); fs.mkdirSync(OUT, { recursive: true });
   let c = await cool(); log('Default (off):', JSON.stringify(c)); if (c.cool.length) fail('pas d\'étirement par défaut');
   // 1. activer dans le Profil
   await page.evaluate(() => switchTab('profil')); await wait(500);
-  await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Réglages des séances
+  await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Pendant la séance
   await page.click('.sheet [data-a="toggleStretching"]'); await wait(400); await page.evaluate(() => closeSheet()); await wait(400);
   c = await cool(); log('After enabling:', JSON.stringify(c));
   if (c.cool.length < 2 || c.cool.length > 3 || !c.lastIsCool || !c.coolAtEnd) fail('bloc d\'étirements en fin de séance proposée');

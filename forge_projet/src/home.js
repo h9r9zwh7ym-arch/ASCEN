@@ -191,6 +191,7 @@ function weekSheetHTML(){
     ${one("Séries", s.sets, s.planned, 2, left<=0 ? "Toutes les séries prévues sont faites." : k && !done && kind!=="none" ? `« ${esc(heroInfo(kind, draft).title)} » en apporte ${k}.` : "")}
     ${one("Muscles", s.mus, VOL_GROUPS.length, 3, `Un muscle compte à partir de ${MUSCLE_MIN} séries.`)}
     <div class="wms">${s.zones.map(weekMuscleHTML).join("")}</div>
+    <button class="lnk" data-a="progressGo" data-v="muscles">Voir la carte du corps</button>
     ${nextGoalHTML()}`;
 }
 

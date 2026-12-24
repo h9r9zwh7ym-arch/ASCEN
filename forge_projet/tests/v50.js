@@ -98,13 +98,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (!home.pill || home.act !== 'openAscent' || !(home.txt.includes(ASC_NAME(home.key)) || /au sommet/.test(home.txt)) || !/\d m /.test(home.txt + ' ') && !/\dm/.test(home.txt.replace(/\s/g, '')) || home.niv) fail('carte « Cette semaine » : altitude et montagne, plus de niveau');
   await shot('01_home');
   function ASC_NAME(k) { return { moleson: 'Moléson', pilatus: 'Pilatus', titlis: 'Titlis', eiger: 'Eiger' }[k] || ''; }
-  // Progrès › Objectifs et profil
-  await page.click('.tabbtn[data-id="progress"]'); await wait(500); await page.evaluate(() => ACT.progressTab({ v: 'medals' })); await wait(500);
+  // Progrès et Profil : ni carte ni niveau
+  await page.click('.tabbtn[data-id="progress"]'); await wait(500);
   const prog = await page.evaluate(() => { const c = document.querySelector('#v-progress .asc-card'); return { card: !!c, sky: !!(c && c.querySelector('.ac-svg path')), lv: !!document.querySelector('.level-card') }; });
   await page.click('.tabbtn[data-id="profil"]'); await wait(600);
-  const prof = await page.evaluate(() => { const t = document.querySelector('.ph-asc'); return { asc: !!t, txt: t ? t.textContent.trim() : '', badge: !!document.querySelector('.ph-avatar em') }; });
+  const prof = await page.evaluate(() => { const t = document.querySelector('.pf-me'); return { asc: /\d\sm\b|niv/i.test(document.querySelector('#v-profil').innerText), txt: t ? t.textContent.trim() : '', badge: !!document.querySelector('.pf-me em') }; });
   log('Progress/profil:', JSON.stringify(prog), JSON.stringify(prof));
-  // refonte 5 : l'ascension n'est plus que sur l'accueil (carte « Cette semaine ») : ni dans Objectifs, ni dans le Profil
+  // l'ascension : une ligne en bas de Progrès, un réglage dans le Profil, rien d'autre
   if (prog.card || prog.lv) fail('pas de carte Mon ascension dans Progrès');
   if (prof.asc || prof.badge) fail('profil sans ascension ni niveau');
   // À propos : les sources des montagnes et le lien vers « Comment ça marche » (retour vers À propos)

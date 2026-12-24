@@ -1,5 +1,5 @@
 // ================= INITIALISATION =================
-const APP_VERSION = "2.17.0";
+const APP_VERSION = "2.18.0";
 const COPYRIGHT = `© ${new Date().getFullYear()} Yannick Wahler. Tous droits réservés.`;
 
 // séance en sombre (réglage, actif par défaut) : pendant la séance, l'écran passe en sombre quel que
@@ -157,7 +157,7 @@ function resumeTab(){
     const r = JSON.parse(localStorage.getItem(RESUME_KEY)||"null");
     if(!r || !(Date.now()-r.at < RESUME_MS) || (S.draft && S.draft.startedAt) || (typeof needsOnboarding==="function" && needsOnboarding())) return null;
     resumeState = r;
-    if(r.pt && typeof progressTab!=="undefined" && typeof r.pt==="string") progressTab = r.pt;
+    if(typeof r.pt==="string" && typeof PROG_SUB!=="undefined") progressTab = PROG_SUB[r.pt] ? r.pt : "overview";
     return r.tab && qs("#v-"+r.tab) ? r.tab : null;
   }catch(e){ return null; }
 }

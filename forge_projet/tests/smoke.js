@@ -65,7 +65,7 @@ const path = require('path');
   await page.waitForTimeout(150);
 
   // open a few profil sheets
-  for (const sel of ['[data-a="openEquip"]', '[data-a="openGoals"]', '[data-a="openExoPrefs"]', '[data-a="openData"]', '[data-a="openAbout"]']) {
+  for (const sel of ['[data-a="openObjectif"]', '[data-a="openMyTpls"]', '[data-a="openEquip"]', '[data-a="openAppearance"]', '[data-a="openSessionPrefs"]', '[data-a="openData"]', '[data-a="openAbout"]']) {
     const el = await page.$(sel);
     if (el) {
       await el.click();

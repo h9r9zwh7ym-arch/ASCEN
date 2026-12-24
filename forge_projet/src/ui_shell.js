@@ -1,7 +1,7 @@
 // ================= INTERFACE : coquille =================
 const TABS = [
   { id:"today",    n:"Aujourd'hui", icon:"rings" },
-  { id:"history",  n:"Historique",  icon:"clock", bar:false }, // pas de bouton : on y va depuis Progrès (Résumé | Historique)
+  { id:"history",  n:"Historique",  icon:"clock", bar:false }, // pas de bouton : « Toutes les séances », ouvert depuis Progrès
   { id:"progress", n:"Progrès",     icon:"chart" },
   { id:"profil",   n:"Profil",      icon:"user" },
 ];
@@ -161,7 +161,7 @@ function buildShell(){
 
 let currentTab = "today";
 const TAB_ORDER = ["today","progress","history","profil"];
-// l'Historique vit sous l'onglet Progrès (refonte 5.0 : trois onglets)
+// Toutes les séances (« history ») vit sous l'onglet Progrès : trois onglets
 const tabOf = id=>id==="history" ? "progress" : id;
 // Changement d'onglet (v4.0) : comme sur iOS, immédiat et léger. L'écran d'arrivée apparaît en
 // fondu court avec un petit glissement dans le sens de l'onglet ; son contenu n'est reconstruit
@@ -173,7 +173,7 @@ function renderTabbar(){
   qsa(".tabbtn").forEach(b=>{ const on = b.dataset.id===tabOf(currentTab); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); });
   tabDots();
 }
-// un point sur l'onglet Profil : une sauvegarde est conseillée (elle se fait dans Données et sauvegarde)
+// un point sur l'onglet Profil : une sauvegarde est conseillée (ligne Sauvegarde)
 function tabDots(){
   const b = qs('.tabbtn[data-id="profil"]'); if(!b) return;
   const on = backupDue(), d = qs(".tb-dot", b); if(on===!!d) return;
@@ -197,7 +197,7 @@ function switchTabNow(id){
   } else settleSegs(v);
   if(id==="history" && typeof markFreshHistory==="function") markFreshHistory(v);
   // fondu d'arrivée par l'API Web Animations : aucune mise en page forcée, rien à nettoyer
-  if(changed && v.animate && !reducedMotion()){
+  if(changed && v.animate && !reducedMotion() && !navQuiet){
     const dx = v.dataset.dir==="r" ? 12 : v.dataset.dir==="l" ? -12 : 0;
     try{ v.animate([{ opacity:0, transform:`translateX(${dx}px)` }, { opacity:1, transform:"none" }], { duration:220, easing:"cubic-bezier(.2,.8,.2,1)" }); }catch(e){}
   }
@@ -288,6 +288,9 @@ function renderViewAnimated(id, reuse){
   animateCounts(el);
 }
 
+// une ligne de liste qui ouvre quelque chose : le nom, la valeur (facultative), la flèche
+function kvRow(at, t, val, cls){ return `<button class="row tap kv" ${at}><span class="grow t">${t}</span>${val!=null && val!=="" ? `<span class="val${cls||""}">${val}</span>` : ""}<span class="chev">${icon("chev")}</span></button>`; }
+
 // ---------- contrôle segmenté avec indicateur glissant ----------
 const SEG_PREV = {};
 function segHTML(key, options, cur, action){
@@ -314,7 +317,7 @@ function settleSegs(root){
 
 // après chaque rendu d'onglet : les animations signatures qui dépendent de l'écran affiché
 function afterRenderView(id, el){
-  if(id==="progress" && typeof fsDraw==="function") fsDraw(el);
+  if(id==="progress") pgDraw(el);
   if(id==="today"){ homeRingDraw(el); liveRingDraw(); wkClimb(el); }
   if(id==="today" && typeof moFlipPlay==="function") moFlipPlay();
 }
@@ -824,6 +827,15 @@ function navGo(el, render, dir, shared){
   render();
   navSlide(snap, el, dir, false);
 }
+// d'une vue à une autre du même onglet (Progrès ↔ Toutes les séances) ; before() prépare l'écran d'arrivée
+function viewQuiet(id){ navQuiet = true; try{ switchTab(id); } finally{ navQuiet = false; } }
+function navView(id, dir, before){
+  const from = qs("#v-"+currentTab), to = qs("#v-"+id); if(navRun) navRun();
+  const still = reducedMotion() || !from.animate, snap = still ? null : navSnap(from);
+  if(dir==="push") to.scrollTop = 0;
+  viewQuiet(id); if(before) before();
+  if(snap) navSlide(snap, to, dir, false);
+}
 // Transitions partagées (View Transitions, Safari 18 et Chrome) : un élément marqué data-vt="nom" dans
 // l'écran de départ et dans celui d'arrivée passe de l'un à l'autre (place, taille) pendant le glissement,
 // comme la carte « Ta force » qui devient l'écran Ta force. L'écran glisse lui-même par la même API
@@ -973,10 +985,7 @@ const ACT = {
   toastUndo(){ const f = toastUndoFn; toastUndoFn = null; clearTimeout(toastTimer); qs("#toast").classList.remove("show","has-act"); if(f){ f(); sfx("seg"); } },
   retryView(d){ renderViewAnimated(d.v||currentTab); },
   // re-toucher l'onglet de l'écran affiché (Historique compris, sous Progrès) remonte en haut
-  // Historique est un segment de Progrès : l'onglet ramène toujours au Résumé
   tab(d){ if(currentTab===d.id) reselectTab(); else switchTab(d.id); },
-  // Progrès : Résumé | Historique (même onglet, deux écrans)
-  progView(d){ if(d.v!==currentTab) switchTab(d.v); },
   closesheet(){ if(!sheetBack()) closeSheet(); },
   sheetBack(){ if(!sheetBack()) closeSheet(); },
   dismisssheet(){ if(Date.now()>suppressSheetClick) dismissSheet(); },

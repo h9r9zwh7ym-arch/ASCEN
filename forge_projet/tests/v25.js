@@ -35,7 +35,7 @@ const OUT = path.join(OUT_ROOT, 'v25'); fs.mkdirSync(OUT, { recursive: true });
   log('Swipe closes target sheet:', !(await isOpen())); if (await isOpen()) fail('glisser ne ferme pas');
   // depuis le contenu, défilé tout en haut
   await page.evaluate(() => switchTab('profil')); await wait(400);
-  await page.click('[data-a="openGoals"]'); await wait(500);
+  await page.evaluate(() => openGoals()); await wait(600);
   await page.evaluate(() => { document.querySelector('.sheet-body').scrollTop = 200; });
   await swipe('.sheet-body .group', 300); await wait(500);
   log('Scrolled content does not close:', await isOpen()); if (!(await isOpen())) fail('fermé alors que le contenu défilait');
@@ -65,7 +65,7 @@ const OUT = path.join(OUT_ROOT, 'v25'); fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => { const now = new Date().toISOString(); const ids = MEDALS.filter(m => !m.secret).map(m => m.id);
     ids.forEach((id, i) => { const t = i % 5; if (t) { S.medals[id] = { t, d: {} }; for (let k = 1; k <= t; k++) S.medals[id].d[k] = now; } });
     S.medals.s_friday13 = { t: 1, d: { 1: now } }; S.medals.s_phoenix = { t: 1, d: { 1: now } }; S.medals.s_week7 = { t: 1, d: { 1: now } }; save();
-    progressTab = 'medals'; switchTab('progress'); });
+    switchTab('progress'); ACT.openTrophies(); });
   await wait(900); await shot('03_medals_top');
   await page.evaluate(() => ACT.allMedals()); await wait(1200);   // la collection complète : feuille « Tous les trophées »
   const info = await page.evaluate(() => ({ svgs: document.querySelectorAll('.medal-svg').length, defs: !!document.getElementById('medal-defs'),
@@ -91,7 +91,7 @@ const OUT = path.join(OUT_ROOT, 'v25'); fs.mkdirSync(OUT, { recursive: true });
     S.sessions.sort((a, b) => a.date < b.date ? -1 : 1); save(); const ups = checkMedals(); return ups.map(u => u.m.id + ':' + tierLabel(u.m, u.tier)); });
   log('Unlocked:', sec.join(', ')); if (!sec.includes('s_week7:Secret')) fail('secret non débloqué');
   // dark
-  await page.emulateMedia({ colorScheme: 'dark' }); await page.evaluate(() => { progressTab = 'medals'; renderView('progress'); }); await wait(700); await shot('08_medals_dark');
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.evaluate(() => ACT.openTrophies()); await wait(700); await shot('08_medals_dark');
 
   await browser.close();
   if (errors.length) { console.log('=== ERRORS ==='); errors.forEach(e => console.log(e)); process.exit(1); }

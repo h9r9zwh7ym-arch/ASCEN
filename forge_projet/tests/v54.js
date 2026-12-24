@@ -75,8 +75,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(500);
   if ((await page.evaluate(() => S.settings.todayTab)) !== 'custom' || !(await page.$('#v-today .hero.compose, #v-today .hero.planned, #v-today .hero.custom, #v-today .hero.next'))) fail('retour à Ma séance');
 
-  // 3. Profil › Trophées (refonte 5) : les trophées derrière une ligne
-  await page.click('.tabbtn[data-id="profil"]'); await wait(600); await page.click('#v-profil .pt-card'); await wait(1200);
+  // 3. Progrès › Trophées (2.18.0) : les trophées derrière une ligne
+  await page.click('.tabbtn[data-id="progress"]'); await wait(600); await page.click('.pg-more [data-a="openTrophies"]'); await wait(1200);
   const obj = await page.evaluate(() => ({ grid: document.querySelectorAll('.trophies-body .medal-card').length, next: document.querySelectorAll('.trophies-body [data-a="showMedal"]').length, row: (document.querySelector('.trophies-body [data-a="allMedals"]') || {}).textContent || '' }));
   log('Trophées:', JSON.stringify({ ...obj, row: obj.row.replace(/\s+/g, ' ').trim() }));
   if (obj.grid || obj.next > 3 || !/Tous les trophées/.test(obj.row)) fail('Trophées : 3 prochains paliers et une ligne vers tous les trophées');
@@ -91,7 +91,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const cProf = await choices();
   const prof = await page.evaluate(() => ({ motivSwitches: document.querySelectorAll('#v-profil [data-a="toggleMotiv"]').length, rest: document.querySelectorAll('#v-profil [data-a="setRest"]').length, reset: !!document.querySelector('#v-profil [data-a="confirmReset"]'), backup: !!document.querySelector('#v-profil [data-a="openData"]') }));
   log('Profil:', JSON.stringify(prof), 'choices', cProf);
-  if (prof.motivSwitches || prof.rest || prof.reset || !prof.backup || cProf > 19) fail('Profil : réglages regroupés, la sauvegarde reste visible');
+  if (prof.motivSwitches || prof.rest || prof.reset || !prof.backup || cProf > 12) fail('Profil : réglages regroupés, la sauvegarde reste visible');
   await page.click('#v-profil [data-a="openSessionPrefs"]'); await wait(700);
   await page.click('.sheet [data-a="setRest"][data-v="long"]'); await wait(300);
   const rest = await page.evaluate(() => ({ s: S.settings.rest, on: (document.querySelector('.sheet [data-a="setRest"].on') || {}).dataset }));
@@ -102,8 +102,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.sheet [data-a="setRest"][data-v="normal"]'); await wait(200);
   await page.evaluate(() => closeSheet()); await wait(600);
   log('Session prefs:', JSON.stringify(rest), JSON.stringify(dl), back);
-  if (rest.s !== 'long' || !rest.on || rest.on.v !== 'long' || dl.t !== 'Semaine allégée' || !dl.back || back !== 'Réglages des séances') fail('Réglages des séances : repos sur place, semaine allégée puis retour');
-  await page.click('#v-profil [data-a="openMotivation"]'); await wait(700);
+  if (rest.s !== 'long' || !rest.on || rest.on.v !== 'long' || dl.t !== 'Semaine allégée' || !dl.back || back !== 'Pendant la séance') fail('Pendant la séance : repos sur place, semaine allégée puis retour');
+  await page.evaluate(() => closeSheet()); await wait(500); await page.click('#v-profil [data-a="openObjectif"]'); await wait(600); await page.click('#objBody [data-a="openMotivation"]'); await wait(700);
   const mot = await page.evaluate(() => document.querySelectorAll('.sheet [data-a="toggleMotiv"]').length);
   await page.click('.sheet [data-a="toggleMotiv"][data-k="thenNow"]'); await wait(200);
   await page.evaluate(() => closeSheet()); await wait(700);

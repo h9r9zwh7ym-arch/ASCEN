@@ -45,7 +45,7 @@ const OUT = path.join(OUT_ROOT, 'v26'); fs.mkdirSync(OUT, { recursive: true });
   await page.reload(); await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await wait(1500);
   const rec = await page.evaluate(() => ({ n: S.sessions.length, ls: !!localStorage.getItem('forge.v1') }));
   log('Recovered from IndexedDB:', JSON.stringify(rec)); if (rec.n !== st.n || !rec.ls) fail('reprise depuis IndexedDB');
-  // espace affiché dans Profil › Données et sauvegarde
+  // espace affiché dans Profil › Sauvegarde
   await page.evaluate(() => switchTab('profil')); await wait(500);
   await page.click('[data-a="openData"]'); await wait(400);
   const usage = await page.$eval('.sheet [data-a="openStorage"] .s', e => e.textContent).catch(() => null);

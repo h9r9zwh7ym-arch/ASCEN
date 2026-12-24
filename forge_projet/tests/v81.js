@@ -99,14 +99,14 @@ const APP = `http://127.0.0.1:${PORT}/${path.basename(process.argv[2])}`;
   const back = await page.evaluate(() => currentTab);
   if (back !== 'progress') fail('après la mise à jour, écran rouvert : ' + back);
 
-  // transition partagée Résumé → Ta force → Résumé
+  // transition partagée Progrès → Ta force → Progrès
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview', instant: true }); }); await page.waitForTimeout(1200);
-  await page.click('.fs-card'); await page.waitForTimeout(800);
+  await page.click('.pg-zones'); await page.waitForTimeout(800);
   const vt1 = await page.evaluate(() => ({ t: progressTab, hero: !!document.querySelector('.tr-v .u'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length, cls: document.documentElement.className }));
-  if (vt1.t !== 'force' || !vt1.hero || vt1.named || /vt-/.test(vt1.cls)) fail('Résumé → Ta force : ' + JSON.stringify(vt1));
+  if (vt1.t !== 'force' || !vt1.hero || vt1.named || /vt-/.test(vt1.cls)) fail('Progrès → Ta force : ' + JSON.stringify(vt1));
   await page.click('.back-link'); await page.waitForTimeout(800);
-  const vt2 = await page.evaluate(() => ({ t: progressTab, card: !!document.querySelector('.fs-card .fs-v .u'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length }));
-  if (vt2.t !== 'overview' || !vt2.card || vt2.named) fail('retour au Résumé : ' + JSON.stringify(vt2));
+  const vt2 = await page.evaluate(() => ({ t: progressTab, card: !!document.querySelector('.pg-force .pg-v .u'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length }));
+  if (vt2.t !== 'overview' || !vt2.card || vt2.named) fail('retour à Progrès : ' + JSON.stringify(vt2));
 
   // retour dans l'app : les tâches passent après les premières images, une à une
   const rq = await page.evaluate(async () => { const seen = []; onResume(() => seen.push(performance.now())); onResume(() => seen.push(performance.now()));

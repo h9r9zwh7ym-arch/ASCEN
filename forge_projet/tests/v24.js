@@ -53,7 +53,7 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // ---- 2. objectifs chiffrés
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'medals' }); }); await wait(500);
+  await page.evaluate(() => { switchTab('profil'); ACT.openTargets(); }); await wait(500);
   await shot('04_progress_targets_empty');
   await page.click('[data-a="newTarget"]'); await wait(500);
   await page.click('[data-a="pickerTap"][data-id="dc_haltere"]'); await wait(500);
@@ -63,13 +63,13 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   await page.click('[data-a="tgStep"]:not([data-d^="-"])'); await wait(150);
   await page.click('[data-a="saveTarget"]'); await wait(500);
   // un 2e objectif en répétitions (pompes)
-  await page.click('[data-a="newTarget"]'); await wait(500);
+  await page.click('#tgList [data-a="newTarget"]'); await wait(600);
   await page.click('[data-a="pickerTap"][data-id="pompes"]'); await wait(400);
   await page.click('[data-a="saveTarget"]'); await wait(500);
   const tg = await page.evaluate(() => S.targets.map(t => t.exoId + ':' + t.kind + ':' + t.value + ':' + t.start));
   log('Targets:', JSON.stringify(tg));
   if (tg.length !== 2 || !/^dc_haltere:kg:24:22$/.test(tg[0]) || !/^pompes:reps:16:12$/.test(tg[1])) fail('objectifs mal créés');
-  await page.evaluate(() => document.querySelector('#v-progress').scrollTo(0, 0)); await wait(300); await shot('06_progress_targets');
+  await wait(300); await shot('06_progress_targets'); await page.evaluate(() => closeSheet()); await wait(400);
   // séance qui atteint l'objectif de charge
   await page.evaluate(() => { S.draft = { id: 'live1', date: todayISO(), source: 'custom', startedAt: new Date(Date.now() - 1800000).toISOString(),
     exos: [{ exoId: 'dc_haltere', targetSets: 1, sets: [{ reps: 6, weight: 24, done: true }] }] }; save(); finalizeSession(); });
@@ -79,13 +79,14 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   const done = await page.evaluate(() => S.targets.filter(t => t.doneAt).length); if (done !== 1) fail('objectif non marqué atteint');
   await page.evaluate(() => closeSheet()); await wait(400);
   // relever la barre d'un objectif atteint le rouvre
-  await page.evaluate(() => { progressTab = 'medals'; switchTab('progress'); renderView('progress'); }); await wait(500);
+  await page.evaluate(() => { switchTab('profil'); ACT.openTargets(); }); await wait(500);
   await page.click('.tg-row.done'); await wait(400);
   await page.click('[data-a="tgStep"]:not([data-d^="-"])'); await wait(150);
   const reopen = await page.evaluate(() => S.targets[0]); log('Raised:', JSON.stringify(reopen));
   if (reopen.doneAt || reopen.value !== 25) fail('relever un objectif atteint');
   await page.click('[data-a="delTarget"]'); await wait(400);
   if ((await page.evaluate(() => S.targets.length)) !== 1) fail('suppression objectif');
+  await page.evaluate(() => closeSheet()); await wait(400);   // on est revenu à la liste
 
   // ---- 3. bilan en image (le Rewind du mois affiché)
   await page.evaluate(() => { switchTab('history'); while (histMonth > '2026-08') ACT.histNav({ d: -1 }); }); await wait(500);

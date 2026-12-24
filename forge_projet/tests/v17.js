@@ -42,11 +42,11 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('.sheet-hd [data-a="closesheet"]'); await wait(400);
   // réglage son
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
-  await page.$eval('[data-a="toggleSound"]', e => e.scrollIntoView({ block: 'center' }));
+  await page.click('[data-a="openSessionPrefs"]'); await wait(500);
   await page.click('[data-a="toggleSound"]'); await wait(200);
   log('Sound setting after toggle:', await page.evaluate(() => S.settings.sound), 'switch on:', await page.$eval('[data-a="toggleSound"]', e => e.classList.contains('on')));
   await shot('04_profile_sound');
-  await page.click('[data-a="toggleSound"]'); await wait(200);
+  await page.click('[data-a="toggleSound"]'); await wait(200); await page.evaluate(() => closeSheet()); await wait(400);
   // séance : progression animée
   await page.click('.tabbtn[data-id="today"]'); await wait(400);
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes', sets: 2 }, { exoId: 'russian_twist', sets: 2 }], name: 'Sons' }; save(); renderViewAnimated('today'); });

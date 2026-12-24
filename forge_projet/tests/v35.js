@@ -49,12 +49,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Week map:', JSON.stringify(week), '| tip:', tipShown); if (!week.on || !tipShown || !(week.sets > 0) || !week.legend || !/série/.test(week.tip)) fail('carte des muscles de la semaine');
 
   // 3. défis : lancer depuis la feuille, trois au plus
-  await page.evaluate(() => ACT.progressTab({ v: 'medals' })); await wait(500);
-  await page.click('[data-a="openChallenges"]'); await wait(700); await shot('02_catalog');
+  await page.evaluate(() => ACT.openTargets()); await wait(600);
+  await page.click('.sheet:not(.sheet-kept) [data-a="openChallenges"]'); await wait(700); await shot('02_catalog');
   await page.click('[data-a="startChallenge"][data-id="pompes100"]'); await wait(600);
   const started = await page.evaluate(() => ({ n: S.challenges.length, start: S.challenges[0].start === todayISO(), row: !!document.querySelector('.ch-row'), toast: document.getElementById('toast').textContent }));
   await page.evaluate(() => { ACT.startChallenge({ id: 'corps7' }); ACT.startChallenge({ id: 'reps1000' }); ACT.startChallenge({ id: 'records3' }); ACT.startChallenge({ id: 'nope' }); ACT.startChallenge({ id: 'pompes100' }); }); await wait(500);
-  const capped = await page.evaluate(() => ({ n: activeChallenges().length, add: !!document.querySelector('[data-a="openChallenges"]') }));
+  const capped = await page.evaluate(() => ({ n: activeChallenges().length, add: !!document.querySelector('#tgList [data-a="openChallenges"]') }));
   log('Start:', JSON.stringify(started), '| capped:', JSON.stringify(capped)); if (started.n !== 1 || !started.start || !started.row || !/Défi lancé/.test(started.toast) || capped.n !== 3 || capped.add) fail('lancement des défis (3 au plus)');
   await shot('03_active');
   // la progression ne compte que les séances depuis le lancement
@@ -73,13 +73,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const kept = await page.evaluate(() => ({ n: S.challenges.length, done: challengesDone(), act: activeChallenges().length }));
   log('After reload:', JSON.stringify(kept)); if (kept.n !== 3 || kept.done !== 1 || kept.act !== 2) fail('défis conservés au rechargement');
   // 6. délai dépassé : marqué manqué à l'affichage, plus en cours, relançable
-  await page.evaluate(() => { const c = S.challenges.find(x => x.id === 'corps7'); c.start = addDaysISO(todayISO(), -9); progressTab = 'medals'; switchTab('progress'); renderView('progress'); }); await wait(600);
+  await page.evaluate(() => { const c = S.challenges.find(x => x.id === 'corps7'); c.start = addDaysISO(todayISO(), -9); closeSheet(); switchTab('profil'); ACT.openTargets(); }); await wait(600);
   const missed = await page.evaluate(() => ({ m: S.challenges.find(x => x.id === 'corps7').missedAt === todayISO(), act: activeChallenges().map(c => c.id), rows: document.querySelectorAll('.ch-row').length }));
   log('Expired:', JSON.stringify(missed)); if (!missed.m || missed.act.includes('corps7') || missed.rows !== 1) fail('défi expiré');
   // 7. abandon (confirmation) : retiré, feuille relançable
   await page.click('.ch-row [data-a="dropChallenge"]'); await wait(500); await page.click('[data-a="confirmYes"]'); await wait(600);
   const dropped = await page.evaluate(() => ({ act: activeChallenges().length, rows: document.querySelectorAll('.ch-row').length }));
-  await page.click('[data-a="openChallenges"]'); await wait(600);
+  await page.evaluate(() => ACT.openTargets()); await wait(600); await page.click('#tgList [data-a="openChallenges"]'); await wait(600);
   const sheet = await page.evaluate(() => ({ won: !!document.querySelector('.ch-pick .ch-won'), relaunch: !!document.querySelector('[data-a="startChallenge"][data-id="corps7"]:not([disabled])'), tonnes: !!document.querySelector('[data-id="tonnes10"]') }));
   log('Dropped:', JSON.stringify(dropped), '| sheet:', JSON.stringify(sheet)); if (dropped.act !== 0 || dropped.rows !== 0 || !sheet.won || !sheet.relaunch || !sheet.tonnes) fail('abandon et relance');
   await page.evaluate(() => closeSheet()); await wait(300);
@@ -102,8 +102,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     const p = await open(st);
     const r = await p.evaluate(async () => { const out = [], w = ms => new Promise(r => setTimeout(r, ms));
       for (const t of ['today', 'history', 'progress', 'profil']) { switchTab(t); await w(300); if (document.querySelector(`#v-${t} .view-err`)) out.push(t); }
-      for (const v of ['muscles', 'exos', 'medals']) { ACT.progressTab({ v }); await w(300); if (document.querySelector('.view-err')) out.push(v); }
-      ACT.openChallenges(); await w(300); closeSheet();
+      for (const v of ['muscles', 'exos', 'force', 'stats', 'overview']) { ACT.progressTab({ v }); await w(300); if (document.querySelector('.view-err')) out.push(v); }
+      ACT.openTargets(); await w(300); if (!document.querySelector('#tgList')) out.push('objectifs'); closeSheet(); await w(300); ACT.openChallenges(); await w(300); closeSheet();
       return { out, ch: S.challenges.every(c => c && typeof c.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.start)) }; });
     log('Damaged state', name + ':', JSON.stringify(r)); if (r.out.length || !r.ch) fail('état abîmé ' + name + ' : ' + r.out.join());
     await p.close();
