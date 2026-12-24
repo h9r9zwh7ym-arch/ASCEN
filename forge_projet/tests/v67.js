@@ -42,12 +42,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (await A.evaluate(() => S.settings.name) !== 'A') fail('modification réelle en attente gardée');
   await B.close();
 
-  // 3. bulles de séance : visibles plus longtemps
-  const ft = await A.evaluate(() => { floatText(100, 300, 'Record !', 'pr', 'bolt'); const el = document.querySelector('.float-txt'); const cs = getComputedStyle(el); return { dur: cs.animationDuration }; });
-  await A.waitForTimeout(1800);
-  const still = await A.evaluate(() => !!document.querySelector('.float-txt'));
-  log('Bulle :', ft.dur, '· encore là à 1,8 s :', still); if (ft.dur !== '2.2s' || !still) fail('bulle visible 2,2 s');
-
   // 4. séance : échauffement animé, puis durée d'un exercice tenu en secondes
   await A.evaluate(() => { S.custom = { exos: [{ exoId: 'planche', sets: 2 }] }; save(); });
   await A.evaluate(() => { const d = { id: 'd1', date: todayISO(), source: 'custom', exos: [{ exoId: 'planche', sets: [{ reps: 40 }, { reps: 40 }] }] }; S.draft = d; d.startedAt = new Date().toISOString(); warmStart(d); save(); switchTab('today'); renderView('today'); });
@@ -57,8 +51,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Échauffement :', JSON.stringify(wm)); if (!wm.card || !wm.anim || wm.moves.length) fail('chaque mouvement d\'échauffement animé');
   await A.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}01_echauffement.png` });
   await A.evaluate(() => { delete S.draft.warm; save(); renderView('today'); }); await A.waitForTimeout(400);
-  const pn = await A.evaluate(() => ({ title: document.querySelector('.sx-steps').innerText, dial: !!document.querySelector('.sx-durrow .dur-dial') }));
-  log('Saisie :', pn.title.replace(/\s+/g, ' ').slice(0, 60)); if (!/Secondes/.test(pn.title) || /reps/i.test(pn.title) || !pn.dial) fail('durée en secondes (règle), pas en « reps »');
+  const pn = await A.evaluate(() => ({ title: document.querySelector('.sx-ann').innerText, dial: !!document.querySelector('.sx-durrow .dur-dial') }));
+  log('Saisie :', pn.title.replace(/\s+/g, ' ').slice(0, 60)); if (!/secondes/.test(pn.title) || /reps/i.test(pn.title) || !pn.dial) fail('durée en secondes (règle), pas en « reps »');
   await A.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}02_duree.png` });
 
   await browser.close();

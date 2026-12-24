@@ -30,23 +30,23 @@ const path = require('path');
   await page.waitForTimeout(300);
 
   // step reps/weight
-  const repsBefore = await page.$eval('.big-stepper [data-f="reps"]', el => el.textContent);
+  const repsBefore = await page.$eval('.sx-c .bs-val[data-f="reps"] b', el => el.textContent);
   await page.click('[data-a="stepReps"][data-d="1"]');
-  await page.waitForTimeout(100);
-  const repsAfter = await page.$eval('.big-stepper [data-f="reps"]', el => el.textContent);
+  await page.waitForTimeout(900);   // le chiffre roule
+  const repsAfter = await page.$eval('.sx-c .bs-val[data-f="reps"] b', el => el.textContent);
   console.log('Reps before/after +1:', repsBefore, repsAfter);
 
   // validate set -> should show rest ring
   await page.click('[data-a="validateSet"]');
   await page.waitForTimeout(300);
-  const hasRing = await page.$('.ring-wrap');
+  const hasRing = await page.$('.focus-card.resting .ring-wrap');
   console.log('Rest ring shown after validating set:', !!hasRing);
   await page.screenshot({ path: `${shotDir}/focus3_rest.png` });
 
   // skip rest
   await page.click('[data-a="restSkip"]');
   await page.waitForTimeout(200);
-  const ringGoneAfterSkip = await page.$('.ring-wrap');
+  const ringGoneAfterSkip = await page.$('.focus-card.resting');
   console.log('Ring gone after skip:', !ringGoneAfterSkip);
 
   // validate remaining sets of exercise 1 to trigger auto-advance
@@ -67,7 +67,7 @@ const path = require('path');
   await page.screenshot({ path: `${shotDir}/focus4_prev.png` });
 
   // overview sheet
-  await page.click('[data-a="openOverview"]');
+  await page.click('.sx-menu'); await page.waitForTimeout(400); await page.click('#overlay [data-a="openOverview"]');
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${shotDir}/focus5_overview.png` });
   const overviewRows = await page.$$eval('.sheet-body .row', els => els.length);

@@ -97,9 +97,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Duplicate notes hidden:', JSON.stringify(notes)); if (notes.join() !== 'true,true,true,false') fail('note de progression en double');
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes_diamant', sets: 2 }] }; ACT.startCustom(); }); await wait(4400);
   await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
-  await page.click('.focus-card [data-a="focusMenu"]'); await wait(400);
-  const menu = await page.evaluate(() => (document.querySelector('.menu-list [data-a="favToggle"]') || {}).textContent || '');
-  log('Session menu:', menu); if (!/Retirer des favoris/.test(menu)) fail('favori depuis le menu de séance');
+  // en séance, l'étoile est dans la fiche de l'exercice (sa silhouette l'ouvre), pas en double dans le menu
+  await page.click('.focus-card [data-a="showExoInfo"]'); await wait(600);
+  const star = await page.evaluate(() => (document.querySelector('#overlay [data-a="favToggle"]') || { getAttribute: () => '' }).getAttribute('aria-label'));
+  log('Star in session:', star); if (!/Retirer des favoris/.test(star)) fail('favori depuis la séance');
 
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');

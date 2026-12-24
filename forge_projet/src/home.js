@@ -91,6 +91,12 @@ function homeRingDraw(root){
   go();
 }
 
+// posé tout de suite à jour (la fin de séance vient de montrer l'avancée)
+function homeRingNow(){
+  const svg = qs("#homeRing"); if(!svg) return; if(homeRing) homeRing.stop();
+  const s = weekStats(), scene = ringWeek(s); homeRing = new Ring(svg); homeRing.set(scene); ringSeen = { sig:JSON.stringify(scene), scene, n:s.n };
+}
+
 // ---------- la carte de la séance ----------
 // ta séance (composée ou prévue aujourd'hui), sinon la prochaine prévue ; celle de l'app si on l'a choisie
 function heroKind(mode, draft){

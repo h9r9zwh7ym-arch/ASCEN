@@ -34,7 +34,7 @@ function tickRest(){
   if(remain<=0){
     // fini pendant que l'app était en arrière-plan : pas de sonnerie ni de vibration en retard
     const late = document.hidden || Date.now()-restState.endAt > 3000;
-    // à zéro, l'anneau passe à l'orange (« C'est reparti ») un court instant, puis la série suivante s'affiche
+    // à zéro, l'anneau se referme (« C'est reparti ») un court instant, puis la série suivante s'affiche
     if(!late && !restState.over){
       restState.over = Date.now();
       if(navigator.vibrate) try{ navigator.vibrate([120,60,120]); }catch(e){}
@@ -53,7 +53,7 @@ function tickRest(){
   if(wrap) wrap.classList.toggle("ending", remain<=3);
   if(remain<=3 && remain!==restState.lastTick && !document.hidden){ restState.lastTick = remain; if(navigator.vibrate) try{ navigator.vibrate(10); }catch(e){} sfx("restTick"); }
   renderRestBar(remain);
-  if(typeof updateFocusRing==="function") updateFocusRing(remain, restState.totalSec);
+  if(typeof updateFocusRing==="function") updateFocusRing(remain, (restState.endAt-Date.now())/1000/restState.totalSec);
 }
 function fmtMMSS(sec){
   const m = Math.floor(sec/60), s = sec%60;

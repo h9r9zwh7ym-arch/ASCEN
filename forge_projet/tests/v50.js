@@ -198,7 +198,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await shot('04_celebration');
   await page.evaluate(() => closeSheet()); await wait(500);
   // une séance qui franchit un camp : la piste avance, le camp s'allume, le badge se révèle
-  const cid = await page.evaluate(() => { const a = ascent(), s = S.sessions.slice().reverse().find(x => a.log[x.id] && a.log[x.id].camps.length && !a.log[x.id].summit); showCelebration(s, [], [], []); return s.id; });
+  const cid = await page.evaluate(() => { const a = ascent(), s = S.sessions.slice().reverse().find(x => a.log[x.id] && a.log[x.id].camps.length && !a.log[x.id].summit); showCelebration(s, { before: weekStats() }); return s.id; });
   await wait(300); await page.evaluate(() => document.querySelector('#celTrk').scrollIntoView({ block: 'center' })); await wait(3200);
   const badge = await page.evaluate(id => { const e = ascent().log[id], b = document.querySelector('#celBadge');
     return { on: !!(b && b.classList.contains('on')), txt: b ? b.textContent : '', camp: e.camps[e.camps.length - 1], hit: document.querySelectorAll('#celTrk .ca-tick.hit').length, me: document.querySelector('#celTrk .ca-me').style.left, to: document.querySelector('#celTrk').dataset.to + '%' }; }, cid);
@@ -209,12 +209,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { let g = 0; while (g++ < 400) { const a = ascent(); if (a.wait || a.top - a.alt < 12) break;
       S.sessions.push({ id: 'x' + g, date: todayISO(), durationSec: 900, exos: [{ exoId: 'pompes', sets: [1, 2].map(() => ({ reps: 10, done: true })) }] }); save(); } });
   sid = await fin(); await wait(1600);
-  const sum = await page.evaluate(id => ({ e: ascent().log[id].summit, btn: !!document.querySelector('.cel [data-a="ascCelSummit"]') }), sid);
+  const sum = await page.evaluate(id => ({ e: ascent().log[id].summit, btn: !!document.querySelector('.cel-page [data-a="ascCelSummit"]') }), sid);
   log('Summit session:', JSON.stringify(sum));
   if (!sum.e || !sum.btn) fail('séance qui atteint le sommet : bouton « Voir le sommet »');
   if (sum.btn) {
     // (on attend l'écran plutôt qu'un délai fixe : sans carte graphique, la mise en cache des trophées 3D peut occuper la page quelques secondes)
-    await page.click('.cel [data-a="ascCelSummit"]'); await page.waitForSelector('#ascSummit.on', { timeout: 12000 }).catch(() => {}); await wait(600);
+    await page.click('.cel-page [data-a="ascCelSummit"]'); await page.waitForSelector('#ascSummit.on', { timeout: 12000 }).catch(() => {}); await wait(600);
     const ov = await page.evaluate(() => { const el = document.querySelector('#ascSummit'); return { on: !!(el && el.classList.contains('on')), h2: el ? el.querySelector('h2').textContent : '', gifts: el ? el.querySelectorAll('.gift').length : 0 }; });
     log('Summit overlay:', JSON.stringify(ov));
     if (!ov.on || !/ m$/.test(ov.h2) || ov.gifts !== 3) fail('sommet plein écran');

@@ -54,9 +54,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('.hero-go');
   await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 });
   await page.click('[data-a="validateSet"]'); await wait(120);
-  log('Seg grew:', await page.$$eval('.lp-seg.grew', e => e.length));
-  await wait(600);
-  log('Bar:', await page.$eval('.lp-bar', e => e.getAttribute('aria-label')));
+  await wait(900);
+  const seg = await page.evaluate(() => { const c = liveRing.cur, k = Object.keys(c).find(x => /^s\d+f$/.test(x)); return +(c[k].b - c[k].a).toFixed(2); }); log('Ring:', seg); if (Math.abs(seg - .25) > .03) errors.push('ASSERT: l\'anneau avance d\'une série sur quatre');
   await shot('05_live');
   await browser.close();
   if (errors.length) { console.log('=== ERRORS ==='); errors.forEach(e => console.log(e)); process.exit(1); }

@@ -106,17 +106,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.tabbtn[data-id="today"]'); await wait(600);
   await page.evaluate(() => ACT.startTemplate({ id: 'tb' })); await wait(3600);
-  const w = await page.evaluate(() => ({ on: S.settings.warmup, moves: S.draft.warm && S.draft.warm.moves.map(m => m[0]), card: !!document.querySelector('.sx-warm'), list: document.querySelectorAll('.sx-wl li').length,
+  const w = await page.evaluate(() => ({ on: S.settings.warmup, moves: S.draft.warm && S.draft.warm.moves.map(m => m[0]), card: !!document.querySelector('.sx-warm'), step: (document.querySelector('.sx-warm .sx-ann') || {}).textContent || '', name: (document.querySelector('.sx-warm .sx-name') || {}).textContent,
     old: !!document.querySelector('.sx-note.warmup'), clock: parseFloat(getComputedStyle(document.querySelector('#liveClock')).fontSize) }));
   await shot('04_warm');
   log('Échauffement:', JSON.stringify(plans), JSON.stringify(w));
   if (plans.off || plans.legs.length !== 4 || plans.legs.some(m => !plans.legMoves.includes(m))) fail('échauffement : désactivé par défaut, jambes pour une séance de jambes');
-  if (!w.on || !w.card || w.list !== 4 || !w.moves || w.moves.some(m => plans.legMoves.includes(m)) || w.old) fail('échauffement : écran avant le 1er exercice, sans jambes pour les bras');
-  if (!(w.clock >= 19.5)) fail('chrono de séance plus grand (' + w.clock + ' px)');
+  if (!w.on || !w.card || !/1 sur 4/.test(w.step) || w.name !== w.moves[0] || !w.moves || w.moves.some(m => plans.legMoves.includes(m)) || w.old) fail('échauffement : écran avant le 1er exercice, sans jambes pour les bras');
+  if (!(w.clock >= 17)) fail('temps de séance lisible (' + w.clock + ' px)');
   // « Lancer » : le chrono guidé passe au mouvement suivant ; « Passer » mène au premier exercice
   await tap('[data-a="warmGo"]'); await wait(400);
   await page.evaluate(() => { S.draft.warm.end = Date.now() + 200; }); await wait(900);
-  const w2 = await page.evaluate(() => ({ i: S.draft.warm.i, cur: (document.querySelector('.sx-wl li.cur span') || {}).textContent, go: !!document.querySelector('[data-a="warmGo"]') }));
+  const w2 = await page.evaluate(() => ({ i: S.draft.warm.i, cur: (document.querySelector('.sx-warm .sx-name') || {}).textContent, go: !!document.querySelector('[data-a="warmGo"]') }));
   await tap('[data-a="warmSkip"]'); await wait(800);
   const w3 = await page.evaluate(() => ({ warm: !!S.draft.warm, card: !!document.querySelector('.sx-warm'), exo: !!document.querySelector('.sx-card[data-exi]') }));
   log('Chrono guidé:', JSON.stringify(w2), '→ passé', JSON.stringify(w3));

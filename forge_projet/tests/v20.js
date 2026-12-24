@@ -58,8 +58,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Next from last -> first:', await page.textContent('.fc-name'));
   // 9. mode circuit : repos puis exercice suivant
   log('Flow default:', await page.evaluate(() => circuitMode() ? 'circuit' : 'classic'));
-  await page.click('[data-a="validateSet"]'); await wait(300);
-  log('Rest card next text:', await page.textContent('.fc-next'));
+  await page.click('[data-a="validateSet"]'); await wait(2100);
+  log('Rest card next text:', await page.textContent('.sx-x'));
   await shot('06_rest_next');
   await page.click('.focus-card [data-a="restSkip"]'); await wait(400);
   log('After skip ->', await page.textContent('.fc-name'));
@@ -71,7 +71,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Prep phase:', await page.evaluate(() => hold && hold.phase));
   await wait(3200);
   await shot('08_hold');
-  log('Hold phase:', await page.evaluate(() => hold && hold.phase), '| time:', await page.textContent('#holdTime'));
+  log('Hold phase:', await page.evaluate(() => hold && hold.phase), '| time:', await page.textContent('#ringTime'));
   await wait(4500); // 3 s de mise en place + 5 s tenues depuis le toucher : marge pour les moteurs lents
   log('Auto-validated plank:', await page.evaluate(() => S.draft.exos[1].sets[0].done + ' reps=' + S.draft.exos[1].sets[0].reps));
   // fin du repos auto -> exercice suivant
@@ -82,6 +82,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
   for (let i = 0; i < 10; i++) { const v = await page.$('[data-a="validateSet"]'); if (!v) break; await v.click(); await wait(150); const sk = await page.$('.focus-card [data-a="restSkip"]'); if (sk) { await sk.click(); await wait(150); } }
   await wait(500);
   await wait(1300); // 2.3 : la dernière série termine la séance toute seule
+  // (2.17.0 : « Ajouter à Mes séances » est dans le détail de la séance)
+  await page.click('.cel-ft .btn'); await wait(600); await page.evaluate(() => ACT.openSessionDetail({ id: S.sessions[S.sessions.length - 1].id })); await wait(600);
   log('Save offer:', !!(await page.$('[data-a="saveDoneSession"]')), '| custom cleared:', await page.evaluate(() => S.custom.exos.length === 0));
   await shot('09_celebration_save');
   await page.click('[data-a="saveDoneSession"]'); await wait(500);

@@ -105,7 +105,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
   const fin = async () => {
     const finish = async page => { const id = await page.evaluate(() => { const exos = ['dc_haltere', 'squat_gobelet', 'rowing_haltere'].map(id => ({ exoId: id, sets: [1, 2, 3, 4, 5].map(() => ({ reps: 10, weight: 14, done: true })) }));
         S.draft = { id: 'live' + Date.now(), date: todayISO(), startedAt: new Date(Date.now() - 2400e3).toISOString(), source: 'custom', exos }; finalizeSession(); return S.sessions[S.sessions.length - 1].id; }); await wait(900);
-      return page.evaluate(id => { const c = document.querySelector('.cel'), l = c.querySelector('.cel-asc1'); return { line: l ? l.textContent.replace(/\s+/g, ' ').trim() : null, block: !!c.querySelector('.cel-asc'), btn: c.querySelector('.cel-ft .btn').textContent.trim(), summit: !!(ascent().log[id] || {}).summit, summits: ascent().summits.length, txt: c.textContent }; }, id); };
+      return page.evaluate(id => { const c = document.querySelector('.cel-page'), l = c.querySelector('.cel-asc1'); return { line: l ? l.textContent.replace(/\s+/g, ' ').trim() : null, block: !!c.querySelector('.cel-asc'), btn: c.querySelector('.cel-ft .btn').textContent.trim(), summit: !!(ascent().log[id] || {}).summit, summits: ascent().summits.length, txt: c.textContent }; }, id); };
     // à quelques mètres du sommet : la prochaine séance l'atteint
     const near = page => page.evaluate(() => { closeSheet(); let g = 0; while (g++ < 400) { const a = ascent(); if (a.wait || a.top - a.alt < 12) break; S.sessions.push({ id: 'x' + g, date: todayISO(), durationSec: 900, exos: [{ exoId: 'pompes', sets: [1, 2].map(() => ({ reps: 10, done: true })) }] }); save(); } return ascent().summits.length; });
     await Promise.all(['discrete', 'complete', 'off'].map(async level => {
@@ -164,17 +164,19 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
   const messages = async () => {
     await Promise.all([[390, 0], [320, 0], [320, 21]].map(async ([width, rem]) => {
       const page = await open({ history: 'beat' }, { viewport: { width, height: 700 } }); if (rem) await page.evaluate(n => { document.documentElement.style.fontSize = n + 'px'; }, rem);
-      await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 5 }] }; ACT.startCustom(); }); await page.waitForSelector('.validate', { state: 'visible', timeout: 9000 }); await page.waitForSelector('.launch', { state: 'detached', timeout: 9000 }); await wait(600);
+      await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 5 }] }; ACT.startCustom(); }); await page.waitForSelector('.validate', { state: 'visible', timeout: 9000 }); await wait(600);
       const seen = [];
       for (let i = 0; i < 5; i++) {
         seen.push(await page.evaluate(async i => { const st = S.draft.exos[0].sets[i]; st.reps = 9; st.weight = 12; ACT.validateSet({ exi: '0' });
-          const f = document.querySelector('.float-txt'); if (!f) return null; const o = { t: f.textContent, l: 999, r: 0, w: innerWidth }; for (let k = 0; k < 20; k++) { await new Promise(r => setTimeout(r, 25)); const r = f.getBoundingClientRect(); o.l = Math.min(o.l, Math.round(r.left)); o.r = Math.max(o.r, Math.round(r.right)); } return o; }, i));
+          // (2.17.0 : l'annonce est au centre de l'anneau ; elle ne touche pas ses segments)
+          await new Promise(r => setTimeout(r, 450)); const g = document.querySelector('.sx-gain'), ring = document.querySelector('#liveRing').getBoundingClientRect(); if (!g || !g.offsetParent) return null;
+          const R = ring.width / 2, box = [...g.children].map(e => { const n = document.createRange(); n.selectNodeContents(e); return n.getBoundingClientRect(); }), cx = ring.left + R, cy = ring.top + R;
+          return { t: g.innerText.replace(/\s+/g, ' ').trim(), far: +Math.max(...box.flatMap(r => [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].map(([x, y]) => Math.hypot(x - cx, y - cy) / R))).toFixed(2) }; }, i));
         if (!i) await page.shot(`message_${width}${rem ? '_grand' : ''}`);
-        await page.evaluate(() => document.querySelectorAll('.float-txt').forEach(f => f.remove()));
         await wait(200); await page.evaluate(() => { if (S.draft && ACT.restSkip) ACT.restSkip(); }); await wait(500);
       }
       log(`Messages ${width} px${rem ? ' grand texte' : ''} :`, JSON.stringify(seen));
-      if (seen.some(s => !s || s.t !== 'Mieux que la dernière fois' || s.l < 7 || s.r > s.w - 7)) fail(`message entier dans l'écran (${width} px${rem ? ', grand texte' : ''})`);
+      if (seen.some(s => !s || !/que la dernière fois$|^Record /.test(s.t) || s.far > .7)) fail(`message entier dans l'écran (${width} px${rem ? ', grand texte' : ''})`);
       await page.context().close(); }));
   };
 

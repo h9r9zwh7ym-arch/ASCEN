@@ -60,19 +60,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Form:', JSON.stringify(fat));
   if (fat.forms.some(f => f >= 94) || !fat.trend || fat.status !== 'fatigue' || !fat.advice || fat.advice.kind !== 'fatigue' || fat.easy || fat.trendEasy) fail('forme des séances et fatigue');
 
-  // 4. fin de séance : force estimée record, zone de progrès atteinte, jour sans
+  // 4. fin de séance (2.17.0) : ce qui dépasse la séance d'avant, par exercice ; rien un jour sans
   const wins = await page.evaluate(() => {
     const saved = S.sessions, mk = (k, w, r, n) => ({ id: 'w' + k + '_' + w, date: addDaysISO(todayISO(), -k), exos: [{ exoId: 'dc_haltere', sets: Array.from({ length: n || 3 }, () => ({ reps: r || 10, weight: w, done: true })) }] });
-    S.sessions = [20, 16, 12].map(k => mk(k, 12)).concat([mk(2, 12, 10, 3)]);
-    const today = mk(0, 14, 10, 2); S.sessions.push(today); DATA_VER++;
-    const good = sessionWins(today).map(w => w.ic + ':' + w.t);
-    S.sessions = [20, 16, 12, 8].map(k => mk(k, 12)); const bad = mk(0, 12, 7, 3); S.sessions.push(bad); DATA_VER++;
-    const low = sessionWins(bad).map(w => (w.soft ? 'soft:' : '') + w.t);
+    const t = s => sessionGains(s).map(g => g.def.id + ':' + g.t + (g.rec ? ':record' : ''));
+    S.sessions = [20, 16, 12].map(k => mk(k, 12)).concat([mk(2, 12, 10, 3)]); DATA_VER++;
+    const heavy = mk(0, 14, 10, 2); heavy.exos[0].sets[0].pr = true; const good = t(heavy), more = t(mk(0, 12, 12, 3)), low = t(mk(0, 12, 7, 3)), mixed = t(mk(0, 10, 14, 3));
     S.sessions = saved; DATA_VER++;
-    return { good, low };
+    return { good, more, low, mixed };
   });
-  log('Session wins:', JSON.stringify(wins));
-  if (!wins.good.some(t => /^bolt:.*force estimée record \(\+\d+ %\)/.test(t)) || !wins.good.some(t => /^target:Pectoraux : zone de progrès atteinte cette semaine \(5 séries\)/.test(t)) || !wins.low.some(t => /^soft:Légèrement en dessous de ton niveau habituel \(−\d+ %\)/.test(t)) || wins.good.some(t => /En forme/.test(t))) fail('ce qui a progressé en fin de séance');
+  log('Session gains:', JSON.stringify(wins));
+  if (wins.good.join() !== 'dc_haltere:+2\u00a0kg:record' || wins.more.join() !== 'dc_haltere:+6\u00a0rép.' || wins.low.length || wins.mixed.length) fail('ce qui dépasse la dernière fois : charge, répétitions ; rien si c\'est en dessous');
 
   // 5. séance prévue manquée cette semaine : carte de rattrapage ; régularité du mois
   const wd = await page.evaluate(() => weekdayIdx(todayISO()));
@@ -100,8 +98,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { switchTab('today'); S.templates = []; S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; save(); ACT.startCustom(); }); await wait(4400);
   await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(400);
   await page.evaluate(() => { S.draft.exos.forEach(ex => ex.sets.forEach(s => { s.weight = 16; s.reps = 10; s.done = true; })); stopRestTimer(); finalizeSession(); }); await wait(1600);
-  const cel = await page.evaluate(() => [...document.querySelectorAll('.cel .cp-row.win')].map(e => e.dataset.t));
-  log('Celebration:', JSON.stringify(cel)); if (!cel.some(t => /force estimée record/.test(t))) fail('lignes de progrès à la fin de la séance');
+  const cel = await page.evaluate(() => (document.querySelector('.cel-gains') || {}).textContent || '');
+  log('Celebration:', cel); if (!/^Mieux que la dernière fois/.test(cel) || !/\+\d+(,\d+)?\u00a0kg/.test(cel)) fail('la charge montée s\'affiche à la fin de la séance');
   await shot('03_celebration');
 
   await browser.close();

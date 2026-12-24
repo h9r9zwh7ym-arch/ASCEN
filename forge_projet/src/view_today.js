@@ -7,8 +7,6 @@ let liveFocusIdx = 0;
 let focusAnimDir = null;
 let valRoll = {};       // sens du défilement du chiffre modifié (+/−)
 let restReady = false;  // le repos vient de se terminer
-let justDone = null; // {exi, si} : série qui vient d'être validée (animation du point)
-let savedFresh = false; // repos qui suit une validation : la coche « Série N enregistrée » se dessine une fois
 let customEdit = false; // carte du jour : « Modifier » rend la liste éditable (séries, retrait, ajout, enregistrement)
 let heroSnap = null;     // la séance telle qu'avant « Modifier » / « Ajuster » : « Annuler » y revient
 function editSnap(){ if(!customEdit) heroSnap = { custom: clone(S.custom) }; }
@@ -421,563 +419,6 @@ function refreshPickerFooter(){
 // Refonte (séance) : un écran sombre, une chose à la fois. En haut le nom et le chrono, « Terminer » ;
 // la barre (un segment par exercice) ouvre la liste de la séance ; l'altitude en dessous. Changer
 // d'exercice : glisser la carte, toucher « À suivre » ou un exercice de la liste.
-function renderTodayLive(draft){
-  const top = `<div class="sx-top"><div class="sx-clock"><small>${esc(liveName(draft))}</small><span id="liveClock">${fmtClock(liveElapsed(draft))}</span></div>
-    <button class="sx-end nb-done" data-a="finishSession">Terminer</button></div>`;
-  if(!draft.exos.length){
-    return `<div class="content live sx">${top}${emptyHTML("toolbox", "Plus d'exercice", "Tous les exercices ont été retirés. Ajoute-en un pour continuer.")}
-    <div class="btnrow">${hxBtn("btn", 'data-a="addExoOpen"', `${icon("plus")} Ajouter un exercice`)}</div></div>`;
-  }
-  return `<div class="content live sx">${top}
-    <div class="live-head" id="liveHead">${liveHeadHTML(draft)}</div>
-    <div id="focusRegion">${renderFocusRegionInner(draft)}</div>
-  </div>`;
-}
-function liveName(draft){ return draft.name || (draft.source==="custom" ? "Ma séance" : (SESSION_TYPE_MAP[draft.resolvedType||draft.type]||{}).n || "Séance"); }
-function liveCounts(draft){
-  const total = draft.exos.reduce((t,e)=>t+e.sets.length,0);
-  const done = draft.exos.reduce((t,e)=>t+e.sets.filter(s=>s.done).length,0);
-  return { total, done, left: total-done, exosLeft: draft.exos.filter(e=>e.sets.some(s=>!s.done)).length };
-}
-function fmtClock(sec){
-  const h = Math.floor(sec/3600), m = Math.floor(sec/60)%60, x = sec%60;
-  return (h ? h+":"+String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0");
-}
-function elapsedSec(draft){ return Math.max(0, Math.round((Date.now()-Date.parse(draft.startedAt))/1000)); }
-// chrono affiché : figé à la dernière série validée quand tout est fait (la séance est finie, même si
-// l'enregistrement attend)
-function liveElapsed(draft){
-  const last = +draft.lastSetAt || 0;
-  return last && !liveCounts(draft).left ? Math.max(0, Math.round((last-Date.parse(draft.startedAt))/1000)) : elapsedSec(draft);
-}
-function liveHeadHTML(draft){
-  const c = liveCounts(draft), n = draft.exos.length, cur = Math.min(liveFocusIdx, n-1);
-  const segs = draft.exos.map((e,i)=>{
-    const d = e.sets.filter(s=>s.done).length, k = e.sets.length;
-    return `<span class="lp-seg ${i===cur?"current":""} ${d===k?"full":""}"><i style="width:${Math.round(d/k*100)}%"></i></span>`;
-  }).join("");
-  return `<button class="lp-bar" style="--n:${n}" data-a="openOverview" aria-label="Exercice ${cur+1} sur ${n}, ${c.done} ${c.done>1?"séries":"série"} sur ${c.total} ${c.done>1?"faites":"faite"}. Voir les exercices de la séance">${segs}</button>`;
-}
-// prochain exercice qui reste à faire après « from » (en bouclant), ou -1
-function exoFinished0(ex){ return ex.sets.every(s=>s.done); }
-// après un repos : en mode circuit (réglage par défaut) on passe à l'exercice suivant qui
-// reste à faire ; en mode classique on reste sur l'exercice tant qu'il a des séries.
-function circuitMode(){ return S.settings.flow!=="classic"; }
-function restTarget(idx, arrived){
-  if(!S.draft || idx==null || !S.draft.exos[idx]) return -1;
-  const ex = S.draft.exos[idx], left = ex.sets.some(s=>!s.done);
-  if(arrived) return left ? idx : nextUndone(idx);
-  if(circuitMode()) return nextUndone(idx);
-  return left ? idx : nextUndone(idx);
-}
-function restAdvance(idx, arrived){
-  if(!S.draft || !S.draft.startedAt) return;
-  const t = restTarget(idx, arrived);
-  if(t<0) return;
-  if(t!==liveFocusIdx){ focusAnimDir = t>liveFocusIdx || (liveFocusIdx===S.draft.exos.length-1 && t===0) ? "r" : "l"; liveFocusIdx = t; }
-  const v = qs("#v-today"); if(v && currentTab==="today" && v.scrollTop>120) v.scrollTo({ top:0, behavior:"smooth" });
-}
-function nextUndone(from){
-  const ex = S.draft.exos, n = ex.length;
-  for(let k=1;k<=n;k++){ const i = (from+k)%n; if(ex[i].sets.some(s=>!s.done)) return i; }
-  return -1;
-}
-// chronomètre de séance : une seule mise à jour du texte par seconde
-setInterval(()=>{
-  const c = document.getElementById("liveClock");
-  if(c && S.draft && S.draft.startedAt) c.textContent = fmtClock(liveElapsed(S.draft));
-}, 1000);
-
-// anneau du repos : grand, le temps au centre ; à zéro il passe à l'orange (« C'est reparti ») un court instant
-const RING_R = 112, RING_C = 2*Math.PI*RING_R;
-function ringSVG(remain, total, label){
-  const frac = total>0 ? Math.max(0,remain)/total : 0;
-  return `<div class="ring-wrap sx-ring"><svg viewBox="0 0 248 248" aria-hidden="true">
-    <circle class="ring-bg" cx="124" cy="124" r="${RING_R}"/>
-    <circle class="ring-fg" id="ringFg" cx="124" cy="124" r="${RING_R}" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${(RING_C*(1-frac)).toFixed(1)}"/>
-  </svg><div class="ring-label"><div class="ring-sub" id="ringSub">${label||"Repos"}</div><div class="ring-time" id="ringTime" role="timer">${fmtMMSS(Math.max(0,remain))}</div></div></div>`;
-}
-function updateFocusRing(remain, total){
-  const t = qs("#ringTime"), fg = qs("#ringFg");
-  if(!t || !fg) return;
-  t.textContent = fmtMMSS(Math.max(0,remain));
-  const frac = total>0 ? Math.max(0,remain)/total : 0;
-  fg.setAttribute("stroke-dashoffset", (RING_C*(1-frac)).toFixed(1));
-}
-function ringOver(on){
-  const w = qs(".sx-ring"); if(!w) return false;
-  w.classList.toggle("over", on!==false); w.classList.remove("ending");
-  const s = qs("#ringSub"), t = qs("#ringTime"), fg = qs("#ringFg");
-  if(s) s.textContent = on===false ? "Repos" : "C'est reparti";
-  // l'anneau se remplit d'un coup, en orange : c'est le signal
-  if(on!==false){ if(t) t.textContent = "0:00"; if(fg) fg.setAttribute("stroke-dashoffset", "0"); }
-  return true;
-}
-
-function renderFocusRegionInner(draft){
-  const idx = Math.min(liveFocusIdx, draft.exos.length-1);
-  liveFocusIdx = idx;
-  const ex = draft.exos[idx], def = EXO_MAP[ex.exoId];
-  if(warmPending(draft)) return warmCardHTML(draft);
-  if(!liveCounts(draft).left) return sessionCompleteHTML(draft);
-  return renderFocusCard(idx, ex, def);
-}
-// « À suivre » : une ligne qui mène à l'exercice suivant (ou qui dit que c'est le dernier)
-function upNextHTML(idx){
-  const ex = S.draft.exos[idx];
-  const curDone = ex.sets.every(s=>s.done);
-  const ni = nextUndone(idx);
-  if(ni<0 || (ni===idx)) return curDone || ni<0 ? "" : `<div class="sx-next last">Dernier exercice : tu y es presque</div>`;
-  if(curDone) return ""; // le bouton « Exercice suivant » de la carte fait déjà le travail
-  const def = EXO_MAP[S.draft.exos[ni].exoId];
-  return `<button class="sx-next up-next" data-a="focusJump" data-idx="${ni}"><span>À suivre :</span> <b class="un-t">${esc(def.n)}</b></button>`;
-}
-let completeShown = false; // la fête « séance complète » ne se joue qu'une fois
-function sessionCompleteHTML(draft){
-  const c = liveCounts(draft), vol = draft.exos.reduce((t,e)=>t+e.sets.reduce((a,s)=>a+(s.done&&s.weight?s.weight*(s.reps||0):0),0),0);
-  const prs = draft.exos.reduce((t,e)=>t+e.sets.filter(s=>s.pr).length,0);
-  const fresh = !completeShown; completeShown = true;
-  if(fresh) setTimeout(()=>{ const b = qs(".complete-card .cc-trophy"); if(b){ const r = b.getBoundingClientRect(); confettiBurst(r.left+r.width/2, r.top+r.height/2, 90); haptic([30,50,30,50,60]); } }, 250);
-  return `<div class="complete-card ${fresh?"fresh":""}">
-    <div class="cc-rays" aria-hidden="true"></div>
-    <div class="cc-trophy">${medalHTML({ cat:"regular", g:"cup", c:"orange" }, 3)}</div>
-    <div class="cc-title">Séance complète !</div>
-    <div class="cc-sub">Toutes les séries sont validées. Bravo.</div>
-    <div class="cc-stats">
-      <div><b>${c.done}</b><small>séries</small></div>
-      <div><b>${fmtClock(liveElapsed(draft))}</b><small>durée</small></div>
-      <div><b>${vol ? fmtNum(Math.round(vol)) : draft.exos.length}</b><small>${vol ? "kg soulevés" : "exercices"}</small></div>
-      ${prs?`<div><b>${prs}</b><small>record${prs>1?"s":""}</small></div>`:""}
-    </div>
-    <button class="btn big" data-a="finishSession">${icon("check")} Enregistrer la séance</button>
-    ${hxBtn("btn ghost sm", 'style="margin-top:6px" data-a="addExoOpen"', `${icon("plus")} Ajouter un exercice`)}
-  </div>`;
-}
-
-// ---------- chronomètre des exercices en secondes (planche, chaise, suspension…) ----------
-// 3-2-1 de préparation, puis décompte de la durée visée ; à zéro la série est validée
-// toute seule (mains libres). « Arrêter » valide avec le temps réellement tenu.
-let hold = null, holdTimer = null;
-const HOLD_R = 76, HOLD_C = 2*Math.PI*HOLD_R;
-function holdCardHTML(idx, ex, def, si, header, animClass, setDots){
-  const prep = hold.phase==="prep";
-  const left = prep ? 3 : Math.max(0, Math.ceil(hold.target - (Date.now()-hold.t0)/1000));
-  return `<div class="focus-card holding sx-card sx-hold r-${regionOf(def)} ${animClass}">${header}
-    <div class="fc-phase">${prep?"Mets-toi en position":"Tiens bon !"} · série ${si+1} / ${ex.sets.length}</div>
-    <div class="ring-wrap hold-wrap ${prep?"prep":""}"><svg viewBox="0 0 172 172">
-      <circle class="ring-bg" cx="86" cy="86" r="${HOLD_R}"/>
-      <circle class="ring-fg" id="holdFg" cx="86" cy="86" r="${HOLD_R}" stroke-dasharray="${HOLD_C.toFixed(1)}" stroke-dashoffset="${prep?HOLD_C.toFixed(1):"0"}"/>
-    </svg><div class="ring-label"><div class="ring-time" id="holdTime">${prep?left:fmtMMSS(left)}</div><div class="ring-sub" id="holdSub">${prep?"prêt…":`sur ${hold.target} s`}</div></div></div>
-    <div class="sx-grow"></div>
-    ${setDots(si)}
-    <div class="hold-actions">
-      ${prep ? `<button class="btn big validate hold-stop" data-a="holdStop">Annuler</button>` : hxBtn("btn big validate hold-stop", 'data-a="holdStop"', "S'arrêter")}
-    </div>
-  </div>`;
-}
-function holdTick(){
-  if(!hold || !S.draft || !S.draft.startedAt || !S.draft.exos[hold.exi]){ clearInterval(holdTimer); hold = null; return; }
-  const now = Date.now();   // horloge murale : juste même après un verrouillage de l'écran
-  if(hold.phase==="prep"){
-    const left = 3 - Math.floor((now-hold.t0)/1000);
-    if(left<=0){ hold.phase = "hold"; hold.t0 = now; sfx("count"); haptic(35); refreshFocusRegion(); return; }
-    if(left!==hold.lastTick){ hold.lastTick = left; sfx("restTick"); const t = qs("#holdTime"); if(t){ t.textContent = left; t.classList.remove("tick"); void t.offsetWidth; t.classList.add("tick"); } }
-    return;
-  }
-  const el = (now-hold.t0)/1000, remain = Math.max(0, hold.target-el);
-  const t = qs("#holdTime"), fg = qs("#holdFg");
-  if(t) t.textContent = fmtMMSS(Math.ceil(remain));
-  if(fg) fg.setAttribute("stroke-dashoffset", (HOLD_C*(1-Math.min(1, el/hold.target))).toFixed(1));
-  const s = Math.ceil(remain);
-  if(s<=3 && s>0 && s!==hold.lastTick){ hold.lastTick = s; sfx("restTick"); haptic(10); const w = qs(".hold-wrap"); if(w) w.classList.add("ending"); }
-  if(remain<=0) holdFinish(hold.target);
-}
-function holdFinish(secs){
-  const h = hold; clearInterval(holdTimer); hold = null;
-  if(!h || !S.draft || !S.draft.exos[h.exi]) return;
-  const st = S.draft.exos[h.exi].sets.find(s=>!s.done);
-  // arrêté avant la fin : on garde le temps tenu et la durée visée (rappelée et adaptée la prochaine fois)
-  if(st){ st.reps = Math.max(1, Math.round(secs)); if(st.reps<h.target) st.goal = h.target; else delete st.goal; }
-  ACT.validateSet({ exi:String(h.exi) });
-}
-
-// ---------- ressenti de la série (répétitions en réserve), facultatif, pendant le repos ----------
-function effortHTML(){
-  const src = restState && restState.src; if(!src || !S.draft || !S.draft.exos[src.exi]) return "";
-  const st = S.draft.exos[src.exi].sets[src.si]; if(!st) return "";
-  const timed = isTimed(EXO_MAP[S.draft.exos[src.exi].exoId]);
-  const opts = timed ? [[3,"Difficile"],[2,"Moyen"],[1,"Facile"]] : [[3,"0"],[2,"1–2"],[1,"3 ou +"]];
-  return `<div class="effort" role="group" aria-label="Ressenti de la série">
-    <div class="ef-q">${timed?"Comment c'était ?":"Répétitions en réserve ?"}</div>
-    <div class="ef-opts">${opts.map(([v,l])=>`<button class="${st.effort===v?"on":""}" data-a="setEffort" data-v="${v}" aria-pressed="${st.effort===v}">${l}</button>`).join("")}</div>
-  </div>`;
-}
-
-function lastTimeHTML(exoId, hasNote){
-  const last = lastPerformance(exoId);
-  // première fois : le conseil de l'exercice (note) le dit déjà, on ne le répète pas
-  if(!last) return hasNote ? "" : `<div class="fc-last">Première séance : prends tes repères</div>`;
-  const done = last.exo.sets.filter(s=>s.done);
-  const w = done[0] && done[0].weight;
-  return `<div class="fc-last">La dernière fois (${fmtRelative(last.session.date)}) : ${done.map(s=>s.reps).join(" · ")}${loadSuffix(EXO_MAP[exoId], w)}</div>`;
-}
-
-// « À battre » (réglage Motivation) : la cible du jour face à la même série la dernière fois,
-// et un retour immédiat quand la saisie la dépasse
-// un toucher dans un menu (modale centrée) le referme ; l'étoile d'une fiche, non
-function closeModalIfMenu(){ const o = qs("#overlay"); if(o && o.dataset.kind==="modal" && qs("#overlay .menu-list")) closeSheet(); }
-// la note « une répétition de plus que la dernière fois » double la ligne « à battre » : une seule suffit
-function noteIsBeat(ex){ return S.settings.beat!==false && (ex.deload || /^Objectif : /.test(ex.note||"")); }
-let beatWinKey = ""; // série déjà annoncée « mieux » : l'animation ne rejoue pas à chaque +/−
-function beatLineHTML(ex, def, si, st){
-  const ref = isStretch(def) ? null : beatRef(ex.exoId, si);
-  if(!ref) return lastTimeHTML(ex.exoId, !!ex.note);
-  const u = isTimed(def) ? " s" : "", refTxt = `${ref.reps}${u}${ref.goal>ref.reps ? ` sur ${ref.goal} s` : ""}${loadSuffix(def, ref.weight)}`;
-  const key = ex.exoId+":"+si, gap = daysBetween(ref.date, todayISO());
-  // semaine allégée : pas de record à battre, on garde de la marge
-  if(ex.deload) return `<div class="fc-beat dl">${ii("leaf")}<span>Semaine allégée : vise <b>${st.reps}${u}</b>${loadSuffix(def, st.weight)}, sans aller à fond <small>(la dernière fois : ${refTxt})</small></span></div>`;
-  // après 3 semaines sans l'exercice, on ne cherche pas à battre : on retrouve son niveau (la force revient vite)
-  if(gap>=21) return `<div class="fc-beat">${ii("repeat")}<span>Reprise après ${gap} jours : vas-y progressivement <small>(la dernière fois : ${refTxt})</small></span></div>`;
-  if(beatCmp(def, st, ref)>0){ const pop = beatWinKey!==key; beatWinKey = key; return `<div class="fc-beat win${pop ? " pop" : ""}">${ii("trendUp")}<span>Ça bat la dernière fois <small>(${refTxt})</small></span></div>`; }
-  // plus fatigué qu'à la dernière fois : un peu en dessous peut valoir mieux, et on le dit
-  const fN = liveFatigue(S.draft, ex);
-  if(ref.goal<=ref.reps && beatTired(def, st, ref, fN)){ const pop = beatWinKey!==key; beatWinKey = key; return `<div class="fc-beat win${pop ? " pop" : ""}">${ii("trendUp")}<span>Mieux que la dernière fois, fatigue comprise <small>(${refTxt})</small></span></div>`; }
-  if(beatWinKey===key) beatWinKey = "";
-  if(ref.goal<=ref.reps && fN<(ref.f||1)-.06) return `<div class="fc-beat">${ii("target")}<span>La dernière fois : <b>${refTxt}</b> <small>(tu étais plus frais)</small></span></div>`;
-  // exercice tenu arrêté avant la fin la dernière fois : un simple rappel, pas de « à battre »
-  if(ref.goal>ref.reps) return `<div class="fc-beat">${ii("target")}<span>La dernière fois : <b>${ref.reps} s</b> sur ${ref.goal} s</span></div>`;
-  // simple rappel de la même série la dernière fois (un « à battre » se lisait comme un record, qui reste géré par isNewPR)
-  return `<div class="fc-beat">${ii("target")}<span>La dernière fois : <b>${refTxt}</b></span></div>`;
-}
-const SX_PM = d=>`<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${d>0?"M9 3v12M3 9h12":"M3 9h12"}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-const SX_CHECK = `<svg class="sx-ck" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5" pathLength="1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const SX_DOTS = `<svg viewBox="0 0 20 4" aria-hidden="true"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="10" cy="2" r="2" fill="currentColor"/><circle cx="18" cy="2" r="2" fill="currentColor"/></svg>`;
-// le mouvement, joué deux fois à l'arrivée sur l'exercice puis au repos (rien ne tourne en boucle pendant une heure)
-function sxAnim(def){ return def._sxa || (def._sxa = exoAnimSVG(def).replace(/repeatCount="indefinite"/g, 'repeatCount="2"')); }
-// valeur courte d'une série : « 10 × 14 », « 12 », « 30 s »
-function sxSetVal(def, s){
-  if(isTimed(def)) return `${s.reps??"–"} s`;
-  const lt = loadableTypeOf(def);
-  return lt && lt!=="bands" && s.weight ? `${s.reps??"–"} × ${fmtDec(s.weight)}` : `${s.reps??"–"}`;
-}
-function sxSetSpeech(def, s){
-  if(isTimed(def)) return `${s.reps||0} secondes`;
-  const lt = loadableTypeOf(def);
-  return `${nb(s.reps||0, "répétition")}${lt && lt!=="bands" && s.weight ? ` à ${fmtDec(s.weight)} kilos` : lt==="bands" && s.weight ? `, ${bandLabel(s.weight)}` : ""}`;
-}
-// les séries de l'exercice : faites (✓, touchées = corriger), en cours (cadre orange), à venir
-function sxSetsHTML(idx, ex, def, si, jd){
-  const n = ex.sets.length, cols = n<=5 ? n : Math.ceil(n/2);
-  return `<div class="sx-sets${cols>=5?" many":""}" style="--n:${cols}">${ex.sets.map((s,i)=>{
-    const lbl = `Série ${i+1}`;
-    if(s.done) return `<button class="sx-set done${s.pr?" pr":""}${i===jd?" just":""}" data-a="editDoneSets" data-exi="${idx}" aria-label="${lbl} faite : ${sxSetSpeech(def, s)}${s.pr?", record":""}. Corriger"><small>${s.pr?ii("bolt"):SX_CHECK}${lbl}</small><b>${sxSetVal(def, s)}</b></button>`;
-    if(i===si) return `<div class="sx-set cur" aria-current="step"><small>${lbl}</small><b aria-hidden="true">&nbsp;</b></div>`;
-    return `<div class="sx-set"><small>${lbl}</small><b class="dim">—</b></div>`;
-  }).join("")}</div>`;
-}
-function renderFocusCard(idx, ex, def){
-  const animClass = focusAnimDir==="r" ? "anim-r" : focusAnimDir==="l" ? "anim-l" : "";
-  focusAnimDir = null;
-  const jd = justDone && justDone.exi===idx ? justDone.si : -1;
-  justDone = null;
-  const resting = restState && restState.exoIdx===idx;
-  const allDone = ex.sets.every(s=>s.done);
-  // l'exercice : le mouvement (toucher = fiche et technique), son nom, ••• pour les options
-  const header = `<div class="sx-ex">
-      <button class="sx-pic fc-info" data-a="showExoInfo" data-id="${def.id}" aria-label="${esc(def.n)} : fiche et technique">${sxAnim(def)}</button>
-      <h2 class="sx-name fc-name">${esc(def.n)}</h2>
-      <button class="sx-menu fc-menu" aria-label="Options de l'exercice : technique, remplacer, ajouter une série" data-a="focusMenu" data-idx="${idx}">${SX_DOTS}</button>
-    </div>`;
-  const sets = si => sxSetsHTML(idx, ex, def, si, jd);
-
-  if(resting){
-    const remain = Math.max(0, Math.round((restState.endAt-Date.now())/1000));
-    const tIdx = restTarget(restState.exoIdx, restState.arrived), tEx = tIdx>=0 ? S.draft.exos[tIdx] : null;
-    const next = tEx && tEx.sets.find(s=>!s.done), nDef = tEx && EXO_MAP[tEx.exoId];
-    const src = restState.src, srcEx = src && S.draft.exos[src.exi];
-    const fresh = savedFresh; savedFresh = false;
-    const saved = srcEx && srcEx.sets[src.si] ? `<button class="sx-saved${fresh ? " fresh" : ""}" data-a="editDoneSets" data-exi="${src.exi}" aria-label="Série ${src.si+1} enregistrée. Corriger ou annuler"><span class="sx-okdot">${SX_CHECK}</span><span>Série ${src.si+1} enregistrée</span></button>` : "";
-    const upcoming = next ? `<div class="sx-upcard fc-next"><span class="sx-uptile">${exoPicto(nDef)}</span><div class="grow"><b>${esc(nDef.n)}</b>
-        <small>À suivre · série ${tEx.sets.indexOf(next)+1} · ${sxSetVal(nDef, next)}${loadableTypeOf(nDef) && loadableTypeOf(nDef)!=="bands" && next.weight ? " kg" : isTimed(nDef) ? "" : " rép."}</small></div></div>` : "";
-    return `<div class="focus-card resting sx-card sx-rest r-${regionOf(def)} ${animClass}">
-      ${saved}
-      ${ringSVG(remain, restState.totalSec)}
-      <div class="ring-adjust sx-adj"><button data-a="restAdjust" data-d="-15" aria-label="Retirer 15 secondes">−15 s</button><button data-a="restAdjust" data-d="15" aria-label="Ajouter 15 secondes">+15 s</button></div>
-      ${effortHTML()}
-      <div class="sx-grow"></div>
-      ${upcoming}
-      <button class="btn big sx-skip skip" data-a="restSkip">Passer le repos</button>
-    </div>`;
-  }
-
-  if(allDone){
-    const ni = nextUndone(idx), nd = ni>=0 ? EXO_MAP[S.draft.exos[ni].exoId] : null;
-    return `<div class="focus-card sx-card r-${regionOf(def)} ${animClass}">${header}
-      <div class="sx-grow"></div>
-      <div class="sx-done fc-done-t"><span class="sx-okdot">${SX_CHECK}</span>Exercice terminé</div>
-      ${sets(-1)}
-      <div class="fc-quiet"><button data-a="addSetFocus" data-exi="${idx}">Ajouter une série</button></div>
-      ${nd ? `<button class="btn big next-exo" data-a="focusJump" data-idx="${ni}"><span class="ne-k">Exercice suivant</span><span class="ne-n">${esc(nd.n)}</span></button>` : ""}
-    </div>`;
-  }
-
-  const si = ex.sets.findIndex(s=>!s.done);
-  const st = ex.sets[si];
-  if(hold && hold.exi===idx) return holdCardHTML(idx, ex, def, si, header, animClass, sets);
-  const rr = restReady; restReady = false; // animation « c'est reparti » après le repos
-  setTimeout(()=>{ valRoll = {}; }, 0);
-  const note = ex.note && !noteIsBeat(ex) ? `<div class="sx-note exo-note">${esc(ex.note)}${ex.harder&&EXO_MAP[ex.harder]&&!ex.sets.some(s=>s.done)?` <button class="note-act" data-a="swapHarder" data-idx="${idx}">Essayer maintenant</button>`:""}</div>` : "";
-  return `<div class="focus-card sx-card r-${regionOf(def)} ${animClass}" data-exi="${idx}">${header}${note}
-    <div class="sx-grow"></div>
-    ${sets(si)}
-    ${sxStepsHTML(idx, ex, def, si, st)}
-    ${upNextHTML(idx)}
-    ${isTimed(def)
-      ? `${hxBtn(`btn big validate hold-go ${rr?"ready":""}`, `data-a="holdStart" data-exi="${idx}" data-si="${si}"`, `${icon("timer")} Lancer le chrono · ${st.reps||30} s`)}
-         ${hxBtn("btn ghost sm hold-skip", `data-a="validateSet" data-exi="${idx}"`, "Valider sans chrono")}`
-      : hxBtn(`btn big validate ${rr?"ready":""}`, `data-a="validateSet" data-exi="${idx}"`, "Valider la série")}
-  </div>`;
-}
-// ---------- échauffement (réglage « Échauffement ») ----------
-// Avant le premier exercice : 4 mouvements de 30 s sans matériel, choisis d'après les régions que la séance
-// travaille (une séance de bras n'échauffe que le haut du corps). Chrono guidé ; « Passer » à tout moment.
-// chaque mouvement d'échauffement est montré par l'animation d'un exercice proche, sans matériel
-// ([rig de data_rigs.js, exercice de référence pour la posture et la durée])
-const WARM_ANIM = {
-  "Cercles de bras":["warm_bras", "elevations_frontales"], "Pompes contre un mur":["pompes_mur"], "Ouvertures de bras":["elevations_laterales"],
-  "Rotations des épaules":["shrugs_halteres"], "Serrer les omoplates":["warm_omoplates", "face_pull_elastique"], "Rotations des poignets":["etir_avantbras"],
-  "Squats au poids du corps":["squat_pdc"], "Balancements de jambe":["warm_jambe", "montees_genoux"], "Cercles de hanches":["warm_hanches", "shrugs_halteres"],
-  "Montées sur pointes":["mollets_pdc"], "Rotations du buste":["woodchopper_haltere"], "Chat-vache":["etir_chat_vache"], "Montées de genoux":["montees_genoux"],
-};
-const WARM_DEFS = {};
-function warmDef(name){
-  if(WARM_DEFS[name]) return WARM_DEFS[name];
-  const w = WARM_ANIM[name], base = w && EXO_MAP[w[1] || w[0]];
-  return (WARM_DEFS[name] = base ? Object.assign({}, base, { id:w[0], equip:["bodyweight"], _load:null, _sxa:undefined }) : null);
-}
-const WARM_MOVES = {
-  push: [["Cercles de bras", 30], ["Pompes contre un mur", 30], ["Ouvertures de bras", 30]],
-  pull: [["Rotations des épaules", 30], ["Serrer les omoplates", 30], ["Rotations des poignets", 30]],
-  legs: [["Squats au poids du corps", 30], ["Balancements de jambe", 30], ["Cercles de hanches", 30], ["Montées sur pointes", 30]],
-  core: [["Rotations du buste", 30], ["Chat-vache", 30], ["Montées de genoux", 30]],
-};
-function warmPlan(draft){
-  const w = {};
-  draft.exos.forEach(ex=>{ const d = EXO_MAP[ex.exoId]; if(!d || isStretch(d)) return; const r = regionOf(d); w[r] = (w[r]||0) + ex.sets.length; });
-  const regs = Object.keys(w).sort((a, b)=>w[b]-w[a]); if(!regs.length) regs.push("core");
-  // chacune son tour, de la plus travaillée à la moins travaillée
-  const out = [];
-  for(let k = 0; out.length<4 && k<4; k++) regs.forEach(r=>{ const m = WARM_MOVES[r][k]; if(m && out.length<4) out.push(m); });
-  for(let k = 0; out.length<4 && k<4; k++) regs.forEach(r=>{ WARM_MOVES[r].forEach(m=>{ if(out.length<4 && !out.includes(m)) out.push(m); }); });
-  return out.map(m=>m.slice());
-}
-function warmStart(draft){ if(S.settings.warmup && draft.exos.length) draft.warm = { moves:warmPlan(draft), i:0, end:0 }; }
-function warmPending(draft){ return !!(draft.warm && draft.warm.moves && !draft.exos.some(e=>e.sets.some(s=>s.done))); }
-function warmRemain(W){ const m = W.moves[W.i]; return W.end ? Math.max(0, Math.ceil((W.end-Date.now())/1000)) : m[1]; }
-function warmCardHTML(draft){
-  const W = draft.warm, cur = W.moves[W.i], total = W.moves.reduce((t, m)=>t+m[1], 0);
-  return `<div class="focus-card sx-card sx-warm">
-    ${warmDef(cur[0]) ? `<div class="sx-wanim">${exoAnimSVG(warmDef(cur[0]))}</div>` : ""}
-    <div class="sx-wh"><small>Échauffement</small><b>${esc(cur[0])}</b></div>
-    ${ringSVG(warmRemain(W), cur[1], `${W.i+1} sur ${W.moves.length}`)}
-    <ol class="sx-wl">${W.moves.map((m, i)=>`<li class="${i<W.i ? "done" : i===W.i ? "cur" : ""}"><span>${esc(m[0])}</span><b class="num">${m[1]} s</b></li>`).join("")}</ol>
-    <div class="sx-grow"></div>
-    ${W.end ? "" : `<button class="btn big validate" data-a="warmGo">Lancer · ${Math.round(total/60)} min</button>`}
-    <button class="btn big sx-skip skip" data-a="warmSkip">Passer l'échauffement</button>
-  </div>`;
-}
-function warmFinish(){ if(!S.draft) return; delete S.draft.warm; save(); refreshFocusRegion(); }
-setInterval(()=>{
-  const W = S.draft && S.draft.startedAt && S.draft.warm; if(!W || !W.end || !W.moves) return;
-  const left = warmRemain(W);
-  if(left>0){ if(currentTab==="today") updateFocusRing(left, W.moves[W.i][1]);
-    if(left<=3 && left!==W.tick && !document.hidden){ W.tick = left; sfx("restTick"); } return; }
-  if(W.i>=W.moves.length-1){ sfx("restEnd"); haptic(20); warmFinish(); toast("Échauffement terminé", "check"); return; }
-  W.i++; W.end = Date.now() + W.moves[W.i][1]*1000; W.tick = 0; save(); sfx("set"); haptic(12);
-  if(currentTab==="today") refreshFocusRegion();
-}, 250);
-
-// la charge puis les répétitions : gros chiffres, gros boutons ; en bas, la série à battre
-function sxStepsHTML(idx, ex, def, si, st){
-  const lt = loadableTypeOf(def), bands = lt==="bands", timed = isTimed(def);
-  const at = `data-exi="${idx}" data-si="${si}"`;
-  const wRow = !lt ? "" : `<div class="big-stepper sx-row">
-      <button class="sx-pm" aria-label="${bands?"Élastique plus léger":"Charge plus légère"}" data-a="stepWeight" ${at} data-d="-1">${SX_PM(-1)}</button>
-      <div class="sx-val"><small>${bands?"Élastique":"Charge"}</small>${bands
-        ? `<span class="bs-val band-val" aria-live="polite">${st.weight?bandLabel(st.weight):"–"}</span>`
-        : `<div class="bs-val" role="spinbutton" tabindex="0" aria-label="Charge" aria-valuenow="${st.weight||0}" data-f="weight" ${at}><b>${st.weight!=null?fmtDec(st.weight):"–"}</b><span>kg</span></div>`}</div>
-      <button class="sx-pm" aria-label="${bands?"Élastique plus fort":"Charge plus lourde"}" data-a="stepWeight" ${at} data-d="1">${SX_PM(1)}</button>
-    </div>`;
-  // exercice tenu : la règle des secondes remplace le − / + ; le chiffre reste en blanc, comme les autres exercices
-  const rRow = timed ? `<div class="big-stepper sx-row sx-durrow">
-      <div class="sx-val"><small>Secondes</small><div class="bs-val" aria-hidden="true" id="durNum"><b>${st.reps??"–"}</b></div>
-      <div class="dur-dial" tabindex="0" role="slider" aria-label="Durée en secondes" aria-valuemin="${DUR_MIN}" aria-valuemax="${DUR_MAX}" aria-valuenow="${st.reps||30}" data-v="${st.reps||30}" ${at}><canvas></canvas><i></i></div></div>
-    </div>` : `<div class="big-stepper sx-row">
-      <button class="sx-pm" aria-label="Une répétition de moins" data-a="stepReps" ${at} data-d="-1">${SX_PM(-1)}</button>
-      <div class="sx-val"><small>Répétitions</small><div class="bs-val" role="spinbutton" tabindex="0" aria-label="Répétitions" aria-valuenow="${st.reps||0}" data-f="reps" ${at}><b>${st.reps??"–"}</b></div></div>
-      <button class="sx-pm" aria-label="Une répétition de plus" data-a="stepReps" ${at} data-d="1">${SX_PM(1)}</button>
-    </div>`;
-  const hint = S.settings.beat===false ? lastTimeHTML(ex.exoId, !!ex.note) : beatLineHTML(ex, def, si, st);
-  return `<div class="sx-steps">${wRow}${rRow}${hint ? `<div class="sx-hint" aria-live="polite">${hint}</div>` : ""}</div>`;
-}
-// +/− sans tout redessiner : seules les séries et les compteurs changent (le mouvement continue)
-// ---------- saisie en un geste ----------
-// Glisser vers le haut ou le bas sur le chiffre (répétitions ou charge) le fait défiler d'un cran tous les 46 px,
-// avec un petit son à chaque cran ; lâcher enregistre. (Les secondes d'un exercice tenu ont leur règle.)
-const VAL_PX = 46, DUR_PX = 22, DUR_MIN = 15, DUR_MAX = 600;   // px par cran : chiffre, règle (5 s)
-let valDrag = null;
-function valDragStep(def, f, v, n){
-  if(f==="weight"){ let w = v||0; for(let i=0;i<Math.abs(n);i++) w = stepWeightValue(def, w, Math.sign(n)); return w; }
-  return Math.max(0, Math.min(999, (v||0) + n));
-}
-document.addEventListener("pointerdown", e=>{
-  const b = e.target.closest && e.target.closest('.sx-steps .bs-val[data-f]'); if(!b || !S.draft) return;
-  const ex = S.draft.exos[+b.dataset.exi], st = ex && ex.sets[+b.dataset.si], def = ex && EXO_MAP[ex.exoId]; if(!st || !def) return;
-  valDrag = { b, ex, st, def, f:b.dataset.f, si:+b.dataset.si, exi:+b.dataset.exi, y:e.clientY, v0:b.dataset.f==="weight" ? st.weight : st.reps, n:0, moved:false, id:e.pointerId };
-});
-document.addEventListener("pointermove", e=>{
-  const D = valDrag; if(!D || e.pointerId!==D.id) return;
-  const dy = D.y - e.clientY;
-  if(!D.moved){ if(Math.abs(dy)<8) return; D.moved = true; D.b.classList.add("dragging"); try{ D.b.setPointerCapture(e.pointerId); }catch(err){} }
-  e.preventDefault();
-  const n = Math.round(dy/VAL_PX); if(n===D.n) return;
-  const v = valDragStep(D.def, D.f, D.v0, n), prev = valDragStep(D.def, D.f, D.v0, D.n); D.n = n;
-  if(v===prev) return;
-  D.v = v; const t = qs("b", D.b); if(t) t.textContent = D.f==="weight" ? fmtDec(v) : v;
-  sfx("step", v>prev); haptic(5);
-}, { passive:false });
-const valDragEnd = e=>{
-  const D = valDrag; if(!D || (e && e.pointerId!==D.id)) return; valDrag = null;
-  if(!D.moved) return;
-  D.b.classList.remove("dragging");
-  if(D.v==null || D.v===D.v0) return;
-  D.ex.sets.forEach((s,i)=>{ if(i>=D.si && !s.done && (D.f==="weight" ? s.weight : s.reps)===D.v0){ if(D.f==="weight") s.weight = D.v; else s.reps = D.v; } });
-  if(D.f==="weight") D.st.weight = D.v; else D.st.reps = D.v;
-  save(); if(!patchFocusSteps(D.exi)) refreshFocusRegion();
-};
-document.addEventListener("pointerup", valDragEnd); document.addEventListener("pointercancel", valDragEnd);
-document.addEventListener("keydown", e=>{
-  const b = e.target.closest && e.target.closest('.sx-steps .bs-val[data-f]'); if(!b || !S.draft) return;
-  const k = e.key==="ArrowUp" ? 1 : e.key==="ArrowDown" ? -1 : 0; if(!k) return; e.preventDefault();
-  ACT[b.dataset.f==="weight" ? "stepWeight" : "stepReps"]({ exi:b.dataset.exi, si:b.dataset.si, d:String(k) });
-});
-
-// ---------- règle des secondes (exercices tenus) ----------
-// Une règle qui défile sous le doigt, comme le minuteur d'iOS : un trait toutes les 5 s, un chiffre toutes les 30 s,
-// l'élan continue puis s'arrête sur un cran. 15 s minimum. Posée à la place du − / + dans la carte de l'exercice.
-function fmtDur(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
-function mountDurDial(dial){
-  if(dial._on) return; dial._on = true;
-  const STEP = DUR_PX, cv = qs("canvas", dial), num = qs("#durNum b"), exi = +dial.dataset.exi, si = +dial.dataset.si;
-  const start = Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round((+dial.dataset.v||30)/5)*5));
-  const P0 = DUR_MIN/5*STEP, P1 = DUR_MAX/5*STEP;
-  let pos = start/5*STEP, vel = 0, drag = null, raf = 0, last = start, saved = +dial.dataset.v;
-  const val = ()=>Math.round(pos/STEP)*5;
-  function draw(){
-    const w = dial.clientWidth, h = dial.clientHeight, r = window.devicePixelRatio || 1; if(!w || !dial.isConnected) return;
-    if(cv.width!==Math.round(w*r)){ cv.width = Math.round(w*r); cv.height = Math.round(h*r); }
-    const g = cv.getContext("2d"), cs = getComputedStyle(dial), on = cs.getPropertyValue("--tint").trim() || "#BC5736", off = cs.color;
-    g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h);
-    const c = w/2, sec = val();
-    g.lineCap = "round"; g.textAlign = "center"; g.font = "600 12px ui-rounded,-apple-system,system-ui,sans-serif";
-    for(let s = DUR_MIN; s<=DUR_MAX; s+=5){
-      const x = c + s/5*STEP - pos; if(x<-12 || x>w+12) continue;
-      const major = s%30===0, a = s<=sec;
-      g.strokeStyle = g.fillStyle = a ? on : off; g.globalAlpha = a ? 1 : .4; g.lineWidth = major ? 2.6 : 1.8;
-      g.beginPath(); g.moveTo(x, major ? h*.4 : s%15===0 ? h*.5 : h*.56); g.lineTo(x, h*.84); g.stroke();
-      if(major) g.fillText(s<60 ? String(s) : fmtDur(s), x, h*.26);
-    }
-    g.globalAlpha = 1;
-    if(sec!==last){ last = sec; if(num) num.textContent = sec; dial.setAttribute("aria-valuenow", sec); sfx("step", true); haptic(4); }
-  }
-  const clamp = ()=>{ pos = Math.max(P0, Math.min(P1, pos)); };
-  // valeur posée : elle vaut pour cette série et les suivantes non validées, et le chrono la reprend
-  const commit = ()=>{
-    const v = val(); if(v===saved || !S.draft || !S.draft.exos[exi]) return; saved = v;
-    const ex = S.draft.exos[exi]; ex.sets.forEach((s,i)=>{ if(i>=si && !s.done) s.reps = v; });
-    save();
-    const hg = qs(".hold-go"); if(hg) hg.innerHTML = `${icon("timer")} Lancer le chrono · ${v} s${hg.tagName==="LABEL"?HX_INPUT:""}`;
-    const sx = qs(".sx-sets"); if(sx){ const def = EXO_MAP[ex.exoId]; sx.outerHTML = sxSetsHTML(exi, ex, def, si, -1); }
-  };
-  const glide = ()=>{
-    if(Math.abs(vel)>.4){ pos += vel; vel *= .9; clamp(); draw(); raf = requestAnimationFrame(glide); return; }
-    const t = Math.round(pos/STEP)*STEP; pos += (t-pos)*.35; draw();
-    if(Math.abs(t-pos)>.3) raf = requestAnimationFrame(glide); else { pos = t; draw(); commit(); }
-  };
-  dial.addEventListener("pointerdown", e=>{ cancelAnimationFrame(raf); drag = { x:e.clientX, t:performance.now() }; vel = 0; try{ dial.setPointerCapture(e.pointerId); }catch(err){} });
-  dial.addEventListener("pointermove", e=>{ if(!drag) return; const dx = e.clientX-drag.x, now = performance.now(); pos -= dx; clamp(); vel = -dx/Math.max(8, now-drag.t)*16; drag = { x:e.clientX, t:now }; draw(); });
-  const up = ()=>{ if(!drag) return; drag = null; if(reducedMotion()) vel = 0; raf = requestAnimationFrame(glide); };
-  dial.addEventListener("pointerup", up); dial.addEventListener("pointercancel", up);
-  dial.addEventListener("keydown", e=>{ const k = e.key==="ArrowRight" || e.key==="ArrowUp" ? 1 : e.key==="ArrowLeft" || e.key==="ArrowDown" ? -1 : 0; if(!k) return; e.preventDefault(); pos += k*STEP; clamp(); draw(); commit(); });
-  requestAnimationFrame(draw);
-}
-// la règle se pose dès que la carte de l'exercice tenu est dessinée
-new MutationObserver(()=>{ const d = document.querySelector(".sx-durrow .dur-dial:not(._m)"); if(d){ d.classList.add("_m"); mountDurDial(d); } })
-  .observe(document.getElementById("app") || document.body, { childList:true, subtree:true });
-
-function patchFocusSteps(idx){
-  const card = qs("#focusRegion .sx-card[data-exi]");
-  if(!card || card.dataset.exi!==String(idx) || hold || (restState && restState.exoIdx===idx) || !S.draft || !S.draft.exos[idx]) return false;
-  const ex = S.draft.exos[idx], si = ex.sets.findIndex(s=>!s.done); if(si<0) return false;
-  const def = EXO_MAP[ex.exoId], a = qs(".sx-sets", card), b = qs(".sx-steps", card);
-  if(!a || !b) return false;
-  const old = {}; ["weight","reps"].forEach(f=>{ const t = qs(`.bs-val[data-f="${f}"] b`, b) || (f==="weight" && qs(".band-val", b)); if(t) old[f] = rollVal(t); });
-  a.outerHTML = sxSetsHTML(idx, ex, def, si, -1);
-  b.outerHTML = sxStepsHTML(idx, ex, def, si, ex.sets[si]);
-  // le chiffre modifié roule (seuls les chiffres qui changent), dans le sens du changement
-  const nb = qs(".sx-steps", card), dir = valRoll.d==="down" ? -1 : 1;
-  if(nb) ["weight","reps"].forEach(f=>{ const t = qs(`.bs-val[data-f="${f}"] b`, nb) || (f==="weight" && qs(".band-val", nb)); if(t && old[f]!=null && rollVal(t)!==old[f]) rollText(t, old[f], rollVal(t), valRoll.f===f ? dir : 1); });
-  // exercice tenu : le bouton du chrono suit la durée choisie
-  const hg = qs(".hold-go", card); if(hg) hg.innerHTML = `${icon("timer")} Lancer le chrono · ${ex.sets[si].reps||30} s${hg.tagName==="LABEL"?HX_INPUT:""}`;
-  setTimeout(()=>{ valRoll = {}; }, 0);
-  return true;
-}
-
-function refreshFocusRegion(){
-  const el = qs("#focusRegion");
-  if(!el || !S.draft || !S.draft.startedAt) return;
-  if(typeof moRememberRing==="function") moRememberRing();
-  el.innerHTML = renderFocusRegionInner(S.draft);
-  // chaque état (série, repos, exercice terminé) est un écran : il commence en haut
-  const v = qs("#v-today"); if(v && v.scrollTop && currentTab==="today") v.scrollTop = 0;
-  const head = qs("#liveHead");
-  if(head){
-    // la barre part de l'ancienne valeur pour que le progrès se voie
-    const oldW = qsa(".lp-seg i", head).map(i=>i.style.width);
-    head.innerHTML = liveHeadHTML(S.draft);
-    const segs = qsa(".lp-seg i", head);
-    if(oldW.length===segs.length && !reducedMotion()){
-      // la barre part de l'ancienne largeur (Web Animations : pas de mise en page forcée)
-      segs.forEach((i,k)=>{ const to = i.style.width; if(to===oldW[k]) return; i.parentElement.classList.add("grew");
-        // échelle horizontale plutôt que largeur : animée par le compositeur, sans mise en page à chaque image
-        const r0 = parseFloat(oldW[k])||0, r1 = parseFloat(to)||0;
-        if(i.animate && r1>0) try{ i.style.transition = "none"; i.style.transformOrigin = "left center"; i.animate([{ transform:`scaleX(${r0/r1})` }, { transform:"scaleX(1)" }], { duration:600, easing:"cubic-bezier(.32,.72,0,1)" }); }catch(e){} });
-    }
-  }
-  if(typeof renderRestBar==="function") renderRestBar();
-}
-
-function overviewBodyHTML(){
-  const row = (ex,i)=>{
-    const def = EXO_MAP[ex.exoId];
-    const done = ex.sets.filter(s=>s.done).length, n = ex.sets.length, allDone = done===n;
-    return `<div class="row ov-row ${i===liveFocusIdx?"current":""} ${allDone?"done":""}">
-      <button class="row-main" data-a="jumpFromOverview" data-idx="${i}">
-        <span class="ls-ring r-${regionOf(def)}" style="--p:${Math.round(done/n*100)}"><span>${allDone?icon("check"):exoPicto(def)}</span></span>
-        <div class="grow"><div class="t">${esc(def.n)}</div><div class="s">${allDone?"Terminé":i===liveFocusIdx?`En cours · ${done}/${n} séries`:`${done}/${nb(n,"série")}`}</div></div>
-      </button>
-      <button class="icon-btn" aria-label="Remplacer ${esc(def.n)}" data-a="swapExoOpen" data-idx="${i}">${icon("swap")}</button>
-      <button class="icon-btn" aria-label="Retirer ${esc(def.n)}" data-a="removeExoOverview" data-idx="${i}">${icon("close")}</button>
-    </div>`;
-  };
-  const todo = [], done = [];
-  S.draft.exos.forEach((ex,i)=>(ex.sets.every(s=>s.done)?done:todo).push(row(ex,i)));
-  return `${todo.length?`<div class="ov-h">À faire <span>${todo.length}</span></div><div class="group">${todo.join("")}</div>`:""}
-    ${done.length?`<div class="ov-h done">Terminés <span>${done.length}</span></div><div class="group">${done.join("")}</div>`:""}
-    <div class="btnrow"><button class="btn tertiary sm" data-a="addExoOpen">${icon("plus")} Ajouter des exercices</button></div>`;
-}
-
-let lastDoneForSave = null;
 // séries validées meilleures que la même série la dernière fois (hors records, qui ont déjà le leur) ; l'altitude
 // en direct et la fin de séance comptent les mêmes
 function draftBeats(draft){
@@ -987,6 +428,8 @@ function draftBeats(draft){
 }
 function finalizeSession(){
   const draft = S.draft; if(!draft) return;   // double appui sur « Terminer » : une seule fin de séance
+  // l'anneau de la séance et la semaine d'avant : l'écran de fin (end.js) part d'eux
+  const svg = qs("#liveRing"), from = svg && liveRing && currentTab==="today" ? { scene:liveRing.cur, rect:svg.getBoundingClientRect() } : null, before = weekStats();
   // séance restée ouverte (oubliée, plus de 30 min sans série validée) : elle s'arrête à la dernière série,
   // sinon la durée (et les statistiques) compterait toute la nuit
   const end = Date.now(), start = Date.parse(draft.startedAt), last = +draft.lastSetAt || 0;
@@ -1006,6 +449,7 @@ function finalizeSession(){
     draft.exos = draft.exos.filter(ex=>!isStretchEntry(ex));
     if(!draft.exos.length && !draft.name) draft.name = "Étirements";
   }
+  const gains = sessionGains(draft);
   S.sessions.push(markStored(compactSession(clone(draft))));
   setTimeout(()=>{ if(typeof autoBackup==="function") autoBackup(); }, 1500);   // fichier de sauvegarde réécrit (si choisi)
   if(draft.source==="imported" && S.importedProgram.length) S.importedProgram.shift();
@@ -1014,17 +458,13 @@ function finalizeSession(){
   stopRestTimer();
   // la séance composée a été faite : le constructeur repart à vide
   S.custom = { exos:[] };
-  // proposer d'enregistrer la séance si elle ne vient pas d'une séance enregistrée
-  const ids = draft.exos.map(e=>e.exoId).join();
-  const known = draft.tplId || S.templates.some(t=>t.exos.map(e=>e.exoId).join()===ids);
-  lastDoneForSave = known || !draft.exos.length ? null : { n: draft.name && draft.source!=="engine" ? draft.name : sessionTitle(draft), exos: draft.exos.map(e=>({ exoId:e.exoId, sets:e.sets.filter(s=>s.done).length||e.sets.length })) };
   const won = checkChallenges(); // avant les trophées : « Défis relevés » compte la réussite
   const ups = checkMedals();
   const hits = checkTargets();
   save();
   scrollTodayTop();
   renderViewAnimated("today");
-  showCelebration(draft, ups, hits, won);
+  showCelebration(draft, { gains, before, from, ups, hits, won });
 }
 
 // changer d'écran (aperçu ↔ séance en cours) repart du haut de la page
@@ -1049,11 +489,6 @@ function renderTodaySoft(){
       a.onfinish = a.oncancel = ()=>{ pane.style.overflow = ""; };
     }
   }catch(e){}
-}
-function centerOf(sel){
-  const el = qs(sel); if(!el) return [null,null];
-  const r = el.getBoundingClientRect();
-  return [r.left+r.width/2, r.top+r.height/2];
 }
 
 // ---------- planning : séances enregistrées assignées à des jours ----------
@@ -1109,7 +544,7 @@ document.addEventListener("pointermove", e=>{
   const edge = n<2;
   swipe.dx = edge ? dx*0.25 : dx;
   swipe.pts.push([dx, performance.now()]); if(swipe.pts.length>8) swipe.pts.shift();
-  swipe.card.style.transform = `translateX(${swipe.dx}px) rotate(${swipe.dx/45}deg)`;
+  swipe.card.style.transform = `translateX(${swipe.dx}px)`;
 });
 function endSwipe(e){
   if(!swipe || (e.pointerId!=null && e.pointerId!==swipe.id)) return;
@@ -1332,7 +767,7 @@ Object.assign(ACT, {
   focusNext(){ const n = S.draft ? S.draft.exos.length : 0; if(n>1){ liveFocusIdx = (liveFocusIdx+1)%n; focusAnimDir="r"; refreshFocusRegion(); } },
   warmGo(){ const W = S.draft && S.draft.warm; if(!W || W.end) return; W.end = Date.now() + W.moves[W.i][1]*1000; save(); sfx("go"); refreshFocusRegion(); },
   warmSkip(){ warmFinish(); sfx("swipe"); },
-  startSession(){ if(!S.draft.exos.length) return; const mc = typeof moStartCapture==="function" ? moStartCapture() : null; S.draft.startedAt = new Date().toISOString(); warmStart(S.draft); liveFocusIdx = 0; completeShown = false; save(); const draw = ()=>{ scrollTodayTop(); renderViewAnimated("today"); }; if(!(mc && moStart(mc, draw))){ draw(); showLaunch(S.draft); } },
+  startSession(){ if(S.draft.exos.length) liveStart(S.draft); },
   regenSession(d, el){
     // séance sur mesure : on relance la vraie réflexion avec les mêmes critères (et d'autres exercices)
     if(S.draft && S.draft.tailored && !S.draft.startedAt){ ACT.tailorGo({ spec:S.draft.tailored, avoid:new Set(S.draft.exos.map(e=>e.exoId)), from:el && el.closest && el.closest("button") }); return; }
@@ -1458,21 +893,13 @@ Object.assign(ACT, {
     if(S.draft && S.draft.startedAt) return;
     const s = buildExpressSession(); if(!s.exos.length) return;
     tipClose();
-    S.draft = s; S.draft.startedAt = new Date().toISOString(); warmStart(S.draft);
-    liveFocusIdx = 0; completeShown = false;
-    save(); scrollTodayTop(); renderViewAnimated("today");
-    showLaunch(S.draft);
+    liveStart(s);
   },
   startCustom(){
     if(!S.custom.exos.length) return;
-    const mc = typeof moStartCapture==="function" ? moStartCapture() : null;
-    S.draft = buildCustomSession(S.custom.exos, S.custom.name);
-    const planned = plannedTemplate();
-    if(S.custom.tplId){ S.draft.tplId = S.custom.tplId; S.draft.planned = !!planned && planned.id===S.custom.tplId; }
-    S.draft.startedAt = new Date().toISOString(); warmStart(S.draft);
-    liveFocusIdx = 0; completeShown = false;
-    save(); const draw = ()=>{ scrollTodayTop(); renderViewAnimated("today"); };
-    if(!(mc && moStart(mc, draw))){ draw(); showLaunch(S.draft); }
+    const d = buildCustomSession(S.custom.exos, S.custom.name), planned = plannedTemplate();
+    if(S.custom.tplId){ d.tplId = S.custom.tplId; d.planned = !!planned && planned.id===S.custom.tplId; }
+    liveStart(d);
   },
   saveTemplateOpen(){
     // « Ma séance » s'enregistre via l'éditeur, pré-rempli (et relié à sa séance si elle en vient)
@@ -1558,17 +985,21 @@ Object.assign(ACT, {
     toast(on ? `Ajouté aux favoris : ${n}` : `Retiré des favoris : ${n}`, "star");
     if(picker){ const l = qs("#pickerList"); if(l) l.innerHTML = pickerListHTML(); }
   },
-  focusMenu(d){
-    const i = +d.idx, def = EXO_MAP[S.draft.exos[i].exoId];
-    openModal(`<div class="tm-head r-${regionOf(def)}">${exoIcon(def,"sm")}<div><div style="font-weight:700;font-size:calc(17rem/17)">${esc(def.n)}</div></div></div>
+  // « ••• » : ce qui sert rarement ; l'exercice affiché, ou celui qui vient d'être fait pendant le repos
+  focusMenu(){
+    if(!S.draft || !S.draft.exos.length) return;
+    const src = restState && restState.src, i = Math.min(src && S.draft.exos[src.exi] ? src.exi : liveFocusIdx, S.draft.exos.length-1), ex = S.draft.exos[i], def = EXO_MAP[ex.exoId];
+    // « Corriger » : l'exercice affiché s'il a des séries faites, sinon celui de la dernière série validée
+    const dn = ex.sets.filter(s=>s.done).length, fix = dn ? i : lastDoneExo(), left = ex.sets.some(s=>!s.done);
+    openModal(`<div class="tm-head">${exoIcon(def,"sm")}<div class="tm-n">${esc(def.n)}</div></div>
       <div class="menu-list">
         <button data-a="showExoInfo" data-id="${def.id}">${icon("search")}<span>Fiche et technique</span></button>
-        <button data-a="favToggle" data-id="${def.id}">${icon("star")}<span>${isIncluded(def.id) ? "Retirer des favoris" : "Ajouter aux favoris"}</span></button>
-        <button data-a="swapExoOpen" data-idx="${i}">${icon("swap")}<span>Remplacer l'exercice</span></button>
-        ${(()=>{ const ex = S.draft.exos[i], dn = ex.sets.filter(s=>s.done).length; return `<div class="fm-sets">${icon("repeat")}<span>Séries</span><div class="mini-step"><button data-a="focusSets" data-exi="${i}" data-d="-1" aria-label="Une série de moins" ${ex.sets.length<=Math.max(1, dn) ? "disabled" : ""}>−</button><span>${ex.sets.length}</span><button data-a="focusSets" data-exi="${i}" data-d="1" aria-label="Une série de plus" ${ex.sets.length>=12 ? "disabled" : ""}>+</button></div></div>`; })()}
-        ${S.draft.exos[i].sets.some(s=>s.done) ? `<button data-a="editDoneSets" data-exi="${i}">${icon("edit")}<span>Corriger les séries faites</span></button>` : ""}
-        <button data-a="toggleFlow">${icon("repeat")}<span>${circuitMode()?"Enchaînement : exercice suivant après chaque repos":"Enchaînement : toutes les séries d'abord"}</span></button>
-        <button class="danger" data-a="removeExo" data-idx="${i}">${icon("trash")}<span>Retirer de la séance</span></button>
+        ${left ? `<button data-a="swapExoOpen" data-idx="${i}">${icon("swap")}<span>Remplacer l'exercice</span></button>` : ""}
+        <div class="fm-sets">${icon("repeat")}<span>Séries</span><div class="mini-step"><button data-a="focusSets" data-exi="${i}" data-d="-1" aria-label="Une série de moins" ${ex.sets.length<=Math.max(1, dn) ? "disabled" : ""}>−</button><span>${ex.sets.length}</span><button data-a="focusSets" data-exi="${i}" data-d="1" aria-label="Une série de plus" ${ex.sets.length>=12 ? "disabled" : ""}>+</button></div></div>
+        ${isTimed(def) && left && !hold ? `<button data-a="validateSet" data-exi="${i}">${icon("check")}<span>Valider sans chrono</span></button>` : ""}
+        ${fix>=0 ? `<button data-a="editDoneSets" data-exi="${fix}">${icon("edit")}<span>Corriger ${dn ? "les séries faites" : `« ${esc(EXO_MAP[S.draft.exos[fix].exoId].n)} »`}</span></button>` : ""}
+        <button data-a="openOverview">${icon("list")}<span>Exercices de la séance</span></button>
+        <button data-a="toggleFlow">${icon("repeat")}<span>${circuitMode() ? "Enchaîner : un exercice après l'autre" : "Enchaîner : toutes les séries d'abord"}</span></button>
       </div>
       <button class="btn ghost" style="height:40px;margin-top:6px" data-a="closesheet">Fermer</button>`);
   },
@@ -1619,53 +1050,38 @@ Object.assign(ACT, {
     if(!def) return;   // séance déjà terminée (double appui) ou exercice disparu
     const si = ex.sets.findIndex(s=>!s.done);
     if(si<0) return;
-    // copie de la carte avant changement : le morphing (motion.js) joue dessus, la vraie interface est déjà à jour
-    const mo = typeof moCapture==="function" && liveFocusIdx===exi ? moCapture(el) : null;
     S.draft.lastSetAt = Date.now();
-    const st = ex.sets[si];
-    let [bx,by] = centerOf(".validate");
-    if(bx==null){ [bx,by] = centerOf(".focus-card .sx-sets"); if(bx==null){ bx = innerWidth/2; by = innerHeight/2; } }
-    // les textes flottants partent de la série validée (sa case), sinon de la rangée des séries
-    const dotsR = (qs(".focus-card .sx-set.cur")||qs(".focus-card .sx-sets")||{getBoundingClientRect:()=>null}).getBoundingClientRect();
-    const fx0 = dotsR ? dotsR.left+dotsR.width/2 : bx, fy0 = dotsR ? dotsR.top-8 : by-30;
+    if(el && el.closest && el.closest("#overlay")) closeSheet();   // « Valider sans chrono », depuis le menu
+    const st = ex.sets[si]; liveLast = exi;
     // record : meilleur que l'historique ET que les séries déjà validées aujourd'hui
     const w = st.weight||0, r = st.reps||0;
     if(isLivePR(def, ex.sets.filter(s=>s.done), w, r)){
       st.pr = true;
       S.meta.prCount = (S.meta.prCount||0)+1;
-      confettiBurst(bx, by, 60);
-      floatText(fx0, fy0, "Record !", "pr", "bolt");
     }
     // mieux que la même série la dernière fois : petit retour immédiat (le record a déjà le sien)
     const ref = !st.pr && S.settings.beat!==false && !isStretch(def) ? beatRef(ex.exoId, si) : null;
     const beat = !!ref && daysBetween(ref.date, todayISO())<21 && beatCmp(def, st, ref)>0;
     const tired = !beat && !!ref && daysBetween(ref.date, todayISO())<21 && !(ref.goal>ref.reps) && beatTired(def, st, ref, liveFatigue(S.draft, ex));
-    if(beat){ floatText(fx0, fy0, "Mieux que la dernière fois", "beat", "trendUp"); haptic(20); }
-    else if(tired){ floatText(fx0, fy0, "Mieux, fatigue comprise", "beat", "trendUp"); haptic(20); }
     // ordre réel des exercices (on peut passer de l'un à l'autre) : sert à mesurer la fatigue
     if(ex.first==null) ex.first = S.draft.seq = (S.draft.seq||0)+1;
     st.done = true;
     { const fin = ex.sets.every(s=>s.done), rest = S.draft.exos.some(e=>e.sets.some(s=>!s.done));
       // record > exercice terminé > mieux que la dernière fois > série (la fin de séance a son propre son)
       sfx(st.pr ? "pr" : fin || !rest ? "exo" : beat || tired ? "beat" : "set"); }
-    haptic(st.pr ? [25, 40, 25] : 18); // la coche franche : une vibration nette (deux pour un record)
-    justDone = { exi, si }; savedFresh = true;
-    // la scène de validation (motion.js) montre déjà la série qui part dans sa case : pas de bulle en plus
-    if(!mo && !st.pr && !beat && !tired && !exoFinished0(ex)) floatText(fx0, fy0, `Série ${si+1}`, "", "check");
-    const exoFinished = !ex.sets.some(s=>!s.done);
-    const ni = nextUndone(exi);
-    if(ni>=0) startRestTimer(S.draft.express ? Math.min(45, restFor(def)) : restFor(def), def.n, exoFinished ? ni : exi, exoFinished, { exi, si });
-    else stopRestTimer();
-    if(exoFinished){
-      if(!st.pr && !mo) confettiBurst(bx, by, 36);
-      if(ni>=0 && !mo){ const nm = qs(".focus-card .fc-name"), r = nm && nm.getBoundingClientRect(); floatText(r ? r.left+r.width/2 : bx, r ? r.top+r.height/2 : by, "Exercice terminé !", "big", "flame"); }
-      if(ni>=0){ liveFocusIdx = ni; focusAnimDir = mo ? null : ni>exi ? "r" : "l"; }
-    }
+    haptic(st.pr ? [25, 40, 25] : beat || tired ? 20 : 18); // une vibration nette (deux pour un record)
+    const over = !ex.sets.some(s=>!s.done), ni = nextUndone(exi);
+    // l'anneau avance, le centre dit ce que la série vient de gagner (live.js), puis le repos prend la place
+    const G = gainShow(def, st, { exi, si }, ref, st.pr ? "pr" : beat ? "beat" : tired ? "tired" : "", over);
+    if(ni>=0){
+      if(over) liveFocusIdx = ni;
+      startRestTimer(S.draft.express ? Math.min(45, restFor(def)) : restFor(def), def.n, over ? ni : exi, over, { exi, si });
+    } else stopRestTimer();
     save();
     refreshFocusRegion();
-    if(mo) moValidate(mo, { kind: exoFinished ? (ni>=0 ? "exo" : "end") : "set", exi, label:`Série ${si+1}`, val:sxSetVal(def, st) });
-    // dernière série de la séance : la séance se termine toute seule (pas de bouton de plus)
-    if(ni<0) setTimeout(()=>{ if(S.draft && S.draft.startedAt && !liveCounts(S.draft).left) finalizeSession(); }, mo ? 700 : 450);
+    if(st.pr && liveRing) liveRing.burst();
+    // dernière série : l'annonce passée, la séance se termine toute seule (pas de bouton de plus)
+    if(ni<0) setTimeout(()=>{ if(S.draft && S.draft.startedAt && !liveCounts(S.draft).left) finalizeSession(); }, G.until-Date.now());
   },
 
   showExoInfo(d){

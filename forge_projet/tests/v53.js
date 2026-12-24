@@ -90,7 +90,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const cel = await page.evaluate(() => { let s, e, g = 0;
     do { s = { id: 'cel' + (++g), date: todayISO(), durationSec: 2400, exos: [{ exoId: 'dc_haltere', sets: Array.from({ length: 18 }, () => ({ reps: 10, weight: 14, done: true })) }] };
       S.sessions.push(s); save(); DATA_VER++; e = ascent().log[s.id]; } while (!e.camps.length && !e.summit && g < 8);
-    showCelebration(s, [], [], []); return { camps: e.camps, summit: e.summit }; });
+    showCelebration(s, { before: weekStats() }); return { camps: e.camps, summit: e.summit }; });
   await wait(400); await page.evaluate(() => document.querySelector('#celTrk').scrollIntoView({ block: 'start' })); await wait(3400);
   const pc = await page.evaluate(() => { const b = document.querySelector('#celBadge'); return b ? { on: b.classList.contains('on'), pc: b.classList.contains('ca-pc'), name: (b.querySelector('.pc-n b') || {}).textContent, chip: (b.querySelector('.ca-pc-k b') || {}).textContent || '', k: b.querySelector('.ca-pc-k').textContent, op: getComputedStyle(b.querySelector('.pc')).opacity } : null; });
   log('Celebration:', JSON.stringify(cel), JSON.stringify(pc));

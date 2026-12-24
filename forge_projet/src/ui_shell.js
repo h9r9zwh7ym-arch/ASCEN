@@ -34,6 +34,7 @@ const ICONS = {
   swap:'<path d="M6 8h11l-3-3M18 16H7l3 3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   play:'<path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/>',
   bookmark:'<path d="M7 4h10v16l-5-3.6L7 20V4Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+  list:'<path d="M9 6.5h11M9 12h11M9 17.5h11M4.6 6.5h.01M4.6 12h.01M4.6 17.5h.01" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
   repeat:'<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   search:'<circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
   trash:'<path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-13" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -314,7 +315,7 @@ function settleSegs(root){
 // après chaque rendu d'onglet : les animations signatures qui dépendent de l'écran affiché
 function afterRenderView(id, el){
   if(id==="progress" && typeof fsDraw==="function") fsDraw(el);
-  if(id==="today"){ homeRingDraw(el); wkClimb(el); }
+  if(id==="today"){ homeRingDraw(el); liveRingDraw(); wkClimb(el); }
   if(id==="today" && typeof moFlipPlay==="function") moFlipPlay();
 }
 // ---------- compteurs animés (animation signature n° 1 : les gros chiffres défilent jusqu'à leur valeur) ----------
@@ -412,7 +413,7 @@ function showOverlay(inner, kind, keep){
   const ov = qs("#overlay");
   const gen = ++overlayGen;
   const wasOpen = ov.classList.contains("open");
-  hideTip();
+  hideTip(); celDark(inner.includes('center-modal cel-page'));
   // feuille ouverte depuis une autre (ou retour) : la nouvelle glisse par-dessus l'ancienne, comme une page
   const dir = navSheetDir; navSheetDir = null;
   // sous-écran poussé : l'écran d'avant reste dans la page, caché dessous (voir sheetKeep)
@@ -590,7 +591,7 @@ document.addEventListener("focusout", ()=>setTimeout(resetDocScroll, 120));
 function closeSheet(){
   const ov = qs("#overlay");
   if(!ov.classList.contains("open")) return;
-  ov.classList.remove("show");
+  ov.classList.remove("show"); celDark(false);
   if(typeof syncStatusBar==="function") syncStatusBar(false);
   sheetStackClear(); sheetRestore = null; sheetOnBack = null;
   overlayInert(false);

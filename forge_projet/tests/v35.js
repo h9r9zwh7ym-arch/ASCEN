@@ -66,7 +66,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const won = await page.evaluate(() => ({ cel: [...document.querySelectorAll('.cel-chal')].map(e => e.textContent.trim()), c: S.challenges.find(c => c.id === 'pompes100'),
     medal: (S.medals.challenges || {}).t, others: activeChallenges().map(c => c.id) }));
   await shot('04_celebration');
-  log('Won:', JSON.stringify(won)); if (!won.cel.some(t => /Défi réussi : 100 pompes/.test(t)) || won.c.doneAt !== await page.evaluate(() => todayISO()) || won.medal !== 1 || won.others.includes('pompes100')) fail('défi réussi fêté et compté');
+  log('Won:', JSON.stringify(won)); if (!won.cel.some(t => /Défi réussi\s*100 pompes/.test(t)) || won.c.doneAt !== await page.evaluate(() => todayISO()) || won.medal !== 1 || won.others.includes('pompes100')) fail('défi réussi fêté et compté');
   await page.evaluate(() => closeSheet()); await wait(500);
   // 5. persistance au rechargement
   await page.evaluate(() => persistNow(true)); await page.reload(); await page.waitForSelector('#splash', { state: 'detached', timeout: 8000 }); await wait(500);

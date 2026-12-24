@@ -53,10 +53,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   await page.evaluate(() => { const e = S.draft.exos; e[0].sets[0].weight = 14; e[0].sets[0].reps = 10; e[1].sets[0].reps = 15; e[2].sets[0].reps = 40;
     e.forEach(x => x.sets.forEach(s => { s.done = true; })); finalizeSession(); }); await wait(1600);
-  const prog = await page.evaluate(() => [...document.querySelectorAll('.cel .cp-row.prog')].map(e => e.dataset.t));
+  const prog = await page.evaluate(() => [...document.querySelectorAll('.cel-gains .cel-row')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
   await shot('01_celebration');
   log('Progress lines:', JSON.stringify(prog));
-  if (prog.length !== 2 || !/Développé couché haltères : 14 kg, \+4 kg depuis le/.test(prog.join('|')) || !/Pompes : 15 rép\., \+3 rép\./.test(prog.join('|'))) fail('lignes de progrès (charge +4 kg, pompes +3)');
+  if (prog.length !== 2 || !/Développé couché haltères.*\+2 kg$/.test(prog.find(t => /Développé/.test(t)) || '') || !/Pompes.*\+3 rép\.$/.test(prog.find(t => /Pompes/.test(t)) || '')) fail('mieux que la dernière fois (charge +2 kg, pompes +3)');
   if (prog.some(t => /Planche/.test(t))) fail('pas de ligne sans progrès');
   await page.evaluate(() => closeSheet()); await wait(400);
 

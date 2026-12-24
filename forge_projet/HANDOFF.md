@@ -1,4 +1,4 @@
-APP_VERSION 2.16.0 · cache sw.js forge-v114 · mis à jour le 24 décembre 2026. Refonte « anneaux » en cours, en quatre livraisons : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md` (étapes 1 et 2 livrées : ascension réglable ; anneaux, couleurs et nouvel accueil). Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.17.0 · cache sw.js forge-v115 · mis à jour le 24 décembre 2026. Refonte « anneaux » en cours, en quatre livraisons : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md` (étapes 1 à 3 livrées : ascension réglable ; anneaux, couleurs et nouvel accueil ; séance et écran de fin). Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -44,14 +44,14 @@ sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, gén�
 sh tests/run.sh webkit # un seul moteur
 ```
 - Un test seul : `CHROMIUM_PATH=/opt/pw-browsers/chromium NODE_PATH=tests/node_modules node tests/v57.js $PWD/dist/forge.html` ; WebKit : `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers …`.
-- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v84 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
+- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v85 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
 - Écriture 400 ms après `save()` : `persistNow()` avant de lire localStorage en test.
 - Livrer : `APP_VERSION` (`src/init.js`) et `CACHE` (`/sw.js` à la racine, `forge-vNN`) incrémentés à chaque livraison, puis build, commit, push sur la branche de travail.
 - GitHub Pages sert la racine du dépôt ; `forge_projet/dist/` n'est pas versionné.
 
 ## 4. Architecture
 
-**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js rings.js home.js view_today.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
+**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js end.js rings.js home.js view_today.js live.js tailor.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
 
 **Fichiers clés** : `core.js` (état, stockage, dates, agrégats mémoïsés), `engine.js` (propositions, double progression `suggestForExo`, `startWeight`), `ui_shell.js` (onglets, feuilles, dispatcher, glisser-déposer, navigation poussée), `sfx.js`, `fx.js`, `timer.js` (repos, chrono), vues `view_*.js`, `tpl_editor.js`, `onboarding.js` ; logique `strength.js`, `challenges.js`, `ascent.js`, `trophies.js`, `trophy3d.js`, `recap.js`, `rewind.js`, `musclemap.js`, `charts.js`.
 
@@ -125,15 +125,14 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - « Mes séances » est dans le Profil (`openMyTpls`), le rappel de sauvegarde aussi (point sur l'onglet, `tabDots`).
 - **Anneaux** (`rings.js`) : `Ring(svg)` dessine et anime une scène d'arcs nommés (`ringWeek`) ; le fond de chaque arc est de sa couleur, un segment ne touche jamais l'autre. `homeRingDraw` part de ce qui a été vu la dernière fois.
 
-**Séance prête → en cours** (`view_today.js`, préfixe CSS `sx-`, thème sombre forcé sauf `liveDark === false`)
-- Échauffement facultatif avant (`warmPlan`, `WARM_MOVES`, animations `WARM_ANIM`).
-- En haut : nom, chrono, « Terminer » (feuille d'actions : Enregistrer et terminer / Abandonner, rattrapable 5 s / Continuer) ; barre segmentée par exercice (ouvre la liste). Plus de ligne d'altitude pendant la séance (2.15.0).
-- Carte : animation du mouvement (toucher = fiche), nom, « ••• » (fiche, remplacer, ajouter une série, corriger les séries faites, favori, mode classique), cases de séries (faite = corriger, `openDoneSets`), charge et répétitions en gros (glisser vertical sur le chiffre, `VAL_PX` 46 px/cran, ou − / +, plus de clavier), ligne « à battre » (`beatLineHTML`), « À suivre », « Valider la série ». Changer d'exercice en glissant la carte.
-- Exercice tenu : règle des secondes en ligne (`mountDurDial`, `DUR_PX` 22 px par 5 s, 15 s minimum), « Lancer le chrono · N s », 3-2-1, décompte, validation automatique, « S'arrêter » garde le temps tenu et `st.goal` ; ressenti Difficile / Moyen / Facile ; « Valider sans chrono ».
-- **Repos** : « ✓ Série N enregistrée », anneau (`ringSVG`), −15 / +15 s, ressenti facultatif (réserve 0 / 1–2 / 3+), « Passer le repos » ; à zéro « C'est reparti » puis série suivante (enchaînement circuit par défaut, `restAdvance`). Durée selon `restFor` et le réglage.
-- Toutes les séries validées : carte « Séance complète », chrono figé.
+**Séance en cours** (`live.js`, préfixe CSS `sx-`, noir forcé sauf `liveDark === false`) : un seul gabarit, `sxScreen`, pour la série, le repos, l'exercice tenu et l'échauffement.
+- La séance s'ouvre tout de suite (plus de compte à rebours) : l'anneau de l'accueil glisse à sa place (`ringFly`).
+- En haut : « Terminer » (Enregistrer et terminer / Abandonner, rattrapable 5 s / Continuer), temps écoulé, « ••• » (fiche, remplacer, nombre de séries, corriger les séries faites, liste des exercices, enchaînement, « Valider sans chrono » pour un exercice tenu). Puis la silhouette animée (toucher = fiche, où est l'étoile des favoris), « Exercice 2 sur 4 », le nom.
+- **L'anneau** (`ringLive`, `#liveRing`) : dehors les séries de la séance, dedans celles de l'exercice (ou les exercices du tour en circuit). Au centre `.sx-c` : la série, le chiffre (à glisser, `VAL_PX` 46 px/cran), la charge. Dessous, `sxLineHTML` : « La dernière fois : 10 × 12 kg » et l'écart en pastille ; puis − / + et « Valider la série ». Tout tient sans défiler dès 320 × 568.
+- Valider : l'anneau avance et le centre dit « Record », l'écart ou « Série faite » (`liveGain`, 1,1 s ; 1,7 s pour un record), puis le même anneau décompte le repos (−15 / Passer le repos / +15, réserve 0 / 1 ou 2 / 3 ou plus). Durée selon `restFor`, enchaînement selon `restAdvance`.
+- Exercice tenu : règle des secondes (`mountDurDial`, `DUR_PX` 22 px par 5 s, 15 s minimum), « Lancer le chrono », 3-2-1, décompte dans l'anneau, validation automatique ; « S'arrêter » garde le temps tenu et `st.goal`. Échauffement (`warmPlan`, `WARM_MOVES`) : un mouvement à la fois, même anneau.
 
-**Fin de séance** (`showCelebration`, trophies.js, page `cel-page`) : « Séance terminée », ligne résumé, Tonnage (courbe des séances comparables), « Nouveau record » s'il y en a un, objectifs et défis atteints, ascension selon son niveau (« Complète » : carte avec piste zoomée, camps franchis, badge, carte postale, « Voir le sommet » ; « Discrète » : une ligne `ascLineHTML` ; « Désactivée » : rien), trophées gagnés, au plus 3 temps forts puis « Voir les N progrès », note, « Garder cette séance ? » (Ajouter à Mes séances), « Terminé ».
+**Fin de séance** (`end.js`, `showCelebration(session, { gains, before, from, ups, hits, won })`, page `cel-page`) : « Séance terminée » ou « Semaine bouclée », une ligne de résumé, l'anneau de la séance devient celui de la semaine puis les trois avancent, « Mieux que la dernière fois » (`sessionGains`, calculé avant d'ajouter la séance), ce qui vient d'être gagné (objectif, défi, trophée), l'ascension selon son niveau (`ascCelHTML` / `ascLineHTML` / rien), « Terminé ». La note et « Ajouter à Mes séances » sont dans le détail de la séance (Progrès, toucher la séance). Le noir de la séance reste jusqu'à « Terminé » (classe `cel-on`).
 
 **Progrès**
 - Résumé (`overviewPaneHTML`) : « Ta force » (→ écran Ta force : statut, régions, alertes, projections, « Comment c'est calculé »), « Muscles · 7 derniers jours » (→ écran Muscles : carte du corps mono-teinte, stimulus par muscle, `stimSession`), Derniers records, Avant et maintenant (`thenNowListHTML`), puis lignes Tous les exercices, Statistiques (graphique séances / durée / séries / tonnage par période, habitudes), Objectifs et défis, Mon ascension (montagne et altitude ; absente si désactivée).
@@ -168,7 +167,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - Signatures : chiffres qui défilent (`animateCounts`, `data-count`, `data-from`), courbes qui se tracent (`fsDraw`, Tonnage), grimpeur qui avance (`caStep`, `wkClimb`/`wkSeen`), coche de série (`ckPop`/`ckDraw`, `savedFresh`).
 - Navigation : fondu + 12 px entre onglets (cascade `.enter` à la première visite seulement), écrans poussés (`navSlide`, `.sheet-kept`), feuilles à ressort, `sh-in`, `morphHeight`/`animateCollapse`, `settleSegs`, `pane-in`.
 - Rebonds : `tabPop` (onglet actif), `favPop`, `ckPop`, `badgePop`, `tgBump`, `readyBump`, toast, `ascPop`, `caLand`, `caBadge`, `smPop`, confettis.
-- Séance : `valRoll`, `ringBeat`/`breathe`, `sxOver`, `floatText` 2,2 s, « +2,6 m », barre en `scaleX`.
+- Séance : `valRoll`, anneau (`Ring.to`, ressort coupé en mouvement réduit), `ringFly` entre l'accueil, la séance et la fin, `sxPop` sur l'écart.
 - Autres : exercices en SMIL (`exoAnimSVG`, `data_rigs.js`), Rewind, sommet (`ascShowSummit`), déblocage 3D.
 - **Réduire les animations** : `reducedMotion()` (fx.js) et blocs `@media (prefers-reduced-motion:reduce)` dans style.css ; images fixes pour les exercices, Rewind et sommet abrégés, barre « Cette semaine » posée directement, trophée 3D fixe en fondu. Toute nouvelle animation doit avoir sa coupure.
 

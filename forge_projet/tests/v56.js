@@ -74,24 +74,21 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.reload(); await page.waitForSelector('#splash', { state: 'detached', timeout: 15000 }); await wait(300);
   if (!(await page.evaluate(() => !!document.querySelector('#v-today .wk-scene img:not(.wk-in)')))) fail('montagne gardée en image au lancement suivant');
 
-  // 5. fin de séance : page pleine, Tonnage et courbe, record seulement s'il y en a un, ascension, « Terminé »
+  // 5. fin de séance (2.17.0) : page pleine, les anneaux de la semaine, le record dans les gains s'il y en a un, l'ascension, « Terminé »
   const fin = async (pr) => page.evaluate(pr => { const tpl = S.templates[0];
     S.draft = { id: 'live' + Date.now(), date: todayISO(), startedAt: new Date(Date.now() - 2280e3).toISOString(), source: 'custom', name: tpl.n, tplId: tpl.id,
       exos: [{ exoId: 'dc_haltere', sets: [0, 1, 2].map(i => ({ reps: 10 + (pr && i === 0 ? 2 : 0), weight: 18, done: true, pr: !!(pr && i === 0) })) }, { exoId: 'pompes', sets: [0, 1].map(() => ({ reps: 12, done: true })) }] };
     finalizeSession(); return S.sessions[S.sessions.length - 1].id; }, pr);
   await fin(true); await wait(2200);
-  const cel = await page.evaluate(() => { const c = document.querySelector('.center-modal.cel-page');
-    return { page: !!c, full: c ? Math.round(c.getBoundingClientRect().height) : 0, title: (document.querySelector('.cel-title') || {}).textContent, sub: (document.querySelector('.cel-sub') || {}).textContent,
-      ton: (document.querySelector('.cel-ton .ct-hd h2') || {}).textContent, scope: (document.querySelector('.cel-ton .ct-hd span') || {}).textContent, chip: (document.querySelector('.ct-chip') || {}).textContent,
-      line: !!document.querySelector('.ct-svg .ct-line.draw'), rec: (document.querySelector('.cel-rec .cr-txt b') || {}).textContent, recS: (document.querySelector('.cel-rec .cr-txt > span') || {}).textContent,
-      asc: !!document.querySelector('.cel .cel-asc .ca-t'), list: document.querySelectorAll('.cel .cp-row').length, hidden: !!document.querySelector('.cel .cel-rest[hidden]'), btn: (document.querySelector('.cel-ft .btn') || {}).textContent }; });
+  const cel = await page.evaluate(() => { const c = document.querySelector('.center-modal.cel-page'), t = s => { const e = document.querySelector('.cel-page ' + s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
+    return { full: c ? Math.round(c.getBoundingClientRect().height) : 0, title: t('.cel-title'), sub: t('.cel-sub'), ring: document.querySelectorAll('#celRing path').length, figs: document.querySelectorAll('.cel .hm-f').length, gains: t('.cel-gains'), asc: !!document.querySelector('.cel .cel-asc .ca-t'), btn: t('.cel-ft .btn'), n: [...c.querySelectorAll('.cel-ft button')].length }; });
   log('End:', JSON.stringify(cel)); await shot('05_end');
-  if (!cel.page || cel.full < 800 || cel.title !== 'Bien joué, Yannick' || !/^Haut du corps · \d+ min · 5 séries$/.test(cel.sub || '') || cel.ton !== 'Tonnage' || !/dernières « Haut du corps »/.test(cel.scope || '') || !/%/.test(cel.chip || '') || !cel.line) fail('fin de séance : en-tête et Tonnage');
-  if (cel.rec !== 'Développé couché haltères' || !/12 × 18 kg · avant/.test(cel.recS || '') || !cel.asc || (cel.list > 2 && !cel.hidden) || !/Terminé|Voir le sommet/.test(cel.btn || '')) fail('fin de séance : record, ascension, le reste replié, Terminé');
+  if (cel.full < 800 || !/^(Séance terminée|Semaine bouclée)$/.test(cel.title) || !/^Haut du corps, \d+ min, .*kg soulevés$/.test(cel.sub) || !cel.ring || cel.figs !== 3) fail('fin de séance : titre, résumé, anneaux de la semaine');
+  if (!/Développé couché haltères Record 12 × 18 kg/.test(cel.gains) || !cel.asc || !/^(Terminé|Voir le sommet)$/.test(cel.btn) || cel.n !== 1) fail('fin de séance : record, ascension, une seule action');
   await page.evaluate(() => closeSheet()); await wait(500);
   await fin(false); await wait(1500);
-  const nr = await page.evaluate(() => !!document.querySelector('.cel-rec'));
-  log('Without record:', nr); if (nr) fail('pas de carte « Nouveau record » sans record');
+  const nr = await page.evaluate(() => /Record/.test((document.querySelector('.cel-gains') || {}).textContent || ''));
+  log('Without record:', nr); if (nr) fail('pas de record annoncé sans record');
   await page.evaluate(() => closeSheet()); await wait(400);
 
   await browser.close();

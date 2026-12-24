@@ -106,9 +106,10 @@ function renderWeekWizard(){
 }
 
 Object.assign(ACT, {
-  saveDoneSession(){
-    const p = lastDoneForSave; lastDoneForSave = null; if(!p) return;
-    openTplEditor(null, { n:p.n, exos:p.exos, lite:true });
+  // une séance faite rejoint « Mes séances » (depuis son détail)
+  saveDoneSession(d){
+    const s = S.sessions.find(x=>x.id===d.id); if(!s) return;
+    openTplEditor(null, { n:sessionTitle(s), exos:s.exos.filter(e=>EXO_MAP[e.exoId]).map(e=>({ exoId:e.exoId, sets:Math.max(1, e.sets.filter(x=>x.done).length) })), lite:true });
   },
   tplOpenEditor(d){ if(!tplBack) tplMark(); openTplEditor(d.id); },
   tplEdDay(d){

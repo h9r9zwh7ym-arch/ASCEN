@@ -42,7 +42,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     S.sessions = S.sessions.filter(s => s.date < wkStart); DATA_VER++; out.week3 = (nextGoal() || {}).t || '';     // 0/3 : la séance prête porte un record
     S.custom = { exos: [] }; DATA_VER++; out.weekOnly = (nextGoal() || {}).t || '';
     // 4.0 (passe qualité) : l'objectif de la semaine n'apparaît qu'à une séance du but (la pastille dit déjà « 0/3 »)
-    const g0 = S.goals.daysPerWeek; S.goals.daysPerWeek = sessionsThisWeek() + 1; DATA_VER++; out.oneLeft = (nextGoal() || {}).t || '';
+    const g0 = S.goals.daysPerWeek; S.goals.daysPerWeek = weekStats().n + 1; DATA_VER++; out.oneLeft = (nextGoal() || {}).t || '';
     out.daysLeft = 7 - weekdayIdx(todayISO()) - (sessionsToday().length ? 1 : 0); S.goals.daysPerWeek = g0;
     window.ascent = realAsc; window.ascTodayPromise = realP;
     S.sessions = JSON.parse(save0); S.custom = JSON.parse(cust0); DATA_VER++; renderView('today');
@@ -58,16 +58,16 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.hero .hero-go'); await page.waitForSelector('#launch', { state: 'detached', timeout: 7000 }); await page.waitForFunction(() => !MO.busy && !(S.draft && S.draft.startedAt && !document.querySelector('#focusRegion')), null, { timeout: 7000 }); await wait(500);
   const b0 = await page.evaluate(() => { const ex = S.draft.exos[0], ref = beatRef(ex.exoId, 0); return { ids: S.draft.exos.map(e => e.exoId + ':' + e.sets.map(s => s.weight).join('/')), lp: !!lastPerformance(ex.exoId), ref, st: { r: ex.sets[0].reps, w: ex.sets[0].weight }, line: (document.querySelector('.fc-beat') || {}).textContent }; });
   log('Beat line:', JSON.stringify(b0));
-  if (!b0.ref || !/la dernière fois/.test(b0.line || '')) fail('ligne « à battre » en séance');
+  if (!b0.ref || !/La dernière fois/.test(b0.line || '')) fail('ligne « à battre » en séance');
   await shot('02_beat');
-  // saisie au-dessus de la référence : la ligne passe en « Ça bat la dernière fois »
+  // saisie au-dessus de la référence : l'écart s'affiche à côté de la dernière fois
   await page.evaluate(() => { const ex = S.draft.exos[0], ref = beatRef(ex.exoId, 0); ex.sets[0].weight = ref.weight; ex.sets[0].reps = ref.reps; save(); refreshFocusRegion(); });
   await page.click('.focus-card [data-a="stepReps"][data-d="1"]'); await wait(300);
   const b1 = await page.evaluate(() => ({ win: !!document.querySelector('.fc-beat.win'), pop: !!document.querySelector('.fc-beat.win.pop'), t: (document.querySelector('.fc-beat') || {}).textContent }));
   await page.click('.focus-card [data-a="stepWeight"][data-d="1"]'); await wait(300);
   const b2 = await page.evaluate(() => ({ win: !!document.querySelector('.fc-beat.win'), pop: !!document.querySelector('.fc-beat.win.pop') }));
   log('Beat win:', JSON.stringify(b1), '| still win after +kg, no replay:', JSON.stringify(b2));
-  if (!b1.win || !b1.pop || !/Ça bat/.test(b1.t)) fail('retour immédiat quand la cible est dépassée');
+  if (!b1.win || !b1.pop || !/\+1\u00a0rép\./.test(b1.t)) fail('retour immédiat quand la cible est dépassée');
   if (!b2.win || b2.pop) fail('animation jouée une seule fois');
   await shot('03_beat_win');
   // comparaison à la dernière fois : charge plus lourde = 1RM estimé ; même série = égalité ; poids du corps = répétitions
@@ -76,12 +76,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return [beatCmp(def, { reps: 9, weight: 14 }, ref), beatCmp(def, { reps: 10, weight: 12 }, ref), beatCmp(EXO_MAP.pompes, { reps: 12 }, { reps: 11, weight: 0 })]; });
   log('Targets:', JSON.stringify(tg)); if (tg.join() !== '1,0,1') fail('comparaison à la dernière fois');
   await page.click('.focus-card [data-a="validateSet"]'); await wait(300);
-  const ft = await page.evaluate(() => [...document.querySelectorAll('.float-txt')].map(e => e.textContent).join('|'));
-  log('Float after validate:', ft); if (!/Mieux que la dernière fois|Record/.test(ft)) fail('annonce à la validation');
+  const ft = await page.evaluate(() => (document.querySelector('.sx-gain') || {}).textContent || '');
+  log('Float after validate:', ft); if (!/que la dernière fois|Record/.test(ft)) fail('annonce à la validation');
   // fin de séance : le nombre de séries meilleures apparaît dans la fête
   await page.evaluate(() => { S.draft.exos.forEach(ex => ex.sets.forEach(s => { s.done = true; })); stopRestTimer(); finalizeSession(); }); await wait(900);
-  const cel = await page.evaluate(() => (document.querySelector('.cel .cp-row.beat') || {}).textContent || '');
-  log('Celebration:', cel); if (!/mieux que la dernière fois/.test(cel)) fail('bilan « mieux que la dernière fois »');
+  const cel = await page.evaluate(() => (document.querySelector('.cel-gains') || {}).textContent || '');
+  log('Celebration:', cel); if (!/Mieux que la dernière fois/.test(cel)) fail('bilan « mieux que la dernière fois »');
   await shot('04_celebration');
   for (let k = 0; k < 3; k++) { await page.evaluate(() => { if (document.querySelector('#overlay.open')) closeSheet(); }); await wait(450); }
 

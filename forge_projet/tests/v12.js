@@ -85,7 +85,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await wait(400);
   await shot('06_live');
   // valeur ajustée (− / + ; la saisie au clavier a été retirée en 2.2.0)
-  await page.evaluate(() => { const b = document.querySelector('.sx-steps .bs-val[data-f="reps"]'); S.draft.exos[+b.dataset.exi].sets.forEach(s => { if (!s.done) s.reps = 12; }); save(); refreshFocusRegion(); });
+  await page.evaluate(() => { const b = document.querySelector('.sx-c .bs-val[data-f="reps"]'); S.draft.exos[+b.dataset.exi].sets.forEach(s => { if (!s.done) s.reps = 12; }); save(); refreshFocusRegion(); });
   await wait(300);
   log('Reps after edit:', await page.textContent('.bs-val'));
   for (let i = 0; i < 30; i++) {
@@ -103,7 +103,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   if (!(await page.waitForSelector('.center-modal [data-a="closesheet"]', { timeout: 5000 }).catch(() => null))) errors.push('ASSERT: fin automatique après la dernière série');
   await wait(900);
   await shot('08_celebration');
-  log('Celebration medals:', await page.$$eval('.cel-medal .cm-t', e => e.map(x => x.textContent)));
+  log('Celebration medals:', await page.$$eval('.cel-medal b', e => e.map(x => x.textContent)));
   await page.click('.center-modal [data-a="closesheet"]');
   await wait(400);
   log('Home after the session:', await page.textContent('.hm-t'), '|', await page.textContent('.hm-m'));

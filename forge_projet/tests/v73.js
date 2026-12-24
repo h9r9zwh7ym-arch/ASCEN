@@ -55,7 +55,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     S.draft.exos[0].sets.forEach((s, i) => { s.done = true; s.reps = 12; }); S.draft.exos[0].first = 1;
     const ex = S.draft.exos[1], st = ex.sets[0]; st.reps = 9; st.weight = 20;
     const ref = beatRef('dc_haltere', 0);
-    return { tired: beatTired(EXO_MAP.dc_haltere, st, ref, liveFatigue(S.draft, ex)), line: beatLineHTML(ex, EXO_MAP.dc_haltere, 0, st).replace(/<[^>]+>/g, '') };
+    return { tired: beatTired(EXO_MAP.dc_haltere, st, ref, liveFatigue(S.draft, ex)), line: sxLineHTML(ex, EXO_MAP.dc_haltere, 0, st).replace(/<[^>]+>/g, '') };
   });
   log('Live:', JSON.stringify(live));
   if (!live.tired || !/fatigue comprise/.test(live.line)) fail('« Mieux que la dernière fois, fatigue comprise »');

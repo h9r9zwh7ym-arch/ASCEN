@@ -36,10 +36,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Home:', JSON.stringify(home)); await shot('01_home');
   if (home.tn || home.meta || !home.asc || /semaine|portée|Retour en force|Camp|sommet|séance de plus/i.test(home.goal)) fail('accueil sans doublon');
   // la série en jeu passe dans la carte de la semaine (samedi, 1 séance manquante sur 3, série de 5 semaines)
-  const risk = await page.evaluate(() => { const o = { w: weekdayIdx, s: sessionsThisWeek, k: streakInfo, t: sessionsToday };
-    window.weekdayIdx = () => 5; window.sessionsThisWeek = () => 2; window.streakInfo = () => ({ n: 5 }); window.sessionsToday = () => [];
+  const risk = await page.evaluate(() => { const o = { w: weekdayIdx, s: weekStats, k: streakInfo, t: sessionsToday };
+    window.weekdayIdx = () => 5; window.weekStats = wk => Object.assign({}, o.s(wk), { n: 2 }); window.streakInfo = () => ({ n: 5 }); window.sessionsToday = () => [];
     renderView('today'); const r = (document.querySelector('.wk-risk') || {}).textContent || '', g = weekSheetHTML();
-    Object.assign(window, { weekdayIdx: o.w, sessionsThisWeek: o.s, streakInfo: o.k, sessionsToday: o.t });
+    Object.assign(window, { weekdayIdx: o.w, weekStats: o.s, streakInfo: o.k, sessionsToday: o.t });
     const oa = ascent; window.ascent = () => Object.assign({}, oa(), { comeback: 9000, wait: false }); renderView('today');
     const cb = document.querySelector('.wk-n small').textContent; window.ascent = oa; renderView('today'); return { r, g, cb }; });
   log('Week card:', JSON.stringify(risk));

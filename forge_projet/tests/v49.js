@@ -34,7 +34,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 1. accueil recentré : plus de « Toi, il y a 3 mois » (dans Progrès seulement depuis la refonte 5), pas de
   //    « Prochain cap » qui répète la semaine, « Pourquoi ? » de la semaine allégée dans le coin de la carte
   const home = await page.evaluate(() => { const v = document.querySelector('#v-today'), pane = v.querySelector('.seg-pane'), tn = v.querySelector('.tn-card'), goal = v.querySelector('.goal-line'), dl = v.querySelector('.dl-card');
-    return { tnAfter: !tn && !!pane, goal: goal ? goal.textContent.trim() : '', left: (S.goals.daysPerWeek || 3) - sessionsThisWeek(),
+    return { tnAfter: !tn && !!pane, goal: goal ? goal.textContent.trim() : '', left: (S.goals.daysPerWeek || 3) - weekStats().n,
       dl: !!dl, info: !!(dl && dl.querySelector(':scope > .info-btn[data-a="deloadHow"]')), rows: dl ? dl.querySelectorAll('.dl-act button').length : 0 }; });
   log('Home:', JSON.stringify(home));
   if (!home.tnAfter || (home.left > 1 && /pour valider ta semaine/.test(home.goal)) || (home.dl && (!home.info || home.rows !== 2))) fail('accueil recentré sur la séance');

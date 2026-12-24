@@ -182,6 +182,11 @@ function histSwitch(key, opts, v, el){
   }
   box._t = setTimeout(()=>box.classList.remove("swap","morph","tween"), 1000);
 }
+// une séance qui ne vient pas de « Mes séances » peut y être ajoutée
+function sessionSavable(s){
+  const ids = s.exos.map(e=>e.exoId).join();
+  return s.exos.length>0 && !S.templates.some(t=>t.id===s.tplId || t.exos.map(e=>e.exoId).join()===ids);
+}
 function sessionDetailHTML(s){
   const rows = s.exos.map(ex=>{
     const def = EXO_MAP[ex.exoId];
@@ -210,6 +215,7 @@ function sessionDetailHTML(s){
     <div class="te-sec">Note</div>
     <textarea class="note-in" rows="3" maxlength="280" data-c="saveNote" data-id="${esc(s.id)}" placeholder="Sensations, douleur, contexte… (facultatif)" aria-label="Note sur la séance">${esc(s.note||"")}</textarea>
     <div class="btnrow two"><button class="btn secondary" data-a="histEdit" data-id="${s.id}">${icon("edit")} Modifier</button><button class="btn secondary" data-a="redoSession" data-id="${s.id}">${icon("repeat")} Refaire</button></div>
+    ${sessionSavable(s) ? `<div class="btnrow"><button class="btn secondary" data-a="saveDoneSession" data-id="${s.id}">${icon("bookmark")} Ajouter à Mes séances</button></div>` : ""}
     <div class="btnrow"><button class="btn ghost" style="color:var(--red)" data-a="deleteSession" data-id="${s.id}">Supprimer de l'historique</button></div>
     </div>`;
 }

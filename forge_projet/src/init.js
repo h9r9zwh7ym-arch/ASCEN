@@ -1,10 +1,10 @@
 // ================= INITIALISATION =================
-const APP_VERSION = "2.16.0";
+const APP_VERSION = "2.17.0";
 const COPYRIGHT = `© ${new Date().getFullYear()} Yannick Wahler. Tous droits réservés.`;
 
 // séance en sombre (réglage, actif par défaut) : pendant la séance, l'écran passe en sombre quel que
-// soit le thème, moins éblouissant pendant l'effort ; il revient au thème choisi en sortant
-function liveDarkOn(){ return S.settings.liveDark!==false && document.body.classList.contains("live-focus"); }
+// soit le thème, moins éblouissant pendant l'effort ; l'écran de fin le garde, l'accueil revient au thème choisi
+function liveDarkOn(){ return S.settings.liveDark!==false && (document.body.classList.contains("live-focus") || document.body.classList.contains("cel-on")); }
 function applyTheme(soft){
   const t = liveDarkOn() ? "dark" : S.settings.theme, want = t==="light" || t==="dark" ? t : null;
   const de = document.documentElement;

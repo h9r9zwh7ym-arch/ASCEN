@@ -54,16 +54,16 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { const st = S.draft.exos[0].sets[0]; st.reps = 10; st.weight = 12; ACT.validateSet({ exi: '0' }); }); await wait(500);
   const restSec = await page.evaluate(() => restState && restState.totalSec);
   await page.evaluate(() => { ACT.restSkip(); liveFocusIdx = 0; refreshFocusRegion(); }); await wait(300);
-  await page.click('.focus-card .sx-set.done'); await wait(500);
+  await page.click('.sx-menu'); await wait(450); await page.click('#overlay [data-a="editDoneSets"]'); await wait(500);
   await shot('01_done_sets');
   await page.click('#dsBody [data-f="reps"][data-d="1"]'); await page.click('#dsBody [data-f="weight"][data-d="1"]'); await wait(200);
   const ed = await page.evaluate(() => { const s = S.draft.exos[0].sets[0]; return { reps: s.reps, w: s.weight, done: s.done }; });
   await page.click('#dsBody [data-a="dsUndo"]'); await wait(400);
-  const un = await page.evaluate(() => ({ done: S.draft.exos[0].sets[0].done, sheet: document.querySelector('#overlay').classList.contains('open'), phase: document.querySelector('.sx-set.cur small').textContent + ' / ' + document.querySelectorAll('.sx-set').length + (document.querySelector('.sx-set.done') ? ' done' : ''), toast: document.getElementById('toast').textContent }));
+  const un = await page.evaluate(() => ({ done: S.draft.exos[0].sets[0].done, sheet: document.querySelector('#overlay').classList.contains('open'), phase: document.querySelector('.sx-c > small').textContent, toast: document.getElementById('toast').textContent }));
   log('Rest used:', restSec, '| edit:', JSON.stringify(ed), '| undo:', JSON.stringify(un));
   if (restSec !== rest.v) fail('durée de repos appliquée en séance');
   if (ed.reps !== 11 || ed.w !== 14 || !ed.done) fail('correction reps / charge d\'une série faite');
-  if (un.done || un.sheet || un.phase !== 'Série 1 / 3' || !/à refaire/.test(un.toast)) fail('annuler la validation d\'une série');
+  if (un.done || un.sheet || un.phase !== 'Série 1 sur 3' || !/à refaire/.test(un.toast)) fail('annuler la validation d\'une série');
   await page.evaluate(() => { S.draft = null; save(); renderView('today'); }); await wait(300);
 
   // 4. séance express

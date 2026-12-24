@@ -41,21 +41,6 @@ document.addEventListener("pointerdown", e=>{
   setTimeout(()=>w.remove(), 650);
 }, { passive:true });
 
-// ---------- texte flottant (« ✓ Série 2 », « 💥 Record ») ----------
-function floatText(x, y, txt, cls, ic){
-  if(reducedMotion()) return;
-  const f = document.createElement("div");
-  f.className = "float-txt " + (cls||"");
-  if(ic) f.innerHTML = ii(ic)+esc(txt); else f.textContent = txt;
-  f.style.left = x+"px"; f.style.top = y+"px";
-  document.body.appendChild(f);
-  // centré sur le point de départ, mais entier dans l'écran (la première série est tout à gauche), même au
-  // plus fort de son rebond (floatUp : 1,08)
-  const half = f.offsetWidth*.54+8;
-  f.style.left = Math.max(half, Math.min(innerWidth-half, x))+"px";
-  setTimeout(()=>f.remove(), 2300);
-}
-
 // ---------- hauteur animée ----------
 // mutate() modifie le contenu ; la hauteur passe en douceur de l'ancienne à la nouvelle.
 function morphHeight(el, mutate, done){
@@ -94,60 +79,6 @@ function animateCollapse(el, open, html, quiet){
     el.style.height = "0px";
     el._clpT = setTimeout(()=>{ el._clpT = 0; el.innerHTML = ""; el.classList.remove("clp-out"); el.style.height = el.style.overflow = el.style.transition = ""; }, 320);
   }
-}
-
-// ---------- lancement de séance ----------
-const LAUNCH_LINES = [
-  "Chaque série compte.",
-  "Un cran plus haut.",
-  "Concentration. Régularité. Progrès.",
-  "Demain, tu te diras merci.",
-  "Une répétition après l'autre.",
-  "Pas de raccourci, que du progrès.",
-];
-function showLaunch(session){
-  const old = qs("#launch"); if(old) old.remove();
-  const reduce = reducedMotion();
-  const ids = (session && session.exos || []).map(e=>e.exoId).filter(id=>EXO_MAP[id]).slice(0,6);
-  const sets = (session && session.exos || []).reduce((t,e)=>t+(e.sets?e.sets.length:0),0);
-  const name = session && (session.name || (SESSION_TYPE_MAP[session.resolvedType||session.type]||{}).n) || "Ta séance";
-  const line = LAUNCH_LINES[Math.floor(Math.random()*LAUNCH_LINES.length)];
-  const sparks = reduce ? "" : Array.from({length:24}, (_,i)=>{
-    const a = i*15 + Math.random()*10;
-    return `<i style="--a:${a.toFixed(0)}deg;--d:${(90+Math.random()*90).toFixed(0)}px;--s:${(0.5+Math.random()*0.8).toFixed(2)};--t:${(Math.random()*0.12).toFixed(2)}s"></i>`;
-  }).join("");
-  const el = document.createElement("div");
-  el.id = "launch";
-  el.className = reduce ? "launch reduce" : "launch";
-  el.setAttribute("role", "status");
-  el.innerHTML = `<div class="la-bg"></div>
-    <div class="la-center">
-      <div class="la-rings"><span></span><span></span><span></span></div>
-      ${reduce ? "" : `<div class="la-count"><b style="--k:0">3</b><b style="--k:1">2</b><b style="--k:2">1</b></div>`}
-      <div class="la-burst">${sparks}</div>
-      <div class="la-go">
-        <div class="la-title">C'est parti !</div>
-        <div class="la-name">${esc(name)}</div>
-        <div class="la-picts">${ids.map((id,i)=>`<span style="--k:${i}">${exoPicto(EXO_MAP[id])}</span>`).join("")}</div>
-        <div class="la-meta">${ids.length ? `${nb(session.exos.length, "exercice")} · ${nb(sets, "série")}` : ""}</div>
-        <div class="la-line">${esc(line)}</div>
-      </div>
-    </div>
-    <div class="la-skip">Touche pour passer</div>`;
-  document.body.appendChild(el);
-  let gone = false;
-  const timers = [];
-  const leave = ()=>{
-    if(gone) return; gone = true;
-    timers.forEach(clearTimeout);
-    el.classList.add("out");
-    setTimeout(()=>el.remove(), 420);
-  };
-  el.addEventListener("click", leave);
-  if(reduce){ sfx("go"); timers.push(setTimeout(leave, 900)); return; }
-  [0,550,1100].forEach(t=>timers.push(setTimeout(()=>{ haptic(12); sfx("count"); }, t)));
-  timers.push(setTimeout(()=>{ haptic([20,40,30]); sfx("go"); }, 1650));
-  timers.push(setTimeout(leave, 3000));
 }
 
 // ---------- écran allumé pendant la séance (Screen Wake Lock, Safari iOS 16.4+) ----------

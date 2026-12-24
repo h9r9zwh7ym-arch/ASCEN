@@ -132,17 +132,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await shot('04_picker');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 6. fin de séance : trois temps forts, le reste à un toucher
+  // 6. fin de séance (2.17.0) : ce qui est mieux, tout de suite visible, et une seule action
   await page.evaluate(() => { const s = { id: 'cel54', date: todayISO(), startedAt: new Date().toISOString(), durationSec: 2400,
       exos: ['dc_haltere', 'pompes', 'planche', 'squat_gobelet', 'curl_biceps'].map(id => ({ exoId: id, sets: [0, 1, 2].map(() => ({ reps: id === 'planche' ? 95 : 15, weight: /haltere|gobelet|curl/.test(id) ? 18 : undefined, done: true })) })) };
-    s.beats = 6; S.sessions.push(s); save(); DATA_VER++; showCelebration(s, [], [], []); });
+    s.beats = 6; const before = weekStats(), gains = sessionGains(s); S.sessions.push(s); save(); DATA_VER++; showCelebration(s, { gains, before }); });
   await wait(1500);
-  const cel = await page.evaluate(() => ({ vis: [...document.querySelectorAll('.cel .cp-row')].filter(e => !e.closest('[hidden]')).length, hid: document.querySelectorAll('.cel .cel-rest .cp-row').length, more: (document.querySelector('.cel .cp-more') || {}).textContent || '' }));
-  if (cel.more) { await page.click('.cel .cp-more'); await wait(600); }
-  const cel2 = await page.evaluate(() => ({ vis: [...document.querySelectorAll('.cel .cp-row')].filter(e => !e.closest('[hidden]')).length, more: !!document.querySelector('.cel .cp-more') }));
-  log('Celebration:', JSON.stringify(cel), JSON.stringify(cel2));
-  if (cel.vis > 3 || (cel.hid && (!/Voir/.test(cel.more) || cel2.vis !== cel.vis + cel.hid || cel2.more))) fail('fin de séance : trois temps forts, le reste à un toucher');
-  if (!cel.hid) log('(scénario : pas plus de 3 temps forts, rien de replié)');
+  const cel = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.cel-page button')].filter(b => b.offsetParent).map(b => b.textContent), rows: document.querySelectorAll('.cel-gains .cel-row').length, hid: document.querySelectorAll('.cel [hidden]').length }));
+  log('Celebration:', JSON.stringify(cel));
+  if (cel.btns.join() !== 'Terminé' || cel.hid || !cel.rows) fail('fin de séance : une seule action, rien de replié');
   await shot('05_celebration');
   await page.evaluate(() => closeSheet()); await wait(400);
 

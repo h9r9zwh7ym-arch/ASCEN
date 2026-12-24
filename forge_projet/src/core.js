@@ -775,11 +775,6 @@ function exoPRs_raw(exoId){
   // best1rm arrondi pour l'affichage ; e1rm exact pour comparer (sinon 10 × 10 kg « battait » 10 × 10 kg : 13,33 > 13,3)
   return { maxWeight:b.w, maxVolumeSession, best1rm:round1(b.e), e1rm:b.e, count, b };
 }
-function isNewPR(exoId, weight, reps){
-  const pr = exoPRs(exoId);
-  if(!pr.count) return false; // la toute première fois n'est pas un « record battu »
-  return prBeats(EXO_MAP[exoId], pr.b, weight||0, reps||0);
-}
 // record en séance : meilleur que tout ce qui précède, historique et séries déjà validées aujourd'hui réunis
 // (la même comparaison que recomputePRFlags). Avant : comparé à l'historique sur un critère et aux séries
 // du jour sur un autre, 20 kg × 10 après 20 kg × 9 comptait comme record alors qu'il n'en battait aucun.
@@ -870,10 +865,6 @@ function perfectWeeksCount_raw(){
 function sessionsInYear(){
   const y = todayISO().slice(0,4);
   return S.sessions.filter(s=>s.date.slice(0,4)===y).length;
-}
-function sessionsThisWeek(){
-  const wk = weekKey(todayISO());
-  return S.sessions.filter(s=>weekKey(s.date)===wk).length;
 }
 function weeklyAverage(weeks){
   const cutoff = addDaysISO(todayISO(), -weeks*7);

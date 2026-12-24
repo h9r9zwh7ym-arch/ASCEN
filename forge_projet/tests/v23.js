@@ -53,12 +53,14 @@ const OUT = OUT_ROOT + '/v23'; fs.mkdirSync(OUT, { recursive: true });
   log('Generation debutant/7:', JSON.stringify(gen));
   if (gen.lvl3 || !gen.noRack) fail('génération niveau/matériel');
   await page.evaluate(() => switchTab('today')); await wait(600); await shot('05_today');
-  // 5) célébration avec note
+  // 5) fin de séance, puis sa note
   await page.evaluate(() => { const d = S.draft; d.startedAt = new Date(Date.now() - 600000).toISOString(); d.exos[0].sets.forEach(s => { s.done = true; s.reps = s.reps || 8; }); save(); finalizeSession(); });
   await wait(1500);
-  const hasNote = !!(await page.$('.cel [data-a="celNote"]')); await shot('06a_celebration'); await page.click('.cel [data-a="celNote"]'); await wait(350); log('Celebration note field:', hasNote); if (!hasNote) fail('note célébration');
-  await page.fill('.cel .note-in', 'Bonne énergie'); await page.locator('.cel .note-in').blur(); await wait(200); await shot('06_celebration');
-  const last = await page.evaluate(() => S.sessions[S.sessions.length - 1].note); log('Celebration note:', last); if (last !== 'Bonne énergie') fail('note fin de séance');
+  // (2.17.0) l'écran de fin reste sobre : la note s'écrit dans le détail de la séance
+  await shot('06a_celebration'); if (await page.$('.cel .note-in')) fail('pas de champ de note sur l\'écran de fin');
+  await page.evaluate(() => { closeSheet(); }); await wait(500); await page.evaluate(() => ACT.openSessionDetail({ id: S.sessions[S.sessions.length - 1].id })); await wait(600);
+  await page.fill('.sheet-body .note-in', 'Bonne énergie'); await page.locator('.sheet-body .note-in').blur(); await wait(200); await shot('06_celebration');
+  const last = await page.evaluate(() => S.sessions[S.sessions.length - 1].note); log('Note:', last); if (last !== 'Bonne énergie') fail('note fin de séance');
   await browser.close();
   if (errors.length) { console.log('=== ERRORS ==='); errors.forEach(e => console.log(e)); process.exit(1); }
   console.log('=== NO ERRORS ===');

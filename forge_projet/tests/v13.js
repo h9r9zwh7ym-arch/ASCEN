@@ -97,19 +97,19 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await wait(500);
   const n1 = await page.$eval('.fc-name', e => e.textContent);
   log('Swipe changed exercise:', n0, '->', n1, n0 !== n1);
-  await page.click('[data-a="openOverview"]'); await wait(400); await page.click('[data-a="jumpFromOverview"][data-idx="3"]');
+  await page.click('.sx-menu'); await wait(400); await page.click('#overlay [data-a="openOverview"]'); await wait(400); await page.click('[data-a="jumpFromOverview"][data-idx="3"]');
   await wait(400);
   log('Jump from list, card:', await page.$eval('.fc-name', e => e.textContent));
   for (let i = 0; i < 3; i++) { await page.click('[data-a="validateSet"]'); await wait(150); const sk = await page.$('.focus-card [data-a="restSkip"]'); if (sk) { await sk.click(); await wait(120); } }
   await wait(300);
-  log('Progress bar:', await page.$eval('.lp-bar', e => e.getAttribute('aria-label')));
+  log('Progress bar:', await page.evaluate(() => { const c = liveCounts(S.draft); return `${c.done} séries faites, ${c.left} à faire`; }));
   await page.evaluate(() => document.querySelector('#v-today').scrollTo(0, 300));
   await wait(200);
   await shot('13_strip_sticky');
   await page.click('[data-a="finishSession"]:visible');
   await wait(300);
   const cy = await page.$('.center-modal [data-a="confirmYes"]'); if (cy) { await cy.click(); await wait(900); }
-  log('Medals:', await page.$$eval('.cel-medal .cm-t', e => e.map(x => x.textContent)));
+  log('Medals:', await page.$$eval('.cel-medal b', e => e.map(x => x.textContent)));
   await page.click('.center-modal [data-a="closesheet"]');
   await wait(400);
   await shot('14_after_done');
