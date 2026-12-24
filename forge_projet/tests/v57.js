@@ -22,7 +22,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
         exos: [{ exoId: 'dc_haltere', sets: [0, 1, 2].map(j => ({ reps: 10, weight: 8 + Math.floor((100 - k) / 15) * 2, done: true, pr: k < 20 && j === 0 })) },
           { exoId: 'squat_gobelet', sets: [0, 1, 2].map(() => ({ reps: 12, weight: 10 + Math.floor((100 - k) / 20) * 2, done: true })) },
           { exoId: 'rowing_uni_haltere', sets: [0, 1, 2].map(() => ({ reps: 10, weight: 10, done: true })) }] }); }
-    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', why: 'Rando d\'été' },
+    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', ascLevel: 'complete', why: 'Rando d\'été' },
       equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16, 18, 20, 22] } }, sessions: ss,
       targets: [{ id: 't1', exoId: 'pompes', kind: 'reps', value: 20, start: 10, createdAt: ss[0].date }],
       templates: [{ id: 'tp1', n: 'Haut du corps', days: [wd], exos: [{ exoId: 'dc_haltere', sets: 3 }, { exoId: 'rowing_uni_haltere', sets: 3 }] }] })); });
@@ -55,8 +55,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       kpi: !!v.querySelector('.kpi-grid,.kpi'), heat: !!v.querySelector('.heatmap,.hm-grid'), habits: !!v.querySelector('.habits'), txt: v.textContent }; });
   log('Résumé:', JSON.stringify(Object.assign({}, ov, { txt: undefined }))); await shot('02_resume');
   if (!/^[+−]?\d+ %$/.test(ov.fs || '') || !/^depuis tes débuts, en /.test(ov.fsS || '')) fail('carte « Ta force »');
-  if (ov.ms < 1 || ov.ms > 4 || ov.rec < 1 || ov.rec > 3 || ov.tn < 1 || ov.links.join('|') !== 'Tous les exercices|Statistiques|Objectifs et défis=1 en cours') fail('blocs du Résumé');
-  if (ov.kpi || ov.heat || ov.habits || ov.txt.includes(ascName)) fail('le Résumé ne répète ni chiffres clés, ni régularité, ni ascension');
+  if (ov.ms < 1 || ov.ms > 4 || ov.rec < 1 || ov.rec > 3 || ov.tn < 1 || !/^Tous les exercices\|Statistiques\|Objectifs et défis=1 en cours\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs du Résumé');
+  if (ov.kpi || ov.heat || ov.habits || ov.txt.split(ascName).length !== 2) fail('le Résumé ne répète ni chiffres clés, ni régularité ; l\'ascension y tient en une ligne');
   await page.click('.fs-card'); await wait(700);
   const force = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, card: !!document.querySelector('#v-progress .trend-card') }));
   if (force.t !== 'Ta force' || !force.card) fail('« Ta force » ouvre le détail');
@@ -106,7 +106,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Profil:', JSON.stringify(Object.assign({}, prof, { txt: undefined }))); await shot('05_profil');
   if (!/^\d+ séances depuis [a-zéû]+/.test(prof.sub) || prof.xp || prof.txt.includes(ascName)) fail('identité sans ascension');
   if (!/^\d+ gagnés? sur \d+$/.test(prof.tr) || prof.th < 1 || prof.th > 4) fail('carte Trophées');
-  if (prof.rows.join('|') !== "Objectifs|Réglages des séances|Matériel|Mes exercices|Poids du corps|Sons|Clics de l'interface|Retour haptique|Apparence|Motivation|Données et sauvegarde|À propos") fail('réglages du Profil : ' + prof.rows.join('|'));
+  if (prof.rows.join('|') !== "Objectifs|Réglages des séances|Matériel|Mes exercices|Poids du corps|Sons|Clics de l'interface|Retour haptique|Apparence|Ascension|Motivation|Données et sauvegarde|À propos") fail('réglages du Profil : ' + prof.rows.join('|'));
   await page.click('.pt-card'); await wait(1200);
   const tro = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, sum: !!document.querySelector('.trophies-body .medal-summary'), t3d: !!document.querySelector('.trophies-body .t3d-card') }));
   await shot('06_trophies');

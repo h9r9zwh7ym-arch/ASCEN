@@ -19,7 +19,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     for (let k = 40; k >= 3; k -= 3) { const d = new Date(); d.setDate(d.getDate() - k);
       ss.push({ id: 's' + k, date: d.toLocaleDateString('sv'), durationSec: 2400, tplId: 'tp1', name: 'Haut du corps',
         exos: [{ exoId: 'dc_haltere', sets: [0, 1, 2].map(() => ({ reps: 10, weight: 12 + Math.floor((40 - k) / 12) * 2, done: true })) }, { exoId: 'pompes', sets: [0, 1].map(() => ({ reps: 12, done: true })) }] }); }
-    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick' },
+    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', ascLevel: 'complete' },
       equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16, 18] } }, sessions: ss,
       templates: [{ id: 'tp1', n: 'Haut du corps', days: [wd], exos: [{ exoId: 'dc_haltere', sets: 3 }, { exoId: 'rowing_uni_haltere', sets: 3 }, { exoId: 'curl_biceps', sets: 3 }, { exoId: 'pompes', sets: 2 }, { exoId: 'elevations_laterales', sets: 3 }] },
         { id: 'tp2', n: 'Jambes', days: [], exos: [{ exoId: 'squat_gobelet', sets: 3 }] }] })); });

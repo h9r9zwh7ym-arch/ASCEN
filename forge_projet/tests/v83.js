@@ -75,6 +75,13 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     const n = p => p.hits.filter(f => f === 'ascent-scenes.js').length; log('Scènes demandées :', n(def), 'en Discrète,', n(off), 'désactivée');
     if (!n(def) || n(off)) fail('scènes : demandées en Discrète, jamais désactivée');
     await Promise.all([def, comp, off].map(p => p.context().close()));
+    // la ligne de Progrès se lit en entier pour chacune des 13 montagnes, même sur le plus petit écran
+    const cut = await Promise.all([[320, 0], [390, 0], [320, 21]].map(async ([width, rem]) => { const p = await open({}, { viewport: { width, height: 700 } }); await tab(p, 'progress');
+      const r = await p.evaluate(rem => { if (rem) document.documentElement.style.fontSize = rem + 'px'; const real = ascent(), oa = window.ascent, bad = [];
+        for (const k of ASC_ORDER) { window.ascent = () => Object.assign({}, real, { key: k, wait: true }); renderView('progress'); const row = document.querySelector('#v-progress .prog-more [data-a="openAscent"]'), t = row.querySelector('.t'), v = row.querySelector('.val'), b = row.getBoundingClientRect();
+          const g = document.createRange(); g.selectNodeContents(t); const h = g.getClientRects().length; if (h !== 1 || t.scrollWidth > t.clientWidth + 1 || v.scrollWidth > v.clientWidth + 1 || v.getBoundingClientRect().right > b.right) bad.push(ASC_DATA[k].n); }
+        window.ascent = oa; return { bad, n: ASC_ORDER.length }; }, rem); await p.context().close(); return `${width}${rem ? ' grand texte' : ''} : ${r.bad.length} sur ${r.n} ${r.bad.join(', ')}`; }));
+    log('Ligne coupée', JSON.stringify(cut)); if (cut.some(c => !/ : 0 sur 13 $/.test(c))) fail('Progrès : « Mon ascension » et sa valeur entières');
   };
 
   // ---------- 2. la séance : pas de ligne d'altitude, à aucun niveau ----------

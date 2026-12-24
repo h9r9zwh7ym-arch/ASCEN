@@ -2716,7 +2716,9 @@ body.live-focus #v-today{padding-bottom:0}
 /* listes de Progrès et de l'Historique : icônes grises (maquette), sauf le Rewind */
 :is(#v-progress,.vg-progress) .group .sfi [stroke="#fff"],#v-history .hs-group .sfi [stroke="#fff"]{stroke:currentColor}
 :is(#v-progress,.vg-progress) .group .sfi [fill="#fff"],#v-history .hs-group .sfi [fill="#fff"]{fill:currentColor}
-.prog-more .row .val{font-variant-numeric:tabular-nums}
+/* la valeur est à droite, ou sous le titre quand les deux ne tiennent pas (petit écran, « Kilimandjaro, 5 895 m ») */
+.prog-more .row .grow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.prog-more .row .val{flex:0 1 auto;white-space:normal;line-height:1.25;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.ms-bar i{animation:none}}
 
 /* ===== Refonte : Historique (un mois à la fois) ===== */

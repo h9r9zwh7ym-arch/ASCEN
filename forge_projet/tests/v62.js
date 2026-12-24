@@ -80,7 +80,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       rows: [...document.querySelectorAll('.asc-row .t')].map(t => t.textContent).join('|'), seps: seps.length, sepH: seps[0], accordions: document.querySelectorAll('.asc-clp, .st-list').length }; });
   log('Ascent:', JSON.stringify(asc));
   if (!/rgba\(0, 0, 0, 0\)|transparent/.test(asc.bg) || !/inset/.test(asc.ring) || !/Camp 2 – .*m/.test(asc.next || '') || !asc.bar || !asc.weekHead || !asc.weekCard || asc.pauseInWeek
-    || asc.rows !== 'Vitesse|Étapes|Itinéraire|Carnet de route|Trophées|Pause' || asc.seps !== 5 || asc.sepH !== '0.5px' || asc.accordions) fail('Mon ascension épurée : objectif, semaine, liste');
+    || asc.rows !== 'Vitesse|Étapes|Itinéraire|Carnet de route|Trophées|Pause|Affichage' || asc.seps !== 6 || asc.sepH !== '0.5px' || asc.accordions) fail('Mon ascension épurée : objectif, semaine, liste');
   await shot('03_ascent');
 
   // 4. Vitesse (sous-écran) : un chiffre, les facteurs, puis la régularité (escalier, prochain palier, semaines datées)

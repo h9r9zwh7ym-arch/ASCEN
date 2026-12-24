@@ -17,7 +17,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Europe/Zurich', hasTouch: wk, isMobile: wk });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   await page.addInitScript(() => { if (localStorage.getItem('__seed_v50')) return; localStorage.setItem('__seed_v50', '1');
-    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
+    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', ascLevel: 'complete' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(700);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
@@ -137,7 +137,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Sheet:', JSON.stringify(sheet));
   if (!sheet.ready || sheet.paths < 20 || sheet.camps !== sheet.exp || sheet.hud !== sheet.name || !sheet.me || !sheet.seen || sheet.day === sheet.dark) fail('écran Mon ascension : scène, camps, HUD (ciel selon l\'heure)');
   // lisibilité : le prochain objectif (nom, distance, barre), cette semaine, puis une liste dont chaque ligne ouvre son écran
-  if (sheet.cards !== 'Vitesse|Étapes|Itinéraire|Carnet de route|Trophées|Pause' || !sheet.week || !/Camp|Sommet|Prochaine expédition/.test(sheet.next) || !/m/.test(sheet.next) || sheet.steps !== 1 || sheet.rowsH < 260 || sheet.folded || sheet.aspect !== sheet.vh) fail('écran : prochain objectif, semaine, liste');
+  if (sheet.cards !== 'Vitesse|Étapes|Itinéraire|Carnet de route|Trophées|Pause|Affichage' || !sheet.week || !/Camp|Sommet|Prochaine expédition/.test(sheet.next) || !/m/.test(sheet.next) || sheet.steps !== 1 || sheet.rowsH < 260 || sheet.folded || sheet.aspect !== sheet.vh) fail('écran : prochain objectif, semaine, liste');
   await page.click('.asc-row[data-k="itin"]'); await wait(900);
   const itin = await page.evaluate(() => ({ stops: document.querySelectorAll('#ascSub .it-row').length, t: document.querySelector('.sheet-hd .t').textContent, back: !!document.querySelector('.sheet-hd [data-a="sheetBack"]') }));
   await page.click('.sheet-hd [data-a="sheetBack"]'); await wait(1200);
