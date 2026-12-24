@@ -2180,40 +2180,14 @@ html,body{overscroll-behavior:none}
 .asc-row .grow{flex:1 0 auto}
 .asc-row .t{overflow:visible;text-overflow:clip}
 .asc-row .val{flex:0 1 auto;min-width:0;white-space:normal;text-align:right;line-height:1.25}
-/* séance en cours : la montagne monte à chaque série */
-.lv-asc{position:relative;display:flex;align-items:center;gap:7px;margin-top:10px;padding:8px 12px 11px;border-radius:14px;background:var(--fill2);font-size:var(--fs-foot);line-height:1.25;color:var(--label2);overflow:hidden;transition:background .3s,color .3s}
-.lv-asc .la-ic{flex:none;display:grid;place-items:center;color:var(--tint-ink)}
-.lv-asc .la-ic .asc-ic{width:17px;height:17px}
-.lv-asc .la-alt{flex:none;white-space:nowrap}
-.lv-asc .la-alt b{font-family:var(--num);font-weight:700;font-size:var(--fs-callout);color:var(--label)}
-.lv-asc .la-gain{flex:none;font-family:var(--num);font-weight:700;font-size:var(--fs-cap);color:var(--tint-ink);background:var(--tint-bg);padding:1px 7px;border-radius:999px;white-space:nowrap}
-.lv-asc .la-next{flex:1;min-width:0;text-align:right}
-.lv-asc .la-next b{color:var(--label);font-weight:650}
-.lv-asc .la-bar{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:var(--fill)}
-.lv-asc .la-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--ember2),var(--tint))}
-.lv-asc.up{animation:laUp .6s ease-out}
-@keyframes laUp{30%{box-shadow:inset 0 0 0 1.5px var(--tint)}}
-.lv-asc.camp,.lv-asc.top{color:rgba(247,244,238,.8);background:radial-gradient(120% 160% at 12% 50%,#3A2A55 0%,#141A33 65%,#0B0E1E 100%)}
-.lv-asc.camp .la-alt b,.lv-asc.top .la-alt b{color:#F7F4EE}
-.lv-asc.camp .la-next b,.lv-asc.top .la-next b{color:#FFB48F}
-.lv-asc.camp .la-ic,.lv-asc.top .la-ic{color:#E07A55}
-.lv-asc.camp .la-gain{background:rgba(255,138,87,.2);color:#FFB48F}
-.lv-asc.camp{animation:laCamp .7s cubic-bezier(.32,1.5,.4,1)}
-@keyframes laCamp{0%{transform:scale(.96)}50%{transform:scale(1.03)}100%{transform:none}}
-.lv-asc.wait{padding-bottom:8px}
-.float-txt.asc{color:var(--tint-ink)}
-@media (prefers-reduced-motion:reduce){.lv-asc.up,.lv-asc.camp{animation:none!important}}
 
 .cel-asc .ca-bonus{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--tint-bg);color:var(--tint-ink);font-size:var(--fs-foot);font-weight:600}
 .cel-asc .ca-bonus .ii{width:14px;height:14px}
 .cel-asc .ca-bonus b{font-family:var(--num);font-weight:700}
 /* retour en force (×2 après une semaine sans séance) */
-.lv-asc .la-boost{flex:none;font-family:var(--num);font-weight:800;font-size:var(--fs-cap);color:#fff;background:var(--tint);padding:1px 7px;border-radius:999px;animation:laBoost 1.6s ease-in-out infinite}
-@keyframes laBoost{50%{box-shadow:0 0 0 4px rgba(188,87,54,.18)}}
 .cel-asc .ca-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .cel-asc .ca-chips .ca-bonus{margin-top:0}
 .cel-asc .ca-bonus.back{background:var(--tint);color:#fff}
-@media (prefers-reduced-motion:reduce){.lv-asc .la-boost{animation:none!important}}
 /* carnet de route : cartes postales (couleurs d'une carte imprimée, papier un peu moins vif la nuit) */
 :root{--pc-paper:#FBF8F2;--pc-ink:#2A2622;--pc-ink2:#6E655C}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pc-paper:#E9E3D8;--pc-ink:#24201C;--pc-ink2:#655C53}}
@@ -2353,12 +2327,6 @@ body.live-focus #v-today{padding-bottom:0}
 .sx .lp-seg.current{background:color-mix(in srgb,var(--label) 28%,transparent);transform:none;box-shadow:none}
 .sx .lp-seg i,.sx .lp-seg.full i{background:var(--tint);border-radius:2px}
 .sx .lp-seg.grew{animation:none}
-.sx .lv-asc{margin:0 0 2px;padding:2px 0 8px;border-radius:0;background:none;font-size:var(--fs-foot)}
-.sx .lv-asc .la-bar{left:0;right:0;bottom:2px;height:2px;background:var(--fill)}
-.sx .lv-asc .la-bar i{background:var(--tint)}
-.sx .lv-asc.camp,.sx .lv-asc.top{margin:2px 0 4px;padding:6px 10px;border-radius:12px;background:var(--tint-bg);color:var(--label2)}
-.sx .lv-asc.camp .la-alt b,.sx .lv-asc.top .la-alt b,.sx .lv-asc.camp .la-next b,.sx .lv-asc.top .la-next b{color:var(--label)}
-.sx .lv-asc.camp .la-ic,.sx .lv-asc.top .la-ic{color:var(--tint-ink)}
 .sx #focusRegion{flex:1;display:flex;flex-direction:column;min-height:0}
 .sx .focus-card,.sx .focus-card.resting,.sx .focus-card.holding{flex:1;display:flex;flex-direction:column;margin:0;padding:0;border-radius:0;background:none;box-shadow:none;text-align:center}
 .sx .focus-card::before,.sx .focus-card.resting .ring-wrap::before{display:none}
@@ -2483,7 +2451,6 @@ body.live-focus #v-today{padding-bottom:0}
 .row.off .t,.row.off .s{opacity:.45}
 .row.off .switch{opacity:.4;pointer-events:none}
 .sx-upcard .grow{flex:1;min-width:0}
-.sx .lv-asc.camp .la-gain{background:var(--tint-bg);color:var(--tint-ink)}
 /* écrans moins hauts (iPhone SE, mini) : tout tient sans défiler */
 @media (max-height:760px){
   .content.sx{--pic:64px;--row:72px;--val:42px;--ring:168px}
@@ -2500,7 +2467,6 @@ body.live-focus #v-today{padding-bottom:0}
   .sx .sx-skip{margin-top:8px}
 }
 @media (max-height:600px){
-  .sx .lv-asc{padding-bottom:4px}
   .sx-note{font-size:var(--fs-foot)}
 }
 /* l'en-tête de l'exercice ne se laisse plus écraser par la colonne (le nom passait sur le pictogramme en
@@ -2511,7 +2477,6 @@ body.live-focus #v-today{padding-bottom:0}
 @media (max-height:700px){
   .content.sx{--pic:56px;--row:62px;--val:38px;--ring:150px}
   .sx-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-  .sx .lv-asc{padding:0 0 6px}
   .sx-sets{margin-top:8px}
   .sx-steps{margin-top:8px}
 }
@@ -3036,8 +3001,6 @@ body.live-focus #toast,body:has(#overlay.show) #toast{top:calc(10px + var(--sat)
 .dl-act{flex-wrap:nowrap}
 .dl-act .btn.tertiary{background:none;padding:0 6px;color:var(--label2);font-weight:600;width:auto;flex:none}
 .dl-act .btn{flex:none;width:auto}
-/* séance : au sommet (en attente de la série suivante), la phrase se lit à côté de l'icône, sur une ligne */
-.lv-asc.wait .la-next{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* trophées (2.1.4) : le palier donne le métal ; pastilles et étiquettes en métal brossé, fiche teintée
    par le palier affiché (lumière chaude du bronze, froide de l'argent, dorée de l'or, glacée du diamant) */
 :root{--m-bronze:linear-gradient(135deg,#F2C6A0,#B8764A 55%,#7A4424);--m-silver:linear-gradient(135deg,#FFFFFF,#C9CED5 55%,#858D97);
@@ -3124,7 +3087,6 @@ label.switch{display:block;cursor:pointer}
 .mo-snap{position:fixed;overflow:hidden;pointer-events:none}
 .mo-snap>*{display:flex;flex-direction:column}
 .mo-shock{position:fixed;border-radius:14px;border:2px solid var(--green);pointer-events:none}
-.mo-num{position:fixed;left:0;top:0;font-family:var(--num);font-weight:700;white-space:nowrap;line-height:1}
 #overlay.mo-noscrim .scrim{opacity:0!important;transition:opacity .3s}
 #restbar.island{position:fixed;top:11px;left:50%;right:auto;bottom:auto;width:236px;height:37px;margin-left:-118px;padding:0;border-radius:19px;background:#000;color:#fff;z-index:60;box-shadow:none}
 #restbar.island.show{display:block}

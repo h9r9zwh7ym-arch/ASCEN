@@ -1,7 +1,6 @@
 // Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
-// 4.0 (ascension, lot « dopamine » 1) : la montagne monte pendant la séance (bande d'altitude, +X m à chaque
-// série, « plus que N séries », camp atteint en pleine séance), même calcul qu'à la fin de séance ; élan de
+// 4.0 (ascension, lot « dopamine » 1), au niveau « Complète » : camp atteint montré en fin de séance ; élan de
 // départ (premier sommet en ≈ 5 semaines) ; records et séries battues font monter plus haut ; le compte des
 // séries battues est gardé dans l'historique.
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
@@ -15,7 +14,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Europe/Zurich', hasTouch: wk, isMobile: wk });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   await page.addInitScript(() => { if (localStorage.getItem('__seed_v51')) return; localStorage.setItem('__seed_v51', '1');
-    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
+    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', ascLevel: 'complete' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(700);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
@@ -58,44 +57,27 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (!eng.cap) fail('plafonds du bonus');
   if (eng.store.unpacked !== 3 || eng.store.compact !== 3 || !eng.store.junk) fail('séries battues gardées dans l\'historique');
 
-  // 2. séance en cours : un débutant, deux exercices
+  // 2. une vraie séance : un débutant, deux exercices (2.15.0 : plus de bande d'altitude pendant la séance, voir v83)
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 5 }, { exoId: 'squat_gobelet', sets: 5 }] }; ACT.startCustom(); });
   await wait(2600);
-  const s0 = await page.evaluate(() => { const b = document.querySelector('#liveAsc'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
-  log('Strip at start:', s0);
-  if (!/1\s?516 m/.test(s0) || !/Camp 1 · (plus que|encore) \d+ séries/.test(s0)) fail('bande d\'altitude au départ : altitude et compte à rebours');
-  await shot('01_live_start');
-  const steps = []; let campAt = -1;
-  for (let i = 0; i < 10; i++) {
-    await page.evaluate(() => ACT.validateSet({ exi: String(liveFocusIdx) })); await wait(320);
-    const r = await page.evaluate(() => { const b = document.querySelector('#liveAsc'); return { t: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', camp: !!(b && b.classList.contains('camp')), fl: [...document.querySelectorAll('.float-txt.asc')].length }; });
-    steps.push(r); if (r.camp && campAt < 0) { campAt = i + 1; await wait(300); await shot('02_live_camp'); }
-    await page.evaluate(() => ACT.restSkip && ACT.restSkip()); await wait(150);
-  }
-  steps.forEach((r, i) => log(`  série ${i + 1}${r.camp ? ' CAMP' : ''}: ${r.t}${r.fl ? ' (+m)' : ''}`));
-  const counts = steps.map(r => (r.t.match(/plus que (\d+) série/) || [])[1]).filter(Boolean).map(Number);
-  if (steps.some((r, i) => i < campAt - 1 && !r.fl) || !steps[0].fl) fail('+X m à chaque série');
-  if (counts.length < 3 || counts.some((c, i) => i && c > counts[i - 1])) fail('« plus que N séries » qui décompte');
-  if (campAt < 1 || !/Camp 1 atteint/.test(steps[campAt - 1].t)) fail('camp atteint en pleine séance');
-  const live = await page.evaluate(() => { const L = ascLive(S.draft); return { gain: +L.e.gain.toFixed(3), camps: L.e.camps }; });
+  for (let i = 0; i < 10; i++) { await page.evaluate(() => { ACT.validateSet({ exi: String(liveFocusIdx) }); }); await wait(320); await page.evaluate(() => ACT.restSkip && ACT.restSkip()); await wait(150); }
   const fin = await page.evaluate(() => { finalizeSession(); const s = S.sessions[S.sessions.length - 1], e = ascent().log[s.id]; return { gain: +e.gain.toFixed(3), camps: e.camps }; });
-  log('Live vs final:', JSON.stringify(live), JSON.stringify(fin));
-  if (live.gain !== fin.gain || live.camps.join() !== fin.camps.join()) fail('altitude en direct = fin de séance');
+  log('First session:', JSON.stringify(fin)); if (!(fin.gain > 0) || !fin.camps.includes('Camp 1')) fail('premier camp dès la première séance, pour de vrai');
   await wait(400); await page.evaluate(() => { const t = document.querySelector('#celTrk'); if (t) t.scrollIntoView({ block: 'center' }); }); await wait(3200);
   const cel = await page.evaluate(() => ({ badge: !!document.querySelector('#celBadge.on'), bonus: !!document.querySelector('.cel-asc .ca-bonus') }));
   log('Celebration:', JSON.stringify(cel)); if (!cel.badge || cel.bonus) fail('fin de séance : camp atteint, pas de bonus sans record');
   await shot('03_celebration');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 3. une séance avec un record : bonus en direct, puis dans la fin de séance ; Vitesse montre l'élan et les records
+  // 3. une séance avec un record : bonus dans la fin de séance ; Vitesse montre l'élan et les records
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; ACT.startCustom(); });
   await wait(2400);
   const pr = await page.evaluate(() => { const ex = S.draft.exos[0], st = ex.sets[0]; st.weight = 30; st.reps = 12;
-    const g0 = ascLive(S.draft) && ascLive(S.draft).e ? ascLive(S.draft).e.gain : 0; ACT.validateSet({ exi: '0' }); const L = ascLive(S.draft); return { g0, g1: L.e.gain, prs: L.e.prs, pr: !!st.pr, bonus: L.e.bonus }; });
+    ACT.validateSet({ exi: '0' }); return !!st.pr; });
   await wait(300); await page.evaluate(() => ACT.restSkip && ACT.restSkip());
-  log('Record live:', JSON.stringify(pr));
-  if (!pr.pr || pr.prs !== 1 || !(pr.bonus > 0)) fail('record en séance : bonus compté en direct');
-  await page.evaluate(() => { finalizeSession(); }); await wait(500);
+  if (!pr) fail('record en séance');
+  const rec = await page.evaluate(() => { finalizeSession(); const e = ascent().log[S.sessions[S.sessions.length - 1].id]; return { prs: e.prs, bonus: e.bonus }; }); await wait(500);
+  log('Record:', JSON.stringify(rec)); if (rec.prs !== 1 || !(rec.bonus > 0)) fail('record : bonus compté dans la séance');
   const cel2 = await page.evaluate(() => { const b = document.querySelector('.cel-asc .ca-bonus'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
   log('Celebration bonus:', cel2); if (!/Records et séries battues : \+\d/.test(cel2)) fail('fin de séance : part des records');
   await page.evaluate(() => closeSheet()); await wait(400);
@@ -107,14 +89,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await shot('04_speed');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 4. mouvement réduit : rien ne casse, pas de +X m flottant
+  // 4. mouvement réduit : rien ne casse, pas de message flottant
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Zurich', reducedMotion: 'reduce' });
   const p2 = await ctx2.newPage(); p2.on('pageerror', e => errors.push('PAGEERROR(2): ' + e.message));
   await p2.addInitScript(() => localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12] } } })));
   await p2.goto(APP); await p2.waitForSelector('#splash', { state: 'detached', timeout: 9000 });
   await p2.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 10 }] }; ACT.startCustom(); }); await p2.waitForTimeout(800);
-  const rm = await p2.evaluate(() => { for (let i = 0; i < 10; i++){ ACT.validateSet({ exi: '0' }); ACT.restSkip && ACT.restSkip(); } const b = document.querySelector('#liveAsc'); return { t: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', fl: document.querySelectorAll('.float-txt').length }; });
-  log('Reduced motion:', JSON.stringify(rm)); if (!rm.t || rm.fl) fail('mouvement réduit : bande à jour, sans animation');
+  const rm = await p2.evaluate(() => { for (let i = 0; i < 10; i++){ ACT.validateSet({ exi: '0' }); ACT.restSkip && ACT.restSkip(); } return { done: S.draft ? S.draft.exos[0].sets.filter(s => s.done).length : S.sessions[S.sessions.length - 1].exos[0].sets.length, fl: document.querySelectorAll('.float-txt').length }; });
+  log('Reduced motion:', JSON.stringify(rm)); if (rm.done !== 10 || rm.fl) fail('mouvement réduit : séries validées, sans message flottant');
   await ctx2.close();
 
   await browser.close();

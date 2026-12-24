@@ -680,8 +680,7 @@ function liveHeadHTML(draft){
     const d = e.sets.filter(s=>s.done).length, k = e.sets.length;
     return `<span class="lp-seg ${i===cur?"current":""} ${d===k?"full":""}"><i style="width:${Math.round(d/k*100)}%"></i></span>`;
   }).join("");
-  return `<button class="lp-bar" style="--n:${n}" data-a="openOverview" aria-label="Exercice ${cur+1} sur ${n}, ${c.done} ${c.done>1?"séries":"série"} sur ${c.total} ${c.done>1?"faites":"faite"}. Voir les exercices de la séance">${segs}</button>
-    ${typeof liveAscHTML==="function" ? liveAscHTML(draft) : ""}`;
+  return `<button class="lp-bar" style="--n:${n}" data-a="openOverview" aria-label="Exercice ${cur+1} sur ${n}, ${c.done} ${c.done>1?"séries":"série"} sur ${c.total} ${c.done>1?"faites":"faite"}. Voir les exercices de la séance">${segs}</button>`;
 }
 // prochain exercice qui reste à faire après « from » (en bouclant), ou -1
 function exoFinished0(ex){ return ex.sets.every(s=>s.done); }
@@ -1179,8 +1178,6 @@ function refreshFocusRegion(){
         if(i.animate && r1>0) try{ i.style.transition = "none"; i.style.transformOrigin = "left center"; i.animate([{ transform:`scaleX(${r0/r1})` }, { transform:"scaleX(1)" }], { duration:600, easing:"cubic-bezier(.32,.72,0,1)" }); }catch(e){} });
     }
   }
-  // l'altitude de la séance : +X m, compteur, camp atteint en pleine séance (view_ascent.js)
-  if(head && typeof liveAscAfter==="function") liveAscAfter(head);
   if(typeof renderRestBar==="function") renderRestBar();
 }
 

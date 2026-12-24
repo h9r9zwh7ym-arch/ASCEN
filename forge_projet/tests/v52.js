@@ -15,7 +15,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Europe/Zurich', hasTouch: wk, isMobile: wk });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   await page.addInitScript(() => { if (localStorage.getItem('__seed_v52')) return; localStorage.setItem('__seed_v52', '1');
-    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
+    localStorage.setItem('forge.v1', JSON.stringify({ meta: { onboarded: true, backupNudgeAt: Date.now() }, settings: { name: 'Yannick', ascLevel: 'complete' }, equipment: { owned: { dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(700);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
@@ -66,7 +66,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (eng.monday) fail('série en jeu : seulement sans marge');
   if (!eng.far.gravir || eng.far.months) fail('frise : pas de délai lointain');
 
-  // 2. après la descente : accueil, séance en cours (×2), fin de séance (part du retour en force), Vitesse
+  // 2. après la descente : accueil, fin de séance (part du retour en force), Vitesse
   await page.evaluate(() => renderView('today')); await wait(500);
   const home = await page.evaluate(() => (document.querySelector('.wk-n small') || {}).textContent || '');
   log('Home:', home.replace(/\s+/g, ' ').trim()); if (!/^Retour en force : séance ×2 jusqu'à/.test(home)) fail('accueil : retour en force annoncé (carte de la semaine)');
@@ -77,9 +77,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Speed lead:', sp); if (!/compte double : retour en force/.test(sp)) fail('Vitesse : retour en force ×2');
   await page.evaluate(() => closeSheet()); await wait(400);
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 4 }] }; ACT.startCustom(); }); await wait(2500);
-  const strip = await page.evaluate(() => { const b = document.querySelector('#liveAsc'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
-  log('Strip:', strip); if (!/×2/.test(strip)) fail('bande d\'altitude : ×2 du retour en force');
-  await shot('02_live_back');
   await page.evaluate(() => { for (let i = 0; i < 4; i++) { ACT.validateSet({ exi: '0' }); ACT.restSkip && ACT.restSkip(); } finalizeSession(); }); await wait(600);
   const cel = await page.evaluate(() => { const b = document.querySelector('.cel-asc .ca-bonus.back'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
   log('Celebration:', cel); if (!/^Retour en force : \+\d/.test(cel)) fail('fin de séance : part du retour en force');

@@ -137,10 +137,8 @@ function moCapture(el){
   if(MO.busy) MO.busy();
   const region = qs("#focusRegion"); if(!region || !qs(".sx-sets", region)) return null;
   const btn = (el && el.closest && el.closest(".validate")) || qs(".validate:not(.hold-go)", region);
-  const gain = qs("#liveAsc .la-gain"), alt = qs("#liveAsc .la-alt b");
   return { region, rr:region.getBoundingClientRect(), snap:moSnap(region, { cls:"sx", bg:moVar("--bg") }),
-    btnR: btn && btn.offsetParent ? moRect(btn) : null,
-    gainR: gain ? moRect(gain) : alt ? moRect(alt) : null, gainFont: gain ? getComputedStyle(gain).fontSize : "13px" };
+    btnR: btn && btn.offsetParent ? moRect(btn) : null };
 }
 // la case de la série en cours, sur la copie, devient « faite »
 function moTileDone(tile, label, val){
@@ -269,7 +267,7 @@ async function moToSegment(mo, tiles, tile, rx, k, green, tint){
   segs.forEach(moReset);
 }
 
-// ---------- 6 · fin de séance : la page monte, l'altitude et la dernière série s'envolent jusqu'à leur carte ----------
+// ---------- 6 · fin de séance : la page monte, la dernière série s'envole jusqu'à sa carte ----------
 function moCelebrate(page){
   const ctx = MO.endCtx; MO.endCtx = null;
   if(!ctx || !page || !moOn()){ if(ctx) ctx.end(); return; }
@@ -280,18 +278,7 @@ function moCelebrate(page){
   const H = innerHeight, py = moXform(page, { y:H });
   py.push("y", -1400).to({ y:0 }, { response:.52, damping:.74 });
   const at = sel=>{ const e = qs(sel, page); if(!e) return null; const r = moRect(e); return { el:e, x:r.x, y:r.y - H, w:r.w, h:r.h }; };
-  const gainT = at(".ca-gain b"), dotT = at(".ct-dot"), ton = qs(".cel-ton", page), asc = qs(".cel-asc", page);
-  // l'altitude gagnée vole de la ligne d'altitude jusqu'à « Mon ascension »
-  if(mo.gainR && gainT){
-    gainT.el.style.visibility = "hidden";
-    const f = document.createElement("div"); f.className = "mo-num"; f.textContent = gainT.el.textContent; f.style.fontSize = mo.gainFont;
-    moLayer().querySelector(".mo-fx").appendChild(f);
-    const w = f.offsetWidth, h = f.offsetHeight, k1 = parseFloat(getComputedStyle(gainT.el).fontSize)/parseFloat(mo.gainFont) || 1;
-    const from = moVar("--tint-ink"), to = moVar("--label");
-    const fb = new MoBody(f, { x:mo.gainR.x, y:mo.gainR.y, z:1, p:0 }, b=>{ f.style.transform = `translate(${(b.get("x")-w/2).toFixed(1)}px,${(b.get("y")-h/2).toFixed(1)}px) scale(${b.get("z").toFixed(4)})`; f.style.color = moMix(from, to, moClamp(b.get("p"), 0, 1)); });
-    fb.push("y", -500).push("x", 400).to({ x:gainT.x, y:gainT.y }, { per:{ x:{ response:.62, damping:.78 }, y:{ response:.54, damping:.76 } } }).to({ z:k1, p:1 }, { response:.52, damping:.72 });
-    fb.done().then(()=>{ gainT.el.style.visibility = ""; f.remove(); });
-  }
+  const dotT = at(".ct-dot"), ton = qs(".cel-ton", page), asc = qs(".cel-asc", page);
   // la dernière série tombe sur la courbe du tonnage : c'est le point d'aujourd'hui
   if(dotT && dotT.w > 2 && dotT.el.getBoundingClientRect().width > 2){
     const green = "#163A20", tint = moVar("--tint");

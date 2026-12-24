@@ -138,15 +138,14 @@ function ascPauses(){ return (S.ascent && Array.isArray(S.ascent.pauses)) ? S.as
 function ascQuarter(w){ return w.slice(0,4)+"-"+(Math.floor((+w.slice(5,7)-1)/3)+1); }
 
 function ascent(){ return memo("ascent:"+todayISO(), ascent_raw); }
-// extra : une séance de plus, aujourd'hui (la séance en cours, pour l'altitude en direct : même calcul exactement)
-function ascent_raw(extra){
+function ascent_raw(){
   const goal = S.goals.daysPerWeek||3, today = todayISO(), thisWeek = weekKey(today);
   const pauses = new Set(ascPauses());
   // semaines allégées : celles du journal, la semaine en cours si elle l'est, et les séances marquées
   const deloads = new Set((S.deloadLog||[]).map(weekKey));
   if(S.deload) deloads.add(weekKey(S.deload.start));
   const byWeek = new Map(); let firstWeek = null;
-  for(const s of extra ? S.sessions.concat([extra]) : S.sessions){
+  for(const s of S.sessions){
     const hard = ascHardSets(s); if(!hard) continue;   // étirements seuls : ni montée ni séance comptée
     const w = weekKey(s.date); if(!firstWeek) firstWeek = w;
     (byWeek.get(w) || byWeek.set(w, []).get(w)).push({ s, hard });
