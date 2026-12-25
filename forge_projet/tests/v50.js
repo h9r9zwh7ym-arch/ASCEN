@@ -178,11 +178,11 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Pause:', JSON.stringify(pz), pz2);
   if (pz.p.length !== 1 || !pz.on || !pz.paused || pz2 !== 0) fail('pause déclarée puis annulée');
   await page.evaluate(() => closeSheet()); await wait(500);
-  // iPhone : après la fermeture, la page ne doit pas rester décalée (barre d'onglets collée à l'écran, page sans défilement)
+  // iPhone : après la fermeture, la page ne doit pas rester décalée (barre d'onglets à sa place, 10 px du bas, page sans défilement)
   const lay = await page.evaluate(() => { const t = document.querySelector('.tabbar'), r = t.getBoundingClientRect();
     return { pos: getComputedStyle(t).position, bottom: Math.round(r.bottom), h: innerHeight, sy: scrollY, ob: getComputedStyle(document.documentElement).overscrollBehaviorY, reset: typeof resetDocScroll }; });
   log('Layout after close:', JSON.stringify(lay));
-  if (lay.pos !== 'fixed' || lay.bottom !== lay.h || lay.sy || lay.ob !== 'none' || lay.reset !== 'function') fail('page en place après la fermeture');
+  if (lay.pos !== 'fixed' || lay.bottom !== lay.h - 10 || lay.sy || lay.ob !== 'none' || lay.reset !== 'function') fail('page en place après la fermeture');
 
   // 4. fin de séance : altitude gagnée (plus d'XP) ; puis une séance qui atteint le sommet
   const fin = () => page.evaluate(() => {

@@ -1,4 +1,4 @@
-APP_VERSION 2.18.0 · cache sw.js forge-v116 · mis à jour le 24 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.19.0 · cache sw.js forge-v117 · mis à jour le 25 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -44,7 +44,7 @@ sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, gén�
 sh tests/run.sh webkit # un seul moteur
 ```
 - Un test seul : `CHROMIUM_PATH=/opt/pw-browsers/chromium NODE_PATH=tests/node_modules node tests/v57.js $PWD/dist/forge.html` ; WebKit : `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers …`.
-- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v86 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 Progrès et liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
+- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v87 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 Progrès et liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
 - Écriture 400 ms après `save()` : `persistNow()` avant de lire localStorage en test.
 - Livrer : `APP_VERSION` (`src/init.js`) et `CACHE` (`/sw.js` à la racine, `forge-vNN`) incrémentés à chaque livraison, puis build, commit, push sur la branche de travail.
 - GitHub Pages sert la racine du dépôt ; `forge_projet/dist/` n'est pas versionné.
@@ -108,13 +108,15 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - **Espacements** : `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 20, `--sp-6` 24, `--sp-8` 32 ; `--gutter` 16.
 - **Rayons** : `--r-ctl` 12, `--r-btn` 28 (pilule), `--r-card` 24, `--r-hero` 28 (carte de la séance, feuilles), `--r-pill`. Pas d'ombre sur les cartes (`--shadow:none`).
 - **Boutons** : `.btn` 56 px de haut, aplat `--tint`, texte blanc, un seul primaire par écran ; `.secondary` (teinté), `.tertiary` (gris), `.ghost` (texte). Lignes de liste `.row` 52 px min.
-- **Zones de sécurité** : uniquement `var(--sat)` / `var(--sab)` et `--tabbar-h` 50 px. Feuilles limitées à `calc(100% - var(--sat) - 10px)`. Barre d'état : bandeau fixe `#sbar` (`syncStatusBar`).
+- **Zones de sécurité** : uniquement `var(--sat)` / `var(--sab)` ; en bas, `--tb-t` est la place prise par la barre d'onglets, marges comprises : tout ce qui se pose au-dessus s'en sert. Feuilles limitées à `calc(100% - var(--sat) - 10px)`. Barre d'état : bandeau fixe `#sbar` (`syncStatusBar`).
 - **Cibles 44 pt** : zone agrandie par `::before` centré (attention : `overflow:hidden` la coupe). − / + de séance 40 px (zone 44).
 - **Usage des couleurs** : anneaux et leurs points de légende, rien d'autre. Un choix exclusif (puces, nombres, jours) s'affiche en encre. Le vert reste pour « fait / réussi » et les interrupteurs ; le rouge pour la suppression et le désentraînement.
 
 ## 7. Écrans
 
 **Onglets** : Aujourd'hui, Progrès, Profil (`TABS`). « Toutes les séances » (`history`) est une vue sans onglet (`bar:false`), atteinte par une ligne de Progrès (`progView`, `navView`, `tabOf`). Toucher l'onglet actif remonte en haut (Progrès revient à son premier écran). En séance (`body.live-focus`), la barre d'onglets s'efface.
+
+**Barre d'onglets (2.19.0)** : une capsule de verre dépoli qui flotte, reprise de Zeste 2.6 à la demande de l'utilisateur. `.tab-l`, la goutte, se place par `--i` (`placeDrop`) et se traîne du doigt (`tabDrop`, ui_shell.js) : relâcher ouvre l'onglet dessous. Voile (`--verre`) à 52 % en clair et 70 % en sombre, flou de 9 px : c'est la limite, plus transparent les onglets passent sous 4,5:1 (`v87.js`). Fond uni si l'iPhone réduit la transparence. Chromium sans carte graphique laisse le texte presque net sur 18 px au bas du verre, même sur une page vide : défaut du navigateur de test, pas de l'app. Pour retirer le flou : `backdrop-filter` de `.tabbar`.
 
 **Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, quatre zones à toucher au plus :
 - **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, séries faites sur prévues, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).

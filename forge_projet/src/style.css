@@ -16,7 +16,7 @@
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
   --num:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;
   /* zones de sécurité iOS (à utiliser partout à la place de env()) */
-  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --tabbar-h:50px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   /* échelle typographique (celle d'iOS) : 34 grand titre · 28 · 22 · 20 · 17 · 16 · 15 · 13 · 12 · 11 */
   --fs-lt:calc(34rem/17); --fs-t1:calc(28rem/17); --fs-t2:calc(22rem/17); --fs-t3:calc(20rem/17); --fs-body:calc(17rem/17);
   --fs-callout:calc(16rem/17); --fs-sub:calc(15rem/17); --fs-foot:calc(13rem/17); --fs-cap:calc(12rem/17); --fs-cap2:calc(11rem/17);
@@ -113,12 +113,33 @@ p.body{margin:0 20px;color:var(--label2);font-size:var(--fs-sub)}
 .chip.excl{background:rgba(215,0,21,.12);color:var(--red)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
 
-/* tabbar */
-.tabbar{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--sep)}
-.tabbtn{position:relative;cursor:pointer;-webkit-user-select:none;user-select:none;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tabbtn svg{width:25px;height:25px}
-.tabbtn.on{color:var(--tint-ink)}
-.tabbtn:active{opacity:.6}
+/* ===== barre d'onglets : une capsule de verre dépoli qui flotte, la page passe dessous (reprise de Zeste 2.6) =====
+   --tb-b : sa marge avec le bas ; --tb-t : la place qu'elle prend en bas de l'écran, marge comprise (tout ce qui se pose
+   au-dessus s'en sert). Le voile est au plus fin : en dessous, les onglets passent sous 4,5:1 quand du noir (en clair) ou
+   du blanc (en sombre) défile derrière (tests/v87.js). En sombre, brightness ravive les couleurs foncées. */
+:root{--tb-h:60px;--tb-b:max(10px,calc(env(safe-area-inset-bottom,0px) - 10px));--tb-t:calc(var(--tb-h) + 4px + var(--tb-b));
+  --verre:rgba(247,247,249,.52);--verre-f:blur(9px) saturate(1.8);--verre-l:rgba(0,0,0,.1);--verre-g:rgba(0,0,0,.07);--verre-d:#000;--verre-o:0 6px 24px rgba(0,0,0,.12);--verre-p:#F1F1F3;--ressort:cubic-bezier(.3,1.7,.5,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--ressort:linear(0,.051,.181,.354,.542,.722,.879,1.004,1.094,1.15,1.176,1.177,1.161,1.134,1.101,1.067,1.037,1.011,.991,.978,.97,.968,.969,.973,.979,.985,.99,.996,1)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--verre:rgba(32,32,35,.7);--verre-f:blur(9px) brightness(1.7) saturate(1.5);--verre-l:rgba(255,255,255,.16);--verre-g:rgba(255,255,255,.1);--verre-d:#fff;--verre-o:none;--verre-p:#1B1B1E}}
+:root[data-theme="dark"]{--verre:rgba(32,32,35,.7);--verre-f:blur(9px) brightness(1.7) saturate(1.5);--verre-l:rgba(255,255,255,.16);--verre-g:rgba(255,255,255,.1);--verre-d:#fff;--verre-o:none;--verre-p:#1B1B1E}
+@media (max-height:700px){:root{--tb-h:56px;--tb-b:max(6px,calc(env(safe-area-inset-bottom,0px) - 10px))}}
+.tabbar{position:fixed;left:12px;right:12px;bottom:var(--tb-b);z-index:30;max-width:480px;height:var(--tb-h);margin:0 auto;padding:4px;display:flex;border-radius:30px;background:var(--verre);-webkit-backdrop-filter:var(--verre-f);backdrop-filter:var(--verre-f);box-shadow:inset 0 0 0 .5px var(--verre-l),var(--verre-o);touch-action:none;transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s}
+/* la goutte : sous l'onglet ouvert (--i), elle glisse avec un ressort et suit le doigt (tabDrop, ui_shell.js) */
+.tab-l{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px) / 3);transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s var(--ressort)}
+.tab-l::before{content:"";position:absolute;inset:0;border-radius:26px;background:var(--verre-g);transition:transform .45s var(--ressort)}
+.tabbar.held .tab-l::before{transform:scale(1.06,1.14);transition:transform .16s ease-out}
+.tabbar.drag .tab-l{transition:none}
+.tabbtn{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--verre-d);cursor:pointer;-webkit-user-select:none;user-select:none}
+.tabbtn svg{width:25px;height:25px;transition:transform .25s cubic-bezier(.32,1.5,.4,1)}
+.tabbtn:active svg{transform:scale(.82)}
+.tabbtn .tl{font-size:var(--fs-cap);font-weight:600;line-height:1.15;white-space:nowrap}
+/* onglet ouvert : le trait s'épaissit, la silhouette se remplit */
+.tabbtn.on svg *{stroke-width:3.2}
+.tabbtn.on[data-id="profil"] svg *{stroke-width:1.8;fill:currentColor}
+/* sans verre : iPhone qui réduit la transparence, ou navigateur qui ne sait pas flouter */
+@media (prefers-reduced-transparency:reduce){.tabbar{background:var(--verre-p);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:var(--verre-p)}}
+@media (prefers-reduced-motion:reduce){.tab-l,.tab-l::before{transition:none!important} .tabbar.held .tab-l::before{transform:none}}
 
 /* overlay + sheets */
 #overlay{position:fixed;inset:0;z-index:50;display:none}
@@ -747,8 +768,6 @@ h2.sh .more.strong{font-weight:700}
 .row.tap:active,.tc-exo:active{transform:scale(.985)}
 .row.tap,.tc-exo{transition:transform .15s,background .15s}
 .lt{transform-origin:left bottom;will-change:auto}
-.tabbtn svg{transition:transform .25s cubic-bezier(.32,1.5,.4,1)}
-.tabbtn:active svg{transform:scale(.82)}
 .cc-col:active .cc-bar{transform:scaleY(1.04)}
 .medal-card{transition:transform .2s cubic-bezier(.32,1.4,.4,1)}
 .medal-card:active{transform:scale(.95)}
@@ -1156,15 +1175,10 @@ h2.sh button.more::after{content:none}
 /* --- cadre : zones de sécurité et défilement --- */
 html{overflow:hidden}
 #app{position:fixed;inset:0}
-.view{top:var(--sat);padding-bottom:calc(var(--tabbar-h) + var(--sab) + 96px);scroll-padding-top:52px}
-.tabbar{padding-bottom:var(--sab)}
-.tabbtn{min-height:var(--tabbar-h);padding:6px 0 4px;color:var(--tab-off)}
-.tabbtn .tl{font-size:var(--fs-cap2);font-weight:500;letter-spacing:.01em}
-.tabbtn.on .tl{font-weight:600}
-#restbar{bottom:calc(var(--tabbar-h) + var(--sab) + 10px)}
+.view{top:var(--sat);padding-bottom:calc(var(--tb-t) + 92px);scroll-padding-top:52px}
+#restbar{bottom:calc(var(--tb-t) + 6px)}
 .sheet{max-height:calc(100% - var(--sat) - 10px);border-radius:var(--r-hero) var(--r-hero) 0 0}
 .sheet.tall{height:calc(100% - var(--sat) - 10px)}
-:root{--tab-off:rgba(50,47,42,.46)}
 
 /* --- typographie : trois niveaux nets par écran --- */
 .eyebrow{font-size:var(--fs-sub);font-weight:500;color:var(--label2);margin-top:0}
@@ -1321,9 +1335,6 @@ h2.sh .more{font-family:var(--sans);font-size:var(--fs-sub);font-weight:500;lett
 /* ======== v3.8 · accessibilité mesurée (tests/ux_audit.js) ========
    Contraste ≥ 4,5:1 (WCAG 1.4.3), cibles tactiles ≥ 44 pt (Apple HIG) sans changer le dessin,
    texte ≥ 11 px dans les graphiques. */
-:root,:root[data-theme="light"]{--tab-off:#6C6C70}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tab-off:#A1A1A6}}
-:root[data-theme="dark"]{--tab-off:#A1A1A6}
 /* puce de l'exercice en cours : le compteur suit la couleur de la puce (il était blanc sur blanc en sombre) */
 .tier-tag.t2,.tier-tag.t3{color:#1C1C1E}
 .info-dot,.pick-row .info-btn{color:var(--label2)!important}
@@ -1345,8 +1356,7 @@ h2.sh .more{font-family:var(--sans);font-size:var(--fs-sub);font-weight:500;lett
 #toast .t-undo{margin-left:10px;padding:0 14px;min-height:34px;border-radius:17px;background:var(--tint-bg);color:var(--tint-ink);font-weight:700;font-size:var(--fs-sub);flex:none;position:relative}
 #toast .t-undo::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
 /* séance en cours : barre d'onglets effacée */
-.tabbar{transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s}
-body.live-focus .tabbar{transform:translateY(105%);opacity:0;pointer-events:none}
+body.live-focus .tabbar{transform:translateY(calc(100% + var(--tb-b) + 32px));opacity:0;pointer-events:none}
 body.live-focus #restbar{bottom:calc(14px + var(--sab))}
 /* « ton pourquoi » */
 /* v4.0 : l'arrivée sur un onglet est animée en JS (Web Animations), une seule fois par changement */
@@ -1731,7 +1741,7 @@ body:not(.mo-on) #mo{display:none}
    moment où elle se fermait pouvait la décaler (barre d'onglets remontée, haut de l'écran descendu). Les barres
    du bas sont collées à l'écran (et non au document), les feuilles retiennent leur défilement. */
 html,body{overscroll-behavior:none}
-.tabbar,#restbar{position:fixed}
+#restbar{position:fixed}
 .sheet-body{overscroll-behavior:contain}
 /* ascension : les camps, rapprochés, se touchent ; atteindre un camp se fête */
 .asc-svg{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -2194,7 +2204,7 @@ button.sx-pic:active{transform:scale(.96)}
 @keyframes ringBurst{0%{stroke-dashoffset:14}45%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-14;opacity:0}}
 .pt{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
 .pt.c1{background:var(--c1)} .pt.c2{background:var(--c2)} .pt.c3{background:var(--c3)}
-#v-today:has(.hm){padding-bottom:calc(var(--tabbar-h) + var(--sab) + 12px)}
+#v-today:has(.hm){padding-bottom:calc(var(--tb-t) + 8px)}
 /* hauteur ferme (100 %) : avec une simple hauteur minimale, 100cqh vaut 0 et l'anneau disparaît */
 .hm{height:100%;min-height:min-content;display:flex;flex-direction:column;gap:14px;padding-top:10px}
 .hm-week{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;width:100%;padding:0 var(--sp-5);color:var(--label);text-align:left;transition:transform .2s cubic-bezier(.22,.9,.3,1)}
@@ -2271,7 +2281,7 @@ button.sx-pic:active{transform:scale(.96)}
 .wm{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:var(--fs-foot);color:var(--label2);text-align:center}
 .wm .ring{width:46px;height:46px}
 .wk-body .goal-line{margin:0 16px}
-.tb-dot{position:absolute;top:5px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
+.tb-dot{position:absolute;top:5px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--red)}
 
 /* ===== La fin de séance : l'anneau rejoint la semaine (2.17.0) ===== */
 .center-modal.cel-page{inset:0;width:auto;max-height:none;margin:0;padding:0;border-radius:0;box-shadow:none;background:var(--bg);transform:none;opacity:1;overflow:hidden;display:flex;flex-direction:column;text-align:left;transition:opacity .25s}
@@ -2507,8 +2517,8 @@ button.sx-pic:active{transform:scale(.96)}
 /* toasts en bas, près du pouce (« Annuler » s'atteint sans changer de prise), au-dessus de la barre
    d'onglets ou de la barre de repos ; en séance et sur une feuille, en haut, pour ne couvrir ni « Valider »
    ni les boutons du bas */
-#toast{top:auto;bottom:calc(var(--tabbar-h) + var(--sab) + 12px);transform:translateX(-50%) translateY(24px) scale(.9)}
-body:has(#restbar.show) #toast{bottom:calc(var(--tabbar-h) + var(--sab) + 84px)}
+#toast{top:auto;bottom:calc(var(--tb-t) + 8px);transform:translateX(-50%) translateY(24px) scale(.9)}
+body:has(#restbar.show) #toast{bottom:calc(var(--tb-t) + 80px)}
 body.live-focus #toast,body:has(#overlay.show) #toast{top:calc(10px + var(--sat));bottom:auto;transform:translateX(-50%) translateY(-24px) scale(.9)}
 #toast.show,body.live-focus #toast.show,body:has(#overlay.show) #toast.show{transform:translateX(-50%) translateY(0) scale(1)}
 /* écran poussé : les graphiques attendent la fin du glissement pour se dessiner (sinon on ne les voit pas) */
@@ -2864,16 +2874,16 @@ body.live-focus #restbar.island{bottom:auto}
 @media (max-height:620px){ .tl-stage{width:190px;height:190px} .tl-ic{transform:rotate(var(--a)) translateY(-72px) rotate(calc(-1 * var(--a)))} .tl-think{gap:16px} .tl-steps{gap:8px} }
 @media (prefers-reduced-motion:reduce){ .tl-core,.tl-core i,.tl-core .tl-spk,.tl-ring,.tl-ic,.tl-ic .xico,.tl-title,.tl-steps li,.tl-steps li.on .tl-dot{animation:none!important} }
 
-/* iOS 26, app installée : la zone de la page peut s'arrêter au-dessus de la barre d'accueil (bug d'iOS,
-   un bandeau vide sous la barre d'onglets). L'écart est mesuré (syncVGap, init.js) : les calques plein
-   écran et la barre d'onglets descendent jusqu'en bas, et leur marge basse le compte */
+/* iOS 26, app installée : la zone de la page peut s'arrêter au-dessus de la barre d'accueil (bug d'iOS).
+   L'écart est mesuré (syncVGap, init.js) : les calques plein écran descendent jusqu'en bas et leur marge basse le
+   compte. La capsule des onglets, elle, reste entière dans la page, au plus près du bas ; le bandeau dessous a la
+   couleur de la page (syncStatusBarNow) */
 :root{--vgap:0px}
+html.vgap{--tb-b:max(0px,calc(max(10px,calc(env(safe-area-inset-bottom,0px) - 10px)) - var(--vgap)))}
 html.vgap :is(#app,#overlay,#rewind,.t3d-full,.tl-host,#mo){bottom:calc(-1 * var(--vgap));height:auto;--sab:calc(env(safe-area-inset-bottom,0px) + var(--vgap))}
-html.vgap .tabbar{bottom:calc(-1 * var(--vgap));padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--vgap))}
-/* filet de sécurité, sans mesure : la barre d'onglets et les feuilles peignent leur fond au-delà de leur
-   bord bas. Si iOS arrête la page avant le bas de l'écran, ce prolongement remplit le bandeau ; sinon il
-   est hors de l'écran et ne se voit pas */
-.tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:var(--bar);-webkit-backdrop-filter:inherit;backdrop-filter:inherit;pointer-events:none}
+html.vgap #app{--tb-t:calc(var(--tb-h) + 4px + var(--tb-b) + var(--vgap))}
+/* filet de sécurité, sans mesure : les feuilles peignent leur fond au-delà de leur bord bas. Si iOS arrête la
+   page avant le bas de l'écran, ce prolongement remplit le bandeau ; sinon il est hors de l'écran */
 .sheet{box-shadow:0 160px 0 0 var(--bg)}
 .about-diag{margin:4px 16px 8px;text-align:center;font-size:var(--fs-cap2);color:var(--label3);font-variant-numeric:tabular-nums}
 /* sur mesure : le grand plan des exercices retenus, avant qu'ils glissent dans la carte du jour */
@@ -2957,6 +2967,8 @@ html.reloading #app,html.reloading .tabbar{opacity:0;transition:opacity .18s eas
 /* ===== Transitions partagées (navVT, ui_shell.js) : l'écran glisse, l'élément partagé passe d'un écran à l'autre ===== */
 ::view-transition-group(*){animation-duration:.44s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
 ::view-transition-old(root),::view-transition-new(root),::view-transition-old(vt-bar),::view-transition-new(vt-bar){animation:none}
+/* le verre suit la capsule pendant la transition (son flou est recopié sur le groupe, pas son arrondi) */
+::view-transition-group(vt-bar){border-radius:30px}
 html.vt-nav .view.active{background:var(--bg)}
 html.vt-nav::view-transition-old(vt-screen),html.vt-nav::view-transition-new(vt-screen){mix-blend-mode:normal;animation-duration:.44s;animation-timing-function:cubic-bezier(.32,.72,0,1);animation-fill-mode:both}
 html.vt-push::view-transition-old(vt-screen){animation-name:vtUnder}

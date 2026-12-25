@@ -168,11 +168,48 @@ const tabOf = id=>id==="history" ? "progress" : id;
 // que si les données ont changé, et les animations d'entrée (cartes en cascade, compteurs) ne se
 // jouent qu'à la première visite. Avant : capture de toute la page (View Transitions) + cascade
 // rejouée à chaque visite, ce qui donnait l'impression d'un rechargement.
+const BAR_TABS = TABS.filter(t=>t.bar!==false).map(t=>t.id);
 function renderTabbar(){
-  qs(".tabbar").innerHTML = TABS.filter(t=>t.bar!==false).map(t=>`<button class="tabbtn" data-a="tab" data-id="${t.id}">${icon(t.icon)}<span class="tl">${t.n}</span></button>`).join("");
+  const bar = qs(".tabbar"); placeDrop();
+  bar.innerHTML = TABS.filter(t=>t.bar!==false).map(t=>`<button class="tabbtn" data-a="tab" data-id="${t.id}">${icon(t.icon)}<span class="tl">${t.n}</span></button>`).join("")+'<i class="tab-l" aria-hidden="true"></i>';
   qsa(".tabbtn").forEach(b=>{ const on = b.dataset.id===tabOf(currentTab); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); });
   tabDots();
 }
+// La goutte de la barre (.tab-l) se tient sous l'onglet ouvert (--i). On peut la traîner du doigt : un ressort la
+// ramène vers lui, et relâcher ouvre l'onglet dessous. Un toucher simple passe par l'action « tab », comme avant.
+function placeDrop(){ qs(".tabbar").style.setProperty("--i", BAR_TABS.indexOf(tabOf(currentTab))); }
+(function tabDrop(){
+  const bar = qs(".tabbar"); if(!bar) return;
+  let g = null, swallow = false;
+  const drop = ()=>qs(".tab-l", bar);
+  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; };
+  const step = t=>{ if(!g) return;
+    if(reducedMotion()) g.p = g.i;
+    else for(let n = 4, h = Math.min(34, Math.max(0, t-g.t))/4000; n--;){ g.v += (1600*(g.i-g.p)-76*g.v)*h; g.p += g.v*h; }
+    g.t = t; drop().style.transform = `translateX(${(g.p*100).toFixed(2)}%)`; g.raf = requestAnimationFrame(step); };
+  bar.addEventListener("pointerdown", e=>{
+    if(e.pointerType==="mouse" && e.button || !drop()) return;
+    if(g) end();
+    const r = qs(".tabbtn", bar).getBoundingClientRect(), i = BAR_TABS.indexOf(tabOf(currentTab));
+    swallow = false; g = { x:e.clientX, x0:r.left+r.width/2, w:r.width, i, p:i, v:0 };
+    bar.classList.add("held");
+  });
+  document.addEventListener("pointermove", e=>{
+    if(!g) return;
+    if(!g.on){ if(Math.abs(e.clientX-g.x)<10) return; g.on = true; bar.classList.add("drag"); g.t = performance.now(); g.raf = requestAnimationFrame(step); }
+    g.i = Math.max(0, Math.min(BAR_TABS.length-1, (e.clientX-g.x0)/g.w));
+  }, { passive:true });
+  document.addEventListener("pointerup", ()=>{
+    if(!g) return;
+    const { on, i } = g; if(!on) return end();
+    swallow = true; setTimeout(()=>{ swallow = false; }, 60);
+    const k = Math.round(i), id = BAR_TABS[k];
+    bar.style.setProperty("--i", k); end();
+    if(id!==tabOf(currentTab)) switchTab(id);
+  });
+  document.addEventListener("pointercancel", ()=>{ if(g) end(); });
+  bar.addEventListener("click", e=>{ if(swallow){ swallow = false; e.stopPropagation(); } }, true);
+})();
 // un point sur l'onglet Profil : une sauvegarde est conseillée (ligne Sauvegarde)
 function tabDots(){
   const b = qs('.tabbtn[data-id="profil"]'); if(!b) return;
@@ -187,6 +224,7 @@ function switchTabNow(id){
   v.dataset.dir = !changed || from<0 ? "" : to>from ? "r" : "l";
   currentTab = id;
   qsa(".tabbtn").forEach(b=>{ const on = b.dataset.id===tabOf(id); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  placeDrop();
   qsa(".view").forEach(x=>x.classList.toggle("active", x===v));
   const upToDate = v._ver===DATA_VER && v._day===todayISO() && v.firstChild;
   if(!upToDate){
@@ -875,7 +913,7 @@ let navDrag = null;
 // l'élément touché lui-même, le temps du geste.
 document.addEventListener("touchstart", e=>{
   if(navDrag || e.touches.length!==1) return;
-  const t = e.touches[0]; if(t.clientX>NAV_EDGE) return;
+  const t = e.touches[0]; if(t.clientX>NAV_EDGE || e.target.closest && e.target.closest(".tabbar")) return; // sur la barre, on traîne la goutte
   for(const b of NAV_BACKS){ const h = b.host(); if(!h) continue;
     const tg = e.target;
     navDrag = { b, h, tg, x0:t.clientX, y0:t.clientY, on:false, pts:[], p:0, t0:e.timeStamp };
