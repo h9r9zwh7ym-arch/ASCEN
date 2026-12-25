@@ -60,8 +60,8 @@ const OUT = path.join(OUT_ROOT, 'v26'); fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // ---- 2. graphiques au doigt
-  await page.evaluate(() => { progressTab = 'exos'; switchTab('progress'); }); await wait(700);
-  await page.click('[data-a="openExoChart"]'); await wait(1000);
+  // (2.20.0 : la courbe à bulle ne sert plus qu'au poids du corps ; celle d'un exercice est dans v88)
+  await page.evaluate(() => { S.body = [60, 45, 30, 15, 2].map((k, i) => ({ d: addDaysISO(todayISO(), -k), kg: 70 + i })); save(); ACT.openBody({}); }); await wait(1000);
   const box = await page.evaluate(() => { const r = document.querySelector('.sheet .linechart svg').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
   const tipAt = async fx => { await page.mouse.move(box.x + box.w * fx, box.y + box.h * 0.5); return page.evaluate(() => ({ t: document.querySelector('#charttip').textContent, on: document.querySelector('#charttip').classList.contains('show'), cur: document.querySelector('.sheet .lc-cursor').classList.contains('on') })); };
   await page.mouse.move(box.x + box.w * 0.2, box.y + box.h * 0.5); await page.mouse.down();

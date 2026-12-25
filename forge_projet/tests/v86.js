@@ -63,7 +63,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const w = await p.evaluate(() => ({ note: document.querySelector('.pg-wk').innerText.replace(/\s+/g, ' ').trim(), on: [...document.querySelectorAll('.pg-weeks button')].findIndex(b => b.getAttribute('aria-pressed') === 'true'), n: document.querySelectorAll('.pg-weeks [aria-pressed="true"]').length }));
     log('Semaine d\'avant :', JSON.stringify(w)); if (w.on !== 10 || w.n !== 1 || w.note !== 'Du 14 au 20 décembre 3 séances, 45 séries, 7 muscles sur 10') fail('toucher une semaine : son détail');
     // les zones ouvrent Tes exercices, qui revient à Progrès ; un record ouvre son exercice ; les trophées s'ouvrent
-    await act(p, V + '[data-v="force"]'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
+    await act(p, V + '.pg-zones'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
     await act(p, V + '.pg-recs .row'); await wait(700); const x = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
     await act(p, V + '[data-a="openTrophies"]'); await wait(700); const tr = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
     log('Ouverts :', JSON.stringify([f, b, x, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !x || !/Trophées/.test(tr || '')) fail('zones, records et trophées s\'ouvrent');

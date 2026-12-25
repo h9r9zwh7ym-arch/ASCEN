@@ -35,10 +35,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Tab back:', JSON.stringify(h3)); if (!h3.same || h3.active !== 'history' || h3.aria !== 'page') fail('retour sur un onglet sans reconstruction');
   // Progrès : sous-onglets, re-toucher Progrès en haut ramène au résumé
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'exos' }); }); await wait(400);
-  const recTxt = await page.evaluate(() => [...document.querySelectorAll('#v-progress .row .s')].map(e => e.textContent).find(t => /record \d+ s$/.test(t.trim())) || '');
+  const recTxt = await page.evaluate(() => [...document.querySelectorAll('#v-progress .ex-now b')].map(e => e.textContent).find(t => /^\d+\ss$/.test(t.trim())) || '');
   await page.click('.tabbtn[data-id="progress"]'); await wait(400);
   const sub = await page.evaluate(() => progressTab);
-  log('Timed record:', recTxt, '| subtab after re-tap:', sub); if (!/record 45 s/.test(recTxt)) fail('record en secondes pour un exercice tenu'); if (sub !== 'overview') fail('re-toucher Progrès : retour au résumé');
+  log('Timed record:', recTxt, '| subtab after re-tap:', sub); if (!/^45\ss$/.test(recTxt)) fail('en secondes pour un exercice tenu'); if (sub !== 'overview') fail('re-toucher Progrès : retour au résumé');
 
   // 2. repos réglable
   await page.evaluate(() => switchTab('profil')); await wait(300);
