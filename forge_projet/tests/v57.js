@@ -93,7 +93,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Previous month:', JSON.stringify(prev));
   if (prev.title === hist.title || prev.next || !prev.rows) fail('mois précédent');
   await page.click('.hc-on >> nth=0'); await wait(600);
-  if (!(await page.evaluate(() => document.querySelector('#overlay.open .sheet') && /Modifier/.test(document.querySelector('#overlay').textContent)))) fail('un jour du calendrier ouvre sa séance');
+  if (!(await page.evaluate(() => document.querySelector('#overlay.open .sheet') && /Refaire cette séance/.test(document.querySelector('#overlay').textContent)))) fail('un jour du calendrier ouvre sa séance');
   await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.hc-nav[data-d="1"]'); await wait(500);
   if (await page.evaluate(() => document.querySelector('.hc-title b').textContent) !== hist.title) fail('mois suivant');

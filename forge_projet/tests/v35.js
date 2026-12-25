@@ -41,11 +41,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Exercise map:', JSON.stringify(mm), '| broken maps:', all.length); if (!mm.main || !mm.sec || all.length) fail('carte des muscles de la fiche');
   await page.evaluate(() => closeSheet()); await wait(300);
   // 2. carte de la semaine : séries de la semaine, bulle au toucher
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'muscles' }); }); await wait(800);
+  await page.evaluate(() => { switchTab('progress'); { if (weekStats().mus < 3) { const s = JSON.parse(JSON.stringify(S.sessions[S.sessions.length - 1])); s.id = 'auj'; s.date = todayISO(); s.exos.push({ exoId: 'crunch', sets: [1, 2, 3, 4].map(() => ({ reps: 12, done: true })) }, { exoId: 'pompes', sets: [1, 2, 3].map(() => ({ reps: 10, done: true })) }); S.sessions.push(s); sessionTouched(); DATA_VER++; } /* la carte compte depuis lundi */ } ACT.progressTab({ v: 'muscles' }); }); await wait(800);
   const week = await page.evaluate(() => { const rows = weekVolume(), pec = rows.find(r => r.id === 'pect'), z = document.querySelector(`.mm-week .mm-z[data-tip^="${MUSCLE_MAP.pect.n}"]`);
     z.querySelector('ellipse,path').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     return { on: z.classList.contains('on'), sets: pec.sets, tip: z.dataset.tip, legend: !!document.querySelector('.wv-list') }; });
   await wait(300); const tipShown = await page.evaluate(() => !!document.querySelector('.mm-week .mm-z.tip-on'));
+  await page.evaluate(() => { S.sessions = S.sessions.filter(s => s.id !== 'auj'); sessionTouched(); DATA_VER++; });
   log('Week map:', JSON.stringify(week), '| tip:', tipShown); if (!week.on || !tipShown || !(week.sets > 0) || !week.legend || !/série/.test(week.tip)) fail('carte des muscles de la semaine');
 
   // 3. défis : lancer depuis la feuille, trois au plus

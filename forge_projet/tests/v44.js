@@ -43,7 +43,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 3. carte des muscles : un muscle travaillé est bien visible (gainage en violet), légende lisible
   await page.click('.tabbtn[data-id="progress"]'); await wait(600);
-  await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(1300); // zones allumées en fondu
+  await page.evaluate(() => { { if (weekStats().mus < 3) { const s = JSON.parse(JSON.stringify(S.sessions[S.sessions.length - 1])); s.id = 'auj'; s.date = todayISO(); s.exos.push({ exoId: 'crunch', sets: [1, 2, 3, 4].map(() => ({ reps: 12, done: true })) }, { exoId: 'pompes', sets: [1, 2, 3].map(() => ({ reps: 10, done: true })) }); S.sessions.push(s); sessionTouched(); DATA_VER++; } /* la carte compte depuis lundi */ } ACT.progressTab({ v: 'muscles' }); }); await wait(1300); // zones allumées en fondu
   const mm = await page.evaluate(() => { const z = document.querySelector('.mm-week .mm-z.r-core.on'), cs = z && getComputedStyle(z);
     const off = getComputedStyle(document.querySelector('.mm-week .mm-z:not(.on)')), tint = getComputedStyle(document.documentElement).getPropertyValue('--v3').trim();
     return { abs: !!z, op: z ? +cs.fillOpacity : 0, fill: cs && cs.fill, stroke: off.stroke !== 'none', tint, legend: document.querySelectorAll('.mm-legend').length, scale: document.querySelectorAll('.mm-scale .sc i').length, top: (document.querySelector('.mm-top') || {}).textContent }; });

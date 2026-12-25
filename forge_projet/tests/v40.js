@@ -39,7 +39,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2. décimales à la française (Safari écrit « 0.5 » en fr-CH) ; carte des muscles unique, légende = régions
   const dec = await page.evaluate(() => [fmtDec(0.5), fmtDec(3.5), fmtDec(12), fmtNum(12345).replace(/\s/g, ' ')]);
   log('Decimals:', JSON.stringify(dec)); if (dec[0] !== '0,5' || dec[1] !== '3,5' || dec[2] !== '12' || !/^12.345$/.test(dec[3])) fail('décimales à virgule');
-  await page.click('.tabbtn[data-id="progress"]'); await wait(500); await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(600);
+  await page.click('.tabbtn[data-id="progress"]'); await wait(500); await page.evaluate(() => { { if (weekStats().mus < 3) { const s = JSON.parse(JSON.stringify(S.sessions[S.sessions.length - 1])); s.id = 'auj'; s.date = todayISO(); s.exos.push({ exoId: 'crunch', sets: [1, 2, 3, 4].map(() => ({ reps: 12, done: true })) }, { exoId: 'pompes', sets: [1, 2, 3].map(() => ({ reps: 10, done: true })) }); S.sessions.push(s); sessionTouched(); DATA_VER++; } /* la carte compte depuis lundi */ } ACT.progressTab({ v: 'muscles' }); }); await wait(600);
   const mm = await page.evaluate(() => {
     const card = document.querySelector('.mm-card'), legend = [...card.querySelectorAll('.mm-legend span')];
     const swatch = legend.map(s => ({ cls: s.className, c: getComputedStyle(s.querySelector('i')).backgroundColor }));
@@ -53,6 +53,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (mm.swatch.length || new Set(Object.values(mm.zones)).size > 1 || !Object.keys(mm.zones).length) fail('carte des muscles en une seule teinte');
   if (mm.vals.some(v => /\./.test(v))) fail('séries avec une virgule');
   await page.evaluate(() => { const c = document.querySelector('.mm-card'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 60; }); await wait(300); await shot('01_muscles');
+  await page.evaluate(() => { S.sessions = S.sessions.filter(s => s.id !== 'auj'); sessionTouched(); DATA_VER++; });
 
   // 3. accueil : « Ma séance » d'abord, une seule action forte, plus de « Ensuite … »
   await page.click('.tabbtn[data-id="today"]'); await wait(600);

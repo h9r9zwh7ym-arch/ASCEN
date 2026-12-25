@@ -77,7 +77,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const tv = await page.evaluate(() => { const e = document.querySelector('.pg-v'); return { count: e.dataset.count, pre: e.dataset.pre }; });   // le gain de force en tête de Progrès
   await wait(1200);
   const tvEnd = await page.evaluate(() => document.querySelector('.pg-v').textContent);
-  await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(1200);
+  await page.evaluate(() => { { if (weekStats().mus < 3) { const s = JSON.parse(JSON.stringify(S.sessions[S.sessions.length - 1])); s.id = 'auj'; s.date = todayISO(); s.exos.push({ exoId: 'crunch', sets: [1, 2, 3, 4].map(() => ({ reps: 12, done: true })) }, { exoId: 'pompes', sets: [1, 2, 3].map(() => ({ reps: 10, done: true })) }); S.sessions.push(s); sessionTouched(); DATA_VER++; } /* la carte compte depuis lundi */ } ACT.progressTab({ v: 'muscles' }); }); await wait(1200);
   const mm = await page.evaluate(() => ({ legend: !!document.querySelector('.mm-legend'), fills: [...new Set([...document.querySelectorAll('.mm-week .mm-z.on')].map(z => getComputedStyle(z).fill))].length, diamond: !!document.querySelector('.wv-track u') }));
   log('Progress:', JSON.stringify(tv), tvEnd, JSON.stringify(mm));
   if (!(+tv.count > 0) || tv.pre !== '+' || !/^\+\d+\s?%$/.test(tvEnd) || mm.legend || mm.fills !== 1 || mm.diamond) fail('compteur, carte en une teinte, stimulus simple');
