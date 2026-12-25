@@ -56,17 +56,17 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (r.lab !== 'Du 14 au 20 décembre : 3 séances, 45 séries, 7 muscles sur 10') fail('chaque semaine a un nom pour le lecteur d\'écran');
     if (r.zones.length < 2 || r.zones.length > 4 || r.zones.some(z => !/^\S.* [+−]?\d+ ?%$/.test(z)) || Math.max(...r.bars) !== 100) fail('les zones et leur gain');
     if (r.recs.length < 1 || r.recs.length > 3 || !/× \d+ kg$/.test(r.recs[0])) fail('les derniers records, la valeur à droite');
-    if (r.rows.length !== 4 || r.rows[0] !== 'Toutes les séances 52' || r.rows[1] !== 'Exercice par exercice' || !/^Trophées \d+ sur \d+$/.test(r.rows[2]) || !/^Mon ascension \S+/.test(r.rows[3])) fail('quatre lignes : séances, exercices, trophées, ascension');
+    if (r.rows.length !== 4 || r.rows[0] !== 'Toutes les séances 52' || r.rows[1] !== 'Tes exercices' || !/^Trophées \d+ sur \d+$/.test(r.rows[2]) || !/^Mon ascension \S+/.test(r.rows[3])) fail('quatre lignes : séances, exercices, trophées, ascension');
     if (r.wide > 0 || r.chev !== 1) fail('rien ne dépasse, les flèches alignées à droite');
     // toucher une semaine : son détail, sans changer d'écran
     await act(p, V + '.pg-weeks button:nth-child(11)'); await wait(200);
     const w = await p.evaluate(() => ({ note: document.querySelector('.pg-wk').innerText.replace(/\s+/g, ' ').trim(), on: [...document.querySelectorAll('.pg-weeks button')].findIndex(b => b.getAttribute('aria-pressed') === 'true'), n: document.querySelectorAll('.pg-weeks [aria-pressed="true"]').length }));
     log('Semaine d\'avant :', JSON.stringify(w)); if (w.on !== 10 || w.n !== 1 || w.note !== 'Du 14 au 20 décembre 3 séances, 45 séries, 7 muscles sur 10') fail('toucher une semaine : son détail');
-    // les zones ouvrent Ta force, qui revient à Progrès ; un record ouvre son exercice ; les trophées s'ouvrent
+    // les zones ouvrent Tes exercices, qui revient à Progrès ; un record ouvre son exercice ; les trophées s'ouvrent
     await act(p, V + '[data-v="force"]'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
     await act(p, V + '.pg-recs .row'); await wait(700); const x = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
     await act(p, V + '[data-a="openTrophies"]'); await wait(700); const tr = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
-    log('Ouverts :', JSON.stringify([f, b, x, tr])); if (f !== 'Ta force' || b !== 'Progrès' || !x || !/Trophées/.test(tr || '')) fail('zones, records et trophées s\'ouvrent');
+    log('Ouverts :', JSON.stringify([f, b, x, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !x || !/Trophées/.test(tr || '')) fail('zones, records et trophées s\'ouvrent');
     await p.context().close();
     // ascension désactivée ; petit écran, grand texte, sombre
     const sizes = await Promise.all([[{ settings: { ascLevel: 'off', theme: 'dark' } }, 320, 568], [{}, 430, 932]].map(async ([o, width, height]) => { const q = await open(o, { viewport: { width, height } }); await tab(q, 'progress'); if (width === 320) await q.evaluate(() => { document.documentElement.style.fontSize = '21px'; }); await wait(300);
@@ -126,8 +126,8 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const sw = await p.evaluate(async () => { const el = document.querySelector('#v-history h1'), ev = (t, x) => { const o = new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [o], changedTouches: [o] })); };
       ev('touchstart', 5); for (const x of [20, 90, 180, 280]) { ev('touchmove', x); await new Promise(r => setTimeout(r, 16)); } ev('touchend', 300); await new Promise(r => setTimeout(r, 700)); return { tab: currentTab, act: document.querySelectorAll('.view.active').length, ghosts: document.querySelectorAll('.nav-ghost').length, on: document.querySelector('.view.active').id }; });
     log('Glissé :', JSON.stringify(sw)); if (sw.tab !== 'progress' || sw.on !== 'v-progress' || sw.act !== 1 || sw.ghosts) fail('glisser depuis le bord : retour à Progrès');
-    await act(p, V + '[data-v="exos"]'); await wait(700); const x = await p.evaluate(() => ({ h1: document.querySelector('#v-progress h1').innerText, h2: [...document.querySelectorAll('#v-progress h2')].map(e => e.innerText.trim()), tn: document.querySelectorAll('#v-progress .tn-li').length })); await p.shot('exercices');
-    log('Exercices :', JSON.stringify(x)); if (x.h1 !== 'Exercice par exercice' || !x.tn || x.h2[0] !== 'Avant et maintenant') fail('Exercice par exercice : avant et maintenant, puis la liste');
+    await act(p, V + '[data-v="exos"]'); await wait(700); const x = await p.evaluate(() => ({ h1: document.querySelector('#v-progress h1').innerText, h2: [...document.querySelectorAll('#v-progress h2')].map(e => e.innerText.trim()), tn: document.querySelectorAll('#v-progress .ex-row').length })); await p.shot('exercices');
+    log('Exercices :', JSON.stringify(x)); if (x.h1 !== 'Tes exercices' || x.tn !== 3) fail('Tes exercices : la liste');
     await p.context().close();
   };
 

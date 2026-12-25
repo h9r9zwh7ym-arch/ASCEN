@@ -57,47 +57,16 @@ function exoMuscleMap(def){
   const tips = {}; def.muscles.forEach((m,i)=>{ if(MUSCLE_MAP[m]) tips[m] = MUSCLE_MAP[m].n + (i===0 ? " · principal" : " · secondaire"); });
   return muscleMapSVG(lv, tips, { cls:"mm-exo", label:"Muscles travaillés : "+def.muscles.map(m=>MUSCLE_MAP[m] ? MUSCLE_MAP[m].n : m).join(", ") });
 }
-// Progrès > Muscles : la carte de la semaine (couleur = région, intensité = séries de la semaine,
-// pleine à 10 séries pondérées ; tout muscle travaillé reste bien visible), puis le stimulus de chaque
-// muscle face aux repères sourcés. Les explications détaillées sont dans « À propos » (ACT.stimHow).
+// Muscles (depuis Ma semaine) : les mêmes chiffres que l'anneau Muscles, sur le corps puis muscle par muscle.
 function mmLevel(sets){ return sets>0 ? .4 + .6*Math.min(1, sets/STIM.high) : 0; }
 function weekMuscleMapHTML(){
-  const rows = weekVolume(), month = muscleVolume(28), lv = {}, tips = {};
-  // moyenne sur 4 semaines, ou depuis la 1re séance si elle est plus récente (sinon on sous-estime)
-  const first = S.sessions.length ? S.sessions[0].date : todayISO(), avgWeeks = Math.max(1, Math.min(28, daysBetween(first, todayISO())+1)/7);
-  rows.forEach(r=>{ lv[r.id] = mmLevel(r.sets); tips[r.id] = `${r.n} : ${fmtDec(r.sets)} série${r.sets>=2?"s":""}${r.freq ? ` · ${nb(r.freq, "jour")}` : ""}`; });
-  // une seule couleur : l'intensité dit combien chaque muscle a travaillé (le nom s'affiche au toucher)
-  const scale = [0, 1, 4, STIM.high].map(v=>`<i style="--o:${mmLevel(v).toFixed(2)}"></i>`).join("");
-  const top = rows.filter(r=>r.sets>0).sort((a,b)=>b.sets-a.sets).slice(0,3);
-  const max = Math.max(STIM.high*1.4, ...rows.map(r=>r.sets)), avg = id=>round1(month.find(m=>m.id===id).sets/avgWeeks);
-  const pos = v=>(v/max*100).toFixed(1);
-  const zones = { none:0, low:0, ok:0, high:0 }; rows.forEach(r=>zones[stimZone(r.sets)]++);
-  return `<div class="chart-card mm-card stagger" style="--i:1">
-    <div class="cc-h"><div class="cc-t">Muscles de la semaine</div><div class="cc-s">7 derniers jours</div></div>
-    ${muscleMapSVG(lv, tips, { cls:"mm-week", mono:true, label:"Muscles travaillés cette semaine" })}
-    <div class="mm-scale"><span>0</span><span class="sc">${scale}</span><span>${STIM.high}+ séries</span></div>
-    ${top.length ? "" : `<div class="mm-top">Aucun muscle travaillé ces 7 derniers jours.</div>`}
-  </div>
-  <div class="chart-card stim-card stagger" style="--i:2">
-    <div class="cc-h tr-h"><div><div class="cc-t">Stimulus par muscle</div><div class="cc-s">Séries des 7 derniers jours, par muscle</div></div>
-      <button class="tr-how" data-a="stimHow" aria-label="À propos du stimulus par muscle">i</button></div>
-    <div class="stim-sum">
-      <span class="sz-ok"><b>${zones.ok+zones.high}</b> en zone de progrès</span>
-      <span class="sz-low"><b>${zones.low+zones.none}</b> sous le seuil</span>
-    </div>
-    <div class="wv-list" style="--a:${pos(STIM.min)}%;--b:${pos(STIM.high)}%">${rows.map((r,i)=>{ const z = stimZone(r.sets), a = avg(r.id);
-      return `<div class="wv-row z-${z}" style="--i:${i}" tabindex="0" data-tip="${esc(r.n)} : ${fmtDec(r.sets)} série${r.sets>=2?"s":""} en 7 jours · moyenne ${fmtDec(a)} par semaine sur 4 semaines">
-      <span class="wv-n">${esc(r.n)}</span>
-      <span class="wv-track"><i style="width:${Math.min(100, r.sets/max*100).toFixed(1)}%"></i></span>
-      <span class="wv-v">${fmtDec(r.sets)}</span>
-    </div>`; }).join("")}</div>
-    <div class="wv-axis" aria-hidden="true" style="--a:${pos(STIM.min)}%;--b:${pos(STIM.high)}%"><span></span><span class="wv-ticks"><em>0</em><em style="left:var(--a)">${STIM.min}</em><em style="left:var(--b)">${STIM.high}</em></span><span>séries</span></div>
-    <div class="stim-key">
-      <span><i class="k-low"></i>Sous le seuil (moins de ${STIM.min})</span>
-      <span><i class="k-ok"></i>Zone de progrès</span>
-    </div>
-    ${stimLagging().length && appPicksOn() ? `<button class="btn secondary sm stim-go" data-a="stimSession"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Composer une séance pour ${stimLagging().length>1 ? "ces muscles" : "ce muscle"}</button>` : ""}
-  </div>`;
+  const w = weekStats(), rows = w.zones.slice().sort((a, b)=>b.sets-a.sets), max = Math.max(STIM.high, ...rows.map(r=>r.sets)), lv = {}, tips = {}, n = v=>`${fmtDec(v)} série${v>=2 ? "s" : ""}`;
+  rows.forEach(r=>{ lv[r.id] = mmLevel(r.sets); tips[r.id] = `${r.n} : ${n(r.sets)}`; });
+  return `<div class="pg-force"><div class="pg-v">${w.mus}<em>/${rows.length}</em></div><p class="pg-leg">muscles travaillés cette semaine</p></div>
+    <div class="mm-card">${muscleMapSVG(lv, tips, { cls:"mm-week", mono:true, label:"Muscles travaillés cette semaine" })}</div>
+    <div class="wv-list">${rows.map(r=>`<div class="wv-row${r.sets>=MUSCLE_MIN ? " ok" : ""}"><span class="wv-n">${esc(r.n)}</span><span class="wv-track"><i style="width:${(r.sets/max*100).toFixed(0)}%"></i></span><span class="wv-v">${r.sets ? n(r.sets) : "–"}</span></div>`).join("")}</div>
+    ${stimLagging().length && appPicksOn() ? `<div class="btnrow"><button class="btn secondary" data-a="stimSession">Séance pour les muscles oubliés</button></div>` : ""}
+    <button class="lnk" data-a="stimHow">Comment c'est compté</button>`;
 }
 // muscles en retard cette semaine (sous le seuil, sans les « rien fait depuis 7 jours » généralisés)
 function stimLagging(){
@@ -110,7 +79,7 @@ Object.assign(ACT, {
   // récupéré (pas travaillés hier ou aujourd'hui), ajoutés à Ma séance, puis direction l'accueil
   stimSession(){
     const lag = stimLagging(), ready = lag.filter(r=>daysSinceTrained(r.id)>=2);
-    if(!ready.length){ toast(lag.length ? "Ces muscles récupèrent encore : reviens demain" : "Tous tes muscles sont dans la zone de progrès", "check"); return; }
+    if(!ready.length){ toast(lag.length ? "Ces muscles récupèrent encore : reviens demain" : "Tous tes muscles ont assez travaillé", "check"); return; }
     const ids = new Set(ready.map(r=>r.id)), have = S.custom.exos.map(e=>e.exoId);
     const pool = engineExos().filter(e=>ids.has(e.muscles[0]) && !have.includes(e.id));
     // un exercice par muscle d'abord (le mieux noté), puis un second pour les plus en retard
@@ -127,11 +96,11 @@ Object.assign(ACT, {
   },
   stimHow(){
     const rows = weekVolume(), under = rows.filter(r=>r.sets<STIM.min).map(r=>r.n), twice = rows.filter(r=>r.freq>=2).length;
-    openSheet(`<div class="sheet-hd"><span class="t">Stimulus par muscle</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body how-body">
+    openSheet(`<div class="sheet-hd"><span class="t">Comment c'est compté</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body how-body">
       <h3>Ce qui est compté</h3>
       <p>Chaque série terminée compte <b>1</b> pour le muscle principal et <b>½</b> pour les muscles secondaires, comme les triceps au développé couché. Une série facile, avec 3 répétitions ou plus en réserve, compte moitié moins. ${goalValueText()} Les étirements ne comptent pas.</p><p>Touche un muscle pour voir sa moyenne sur les 4 dernières semaines.</p>
       <h3>Les repères</h3>
-      <p>À partir de <b>${STIM.min} séries</b> par semaine, le gain de muscle devient mesurable. Au-delà de <b>${STIM.high} séries</b>, il continue mais ralentit. Pour la force seule, environ 3 séries par semaine suffisent.</p>
+      <p>Un muscle compte dans l'anneau à partir de <b>${MUSCLE_MIN} séries</b>. À partir de <b>${STIM.min} séries</b> par semaine, le gain de muscle devient mesurable. Au-delà de <b>${STIM.high} séries</b>, il continue mais ralentit. Pour la force seule, environ 3 séries par semaine suffisent.</p>
       <h3>Ta semaine</h3>
       <p>${under.length && under.length<rows.length ? `À renforcer : ${under.slice(0,4).map(n=>esc(n.toLowerCase())).join(", ")}. ` : ""}${twice} muscle${twice>1?"s":""} sur ${rows.length} travaillé${twice>1?"s":""} au moins 2 jours cette semaine. Répartir les séries sur 2 jours est légèrement plus efficace.</p>
       <h3>Sources</h3>

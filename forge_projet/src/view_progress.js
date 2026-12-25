@@ -46,87 +46,34 @@ function recentPRs(n){
 
 function renderProgress(){
   // Progrès montre la preuve que ça marche (progress_home.js) ; chaque détail s'ouvre comme un écran poussé,
-  // avec un retour : Ta force, Muscles, Exercice par exercice, Statistiques (depuis Toutes les séances)
+  // avec un retour : Tes exercices, Muscles, Statistiques (depuis Toutes les séances)
   const sub = PROG_SUB[progressTab];
   if(sub){
-    const pane = { force:forcePaneHTML, exos:exosPaneHTML, stats:statsPaneHTML }[progressTab] || musclesPaneHTML, st = progressTab==="stats";
+    const pane = { exos:exosPaneHTML, stats:statsPaneHTML }[progressTab] || musclesPaneHTML, st = progressTab==="stats";
     return `<div class="navbar"><div class="nb-left"><button class="back-link" ${st ? `data-a="progView" data-v="history" aria-label="Retour à Toutes les séances"` : `data-a="progressTab" data-v="overview" aria-label="Retour à Progrès"`}>${icon("chevL")}${st ? "Séances" : "Progrès"}</button></div><div class="nb-title">${sub}</div></div><div class="content">
       <h1 class="lt">${sub}</h1><div class="seg-pane">${pane()}</div></div>`;
   }
   return `<div class="navbar"><div class="nb-title">Progrès</div></div><div class="content">
     <h1 class="lt">Progrès</h1><div class="seg-pane">${progHomeHTML()}</div></div>`;
 }
-const PROG_SUB = { force:"Ta force", muscles:"Muscles", exos:"Exercice par exercice", stats:"Statistiques" };
-// ---------- projection d'un exercice (réglage Motivation, 4.0) ; l'indice de force est dans strength.js ----------
-function exoMetric(def, ex, kgOnly){
-  let m = 0;
-  for(const st of ex.sets){ if(!st.done || !(st.reps>0)) continue;
-    const v = kgType(def) ? (st.weight ? (kgOnly ? st.weight : estimated1RM(st.weight, st.reps)) : 0) : st.reps;
-    if(v>m) m = v; }
-  return m;
-}
-function exoHistory(kgOnly){
-  return memo("exoHist"+(kgOnly?1:0), ()=>{ const h = {};
-    for(const s of S.sessions) for(const ex of s.exos){ const def = EXO_MAP[ex.exoId]; if(!def || isStretch(def)) continue;
-      const v = exoMetric(def, ex, kgOnly); if(v>0) (h[ex.exoId] = h[ex.exoId] || []).push({ date:s.date, v }); }
-    return h; });
-}
+const PROG_SUB = { muscles:"Muscles", exos:"Tes exercices", stats:"Statistiques" };
 // pente des moindres carrés (unité de y par unité de x)
 function slopeOf(pts){
   const n = pts.length; if(n<2) return 0;
   const mx = pts.reduce((a,p)=>a+p[0],0)/n, my = pts.reduce((a,p)=>a+p[1],0)/n;
   const den = pts.reduce((a,p)=>a+(p[0]-mx)**2,0); return den ? pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/den : 0;
 }
-// l'exercice le plus pratiqué ces 8 semaines (au moins 4 fois) et où il mène en 8 semaines au même rythme
-function exoProjection(){
-  return memo("exoProj"+todayISO(), ()=>{
-    const since = addDaysISO(todayISO(), -56), hist = exoHistory(true);
-    let best = null;
-    Object.keys(hist).forEach(id=>{ const win = hist[id].filter(x=>x.date>since); if(win.length>=4 && (!best || win.length>best.win.length)) best = { id, win }; });
-    if(!best) return null;
-    const def = EXO_MAP[best.id], t0 = best.win[0].date, pts = best.win.map(x=>[daysBetween(t0, x.date), x.v]);
-    const slope = slopeOf(pts), cur = Math.max(...best.win.slice(-2).map(x=>x.v));
-    if(slope<=0) return { def, cur, flat:true };
-    let proj = Math.min(cur*1.25, cur + slope*56);
-    const lt = loadableTypeOf(def), owned = lt && (S.equipment.weights[lt]||[]).filter(w=>w>cur && w<=proj+0.01).sort((a,b)=>a-b);
-    proj = kgType(def) ? (owned && owned.length ? owned[owned.length-1] : Math.round(proj*2)/2) : Math.round(proj);
-    if(proj<=cur) return { def, cur, flat:true };
-    return { def, cur, proj, date:addDaysISO(todayISO(), 56) };
-  });
-}
-
-// Ta force (écran poussé) : la carte complète, statut, régions, alertes et projections
-function forcePaneHTML(){
-  if(S.settings.trend===false) return emptyHTML("trendUp", "Suivi de force désactivé", "Ta courbe depuis tes débuts, ton statut et les alertes de pause.", `<button class="btn sm es-cta" data-a="trendOn">Activer</button>`);
-  return S.sessions.length ? strengthCardHTML() : emptyHTML("trendUp", "Pas encore de courbe", "Ta courbe de force démarre après ta première séance.", EMPTY_GO);
-}
-// Statistiques (écran poussé) : séances, durée, séries et tonnage dans le temps, puis tes habitudes
+// Statistiques (écran poussé) : combien de séances, ce qu'elles représentent, puis trois habitudes
 function statsPaneHTML(){
-  if(!S.sessions.length) return emptyHTML("chart", "Pas encore de statistiques", "Séances, durée, séries et charges s'afficheront après ta première séance.", EMPTY_GO);
-  return `<div class="chart-card hist-chart stagger" style="--i:0">
-      ${segHTML("histMetric", HIST_METRICS, histMetric, "histMetric")}
-      ${segHTML("histRange", HIST_RANGES, histRange, "histRange").replace('class="seg"','class="seg sm"')}
-      <div id="histChart">${histChartHTML()}</div>
-    </div>${habitsHTML()}`;
+  if(!S.sessions.length) return emptyHTML("chart", "Pas encore de statistiques", "Séances, durée et charges s'afficheront après ta première séance.", EMPTY_GO);
+  return `<div class="hist-chart"><div id="histChart">${histChartHTML()}</div>${segHTML("histRange", HIST_RANGES, histRange, "histRange")}</div>${habitsHTML()}`;
 }
-// tes habitudes : ce qui te caractérise, en plus des courbes
 function habitsHTML(){
-  const fav = favoriteExercise(), wd = favoriteWeekday(), moment = favoriteMoment(), bw = bestWeek();
-  const rows = [
-    [["star","yellow"],"Exercice le plus fait", fav?`${fav.n}×`:"–", fav?esc(fav.def.n):""],
-    [["calendar","red"],"Jour préféré", wd?JOURS[(wd.i+1)%7]:"–", moment?`plutôt ${moment}`:""],
-    [["trophy","yellow"],"Meilleure semaine", bw?`${bw.n} séance${bw.n>1?"s":""}`:"–", bw?`semaine du ${fmtDate(bw.wk)}`:""],
-    [["chart","blue"],"Rythme moyen", `${fmtDec(weeklyAverage(8))} / sem.`, "sur les 8 dernières semaines"],
-    [["dumbbell","orange"],"Exercices pratiqués", distinctExosCount(), `${nb(sessionsInYear(), "séance")} cette année`],
-  ];
-  return `<h2 class="sh">Tes habitudes</h2>
-    <div class="group habits">${rows.map((r,i)=>`<div class="row stat-row stagger" style="--i:${i+7}">
-      ${sfIcon(r[0][0], r[0][1])}
-      <div class="grow"><div class="t">${r[1]}</div>${r[3]?`<div class="s">${r[3]}</div>`:""}</div>
-      <div class="val strong">${r[2]}</div>
-    </div>`).join("")}</div>`;
+  const fav = favoriteExercise(), wd = favoriteWeekday(), bw = bestWeek();
+  const rows = [fav && ["Exercice le plus fait", esc(fav.def.n)], wd && ["Jour préféré", capFr(JOURS[(wd.i+1)%7])], bw && ["Meilleure semaine", nb(bw.n, "séance")]].filter(Boolean);
+  return `<h2 class="sh">Tes habitudes</h2><div class="group habits">${rows.map(r=>`<div class="row"><span class="grow t">${r[0]}</span><span class="val">${r[1]}</span></div>`).join("")}</div>`;
 }
-// Muscles : la carte de la semaine et le stimulus de chaque muscle (séries pondérées, repères sourcés)
+// Muscles : ceux de la semaine, sur le corps puis un par un
 function musclesPaneHTML(){
   if(!S.sessions.length) return emptyHTML("person", "Pas encore de muscles travaillés", "Après ta première séance, tu verras ici les muscles travaillés et leur volume.", EMPTY_GO);
   return weekMuscleMapHTML();
@@ -142,7 +89,7 @@ function exoSeries(id){
     const done = ex.sets.filter(st=>st.done);
     if(!done.length) return;
     pts.push({
-      s, done,
+      s, done, top:topSet(def, done),
       best: loaded ? round1(Math.max(...done.map(st=>estimated1RM(st.weight||0, st.reps||0)))) : Math.max(...done.map(st=>st.reps||0)),
       maxW: Math.max(...done.map(st=>st.weight||0)),
       vol: done.reduce((t,st)=>t+(st.reps||0)*(st.weight||0),0),
@@ -152,83 +99,61 @@ function exoSeries(id){
   return { def, loaded, pts };
 }
 
-function exosPaneHTML(){
-  const ids = trainedExoIds();
-  if(!ids.length) return emptyHTML("dumbbell", "Aucun exercice suivi", "Termine une séance pour suivre ta progression exercice par exercice.", EMPTY_GO);
-  return `${thenNowListHTML()}<h2 class="sh">Tous mes exercices</h2>
-    <div class="group">${ids.map((id,i)=>{
-    const { def, loaded, pts } = exoSeries(id);
-    if(!def) return "";
-    const pr = exoPRs(id);
-    return `<button class="row tap stagger" style="--i:${Math.min(i,12)}" data-a="openExoChart" data-id="${id}">
-      ${exoIcon(def)}
-      <div class="grow"><div class="t">${esc(def.n)}</div><div class="s">${pts.length} séance${pts.length>1?"s":""} · ${loaded&&pr.maxWeight?"record "+fmtDec(pr.maxWeight)+" kg":"record "+Math.max(...pts.map(p=>p.best))+(isTimed(def)?" s":" rép.")}</div></div>
-      ${sparkline(pts.slice(-10).map(p=>p.best))}
-      <span class="chev">${icon("chev")}</span>
-    </button>`;
-  }).join("")}</div>`;
+// ---------- des séries en mots simples ----------
+// la série la plus lourde (puis le plus de répétitions) ; sans charge en kilos, la plus longue
+function topSet(def, sets){ const w = st=>kgType(def) ? st.weight||0 : 0; return sets.reduce((a, b)=>w(b)>w(a) || (w(b)===w(a) && (b.reps||0)>(a.reps||0)) ? b : a); }
+const topVal = (def, st)=>(kgType(def) ? st.weight||0 : 0)+(kgType(def) ? Math.min(st.reps||0, 99)/100 : st.reps||0);   // les kilos d'abord, les répétitions ensuite
+const repU = def=>isTimed(def) ? "\u00a0s" : "\u00a0rép.";
+// « 5 séries de 10 rép. », « 9 et 8 rép. » : une ligne par charge, dans l'ordre de la séance
+function setLines(def, sets){
+  const out = []; sets.forEach(st=>{ const w = st.weight||0, l = out[out.length-1]; if(l && l.w===w) l.r.push(st.reps); else out.push({ w, r:[st.reps] }); });
+  return out.map(g=>{ const r = g.r.filter(x=>x>0), u = repU(def), t = !r.length ? nb(g.r.length, "série") : r.every(x=>x===r[0]) ? `${nb(r.length, "série")} de ${r[0]}${u}` : listFr(r)+u;
+    return `<span class="dt-l"><span>${t}</span>${g.w && loadableTypeOf(def) ? `<b>${fmtLoad(def, g.w)}</b>` : ""}</span>`; }).join("");
+}
+// ce qui a changé entre deux séries : des kilos si la charge a bougé, sinon des répétitions ou des secondes
+function setGain(def, a, b){
+  const dw = kgType(def) ? round1((b.weight||0)-(a.weight||0)) : 0, dr = (b.reps||0)-(a.reps||0), d = dw || dr;
+  return !d ? null : { d, txt:`${d>0 ? "+" : "−"}${fmtDec(Math.abs(d))}${dw ? "\u00a0kg" : repU(def)}` };
 }
 
-// records d'un exercice, sobrement : la meilleure série, la plus lourde, la meilleure à chaque charge (les
-// 4 plus lourdes), et la prochaine cible (ce que la prochaine séance proposera)
-function exoRecordsHTML(def, loaded, pts){
-  const all = []; pts.forEach(p=>p.done.forEach(st=>all.push({ st, d:p.s.date })));
-  if(!all.length) return "";
-  const row = (t, sub, val, cls)=>`<div class="row rec-row${cls ? " "+cls : ""}"><div class="grow"><div class="t">${t}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div><span class="val">${val}</span></div>`;
-  const u = isTimed(def) ? " s" : " rép.", rows = [];
-  if(loaded){
-    const e1 = x=>estimated1RM(x.st.weight||0, x.st.reps||0);
-    const best = all.reduce((a,b)=>e1(b)>e1(a) ? b : a), heavy = all.reduce((a,b)=>(b.st.weight||0)>(a.st.weight||0) || ((b.st.weight||0)===(a.st.weight||0) && (b.st.reps||0)>(a.st.reps||0)) ? b : a);
-    rows.push(row("Meilleure série", `${fmtDate(best.d)} · 1RM estimé ${fmtDec(round1(e1(best)))} kg`, `${best.st.reps} × ${fmtLoad(def, best.st.weight)}`));
-    if(heavy!==best) rows.push(row("La plus lourde", fmtDate(heavy.d), `${heavy.st.reps} × ${fmtLoad(def, heavy.st.weight)}`));
-    const byW = {}; all.forEach(x=>{ const w = x.st.weight||0; if(!w) return; if(!byW[w] || (x.st.reps||0)>(byW[w].st.reps||0)) byW[w] = x; });
-    const ws = Object.keys(byW).map(Number).sort((a,b)=>b-a).slice(0, 4);
-    if(ws.length>1) rows.push(`<div class="rec-tiers">${ws.map(w=>`<span><b>${byW[w].st.reps}${u}</b>${fmtLoad(def, w)}</span>`).join("")}</div>`);
-  } else {
-    const best = all.reduce((a,b)=>(b.st.reps||0)>(a.st.reps||0) ? b : a);
-    rows.push(row("Meilleure série", fmtDate(best.d), `${best.st.reps}${u}`));
-  }
-  try{
-    const sg = suggestForExo(def, def.sets), r = sg.reps && sg.reps[0];
-    if(r) rows.push(row("Prochaine cible", "ce que te proposera la prochaine séance", `${r}${loaded ? " × "+fmtLoad(def, sg.weight) : u}`, "next"));
-  }catch(e){}
-  return `<h2 class="sh">Records</h2><div class="group exo-rec">${rows.join("")}</div>`;
+// Tes exercices : chacun une seule fois, au début et maintenant (la meilleure des 3 dernières séances), rangés par
+// zone, dans l'ordre de « Où tu progresses »
+function exosPaneHTML(){
+  const ids = trainedExoIds().filter(id=>EXO_MAP[id]);
+  if(!ids.length) return emptyHTML("dumbbell", "Aucun exercice suivi", "Termine une séance pour suivre tes exercices.", EMPTY_GO);
+  const trend = S.settings.trend!==false, cmp = S.settings.thenNow!==false, zones = trend ? strengthZones() : [], by = {};
+  ids.forEach(id=>{ const r = regionOf(EXO_MAP[id]); (by[r] = by[r] || []).push(id); });
+  const order = [...new Set([...zones.map(z=>z.r), ...Object.keys(by)])].filter(r=>by[r]), off = trend ? detrainAlerts().filter(a=>a.losing).slice(0, 2) : [];
+  const row = id=>{ const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), a = pts[0].top, g = cmp && pts.length>1 ? setGain(def, a, now) : null;
+    return `<button class="row tap ex-row" data-a="openExoChart" data-id="${id}"><span class="pg-pic">${exoPicto(def)}</span>
+      <span class="grow"><span class="t">${esc(def.n)}</span>${g ? `<span class="s">Au début ${sxDose(def, a)}</span>` : ""}</span>
+      <span class="ex-now"><b>${sxDose(def, now)}</b>${g ? `<span class="${g.d>0 ? "up" : ""}">${g.txt}</span>` : ""}</span></button>`; };
+  return `${off.length ? `<p class="ex-off">${off.map(a=>`${esc(a.label)}\u00a0: ${a.m.days} jours sans séance.`).join(" ")}</p>` : ""}${order.map(r=>{ const z = zones.find(x=>x.r===r);
+    return `<h2 class="sh ex-z">${z ? z.n : r==="core" ? "Gainage" : (REGIONS[r]||{ n:"Autres" }).n}${z ? ` <b>${pctTxt(z.v)}</b>` : ""}</h2><div class="group pg-recs">${by[r].map(row).join("")}</div>`; }).join("")}
+    ${trend ? `<button class="lnk" data-a="strengthHow">D'où viennent les pourcentages</button>` : ""}`;
 }
+
+// La page d'un exercice : ton record en grand, la courbe de toutes tes séances, la prochaine cible, les dernières fois
 function exoChartSheet(id){
-  const { def, loaded, pts } = exoSeries(id);
-  const pr = exoPRs(id);
-  const lbl = p => fmtDate(p.s.date);
-  const main = lineChart(pts.map(p=>({ label:lbl(p), v:p.best, tip:`${fmtDate(p.s.date,"long")} : ${loaded?fmtDec(p.best)+" kg (1RM estimé)":p.best+" rép."}` })),
-    { fmt: v=> loaded ? fmtDec(v)+" kg" : v+" rép.", aria: loaded?"1RM estimé par séance":"Meilleure série par séance" });
-  const last12 = pts.slice(-12);
-  const cols = columnChart(last12.map(p=>({ label:lbl(p), v: loaded?Math.round(p.vol):p.reps, tip:`${fmtDate(p.s.date,"long")} : ${loaded?fmtKg(p.vol):p.reps+" rép."}` })), { fmt: v=> loaded?fmtKg(v):v+" rép." });
-  const hist = pts.slice(-8).reverse().map(p=>`<div class="row" style="align-items:flex-start">
-      <div class="grow"><div class="t" style="font-size:calc(15rem/17)">${esc(fmtDate(p.s.date,"long"))}</div>
-      <div class="set-chips">${p.done.map(st=>`<span class="chip ${st.pr?"pr":""}">${st.pr?ii("bolt"):""}${st.reps}${loadSuffix(def, st.weight)}</span>`).join("")}</div></div>
-    </div>`).join("");
+  const { def, pts } = exoSeries(id); if(!def || !pts.length) return;
+  const kg = kgType(def), best = topSet(def, pts.map(p=>p.top)), rec = pts.find(p=>p.top===best), n = pts.length;
+  const big = st=>uHTML(kg && st.weight ? `${fmtDec(st.weight)}\u00a0kg` : `${st.reps||0}${repU(def)}`), rep = st=>kg && st.weight ? `${st.reps||0}${repU(def)}, ` : "";
+  const leg = `ton record\u00a0: ${rep(best)}le ${pgDay(rec.s.date)}`;
+  let next = ""; try{ const sg = suggestForExo(def, def.sets), r = sg.reps && sg.reps[0]; if(r) next = sxDose(def, { reps:r, weight:sg.weight }); }catch(e){}
   openSheet(`<div class="sheet-hd"><span class="t">${esc(def.n)}</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-    <div class="sheet-body">
-    <div class="stat-strip">
-      <div class="stat-box"><div class="num">${pts.length}</div><div class="lbl">séances</div></div>
-      ${loaded?`<div class="stat-box"><div class="num">${pr.maxWeight ? fmtDec(pr.maxWeight) : "–"}</div><div class="lbl">record (kg)</div></div>
-      <div class="stat-box"><div class="num">${pr.best1rm?fmtDec(pr.best1rm):"–"}</div><div class="lbl">1RM estimé</div></div>`
-      :`<div class="stat-box"><div class="num">${Math.max(...pts.map(p=>p.best))}${isTimed(def)?" s":""}</div><div class="lbl">meilleure série</div></div>
-      <div class="stat-box"><div class="num">${isTimed(def) ? fmtDuration(pts.reduce((t,p)=>t+p.reps,0)) : fmtNum(pts.reduce((t,p)=>t+p.reps,0))}</div><div class="lbl">${isTimed(def)?"tenus au total":"reps au total"}</div></div>`}
-    </div>
-    ${exoRecordsHTML(def, loaded, pts)}
-    <div class="chart-card">
-      <div class="cc-h"><div class="cc-t">${loaded?"1RM estimé":"Meilleure série"}</div><div class="cc-s">${loaded?"meilleure série de chaque séance":(isTimed(def) ? "secondes tenues sur ta meilleure série" : "répétitions de ta meilleure série")}</div></div>
-      ${main}
-    </div>
-    <div class="chart-card">
-      <div class="cc-h"><div class="cc-t">${loaded?"Tonnage par séance":"Répétitions par séance"}</div><div class="cc-s">${last12.length} dernières séances</div></div>
-      ${cols}
-      ${dataTable(["Date", loaded?"1RM estimé":"Meilleure série", loaded?"Tonnage":"Reps totales"], pts.map(p=>[fmtDate(p.s.date), loaded?fmtDec(p.best)+" kg":p.best, loaded?fmtKg(p.vol):p.reps]))}
-    </div>
-    <h2 class="sh">Dernières séances</h2>
-    <div class="group">${hist}</div>
-    <div class="btnrow"><button class="btn secondary" data-a="showExoInfo" data-id="${id}">Voir la technique</button></div>
+    <div class="sheet-body ex-body">
+    <div class="pg-force ex-hero"><div class="pg-v">${big(best)}</div><p class="pg-leg">${leg}</p></div>
+    ${n>1 ? `<div id="exCurve" class="pg-curve" role="img" aria-label="${sxDose(def, pts[0].top)} le ${pgDay(pts[0].s.date)}, ${sxDose(def, pts[n-1].top)} le ${pgDay(pts[n-1].s.date)}"></div>
+    <div class="pg-ax" aria-hidden="true"><span>${pgDay(pts[0].s.date)}</span><span>${pgDay(pts[n-1].s.date)}</span></div>` : ""}
+    ${next ? `<div class="group ex-next"><div class="row"><span class="grow t">Prochaine fois</span><span class="val strong">${next}</span></div></div>` : ""}
+    <h2 class="sh">${n>1 ? "Dernières séances" : "Ta séance"}</h2>
+    <div class="group ex-last">${pts.slice(-6).reverse().map(p=>`<div class="row"><span class="grow"><span class="t">${capFr(pgDay(p.s.date))}</span><span class="dt-sets">${setLines(def, p.done)}</span></span></div>`).join("")}</div>
+    <button class="lnk" data-a="showExoInfo" data-id="${id}">Voir la technique</button>
     </div>`);
+  const box = qs("#overlay .sheet:not(.sheet-kept) #exCurve"); if(!box) return;
+  const V = pts.map(p=>topVal(def, p.top)), hi = Math.max(...V), lo = Math.min(...V), root = box.parentElement, val = qs(".pg-v", root), lg = qs(".pg-leg", root), pad = (hi-lo)*.15 || 1;
+  pgCurve(box, V, hi, lo-pad, i=>{ const st = i==null ? best : pts[i].top; val.innerHTML = big(st); lg.textContent = i==null ? leg : `${rep(st)}le ${pgDay(pts[i].s.date)}`; });
+  if(!reducedMotion()) box.classList.add("draw");
 }
 
 function medalsPaneHTML(){
@@ -280,6 +205,7 @@ function progSet(v){
 Object.assign(ACT, {
   // Progrès → sous-écran : il entre par la droite ; retour : il repart à droite (navGo, ui_shell.js)
   progressTab(d){
+    if(d.v==="force") d = Object.assign({}, d, { v:"exos" });   // anciens liens « Ta force » : la même page
     if(progressTab===d.v) return;
     const el = qs("#v-progress"), from = progressTab;
     const dir = d.instant || currentTab!=="progress" ? null : PROG_SUB[d.v] ? "push" : PROG_SUB[from] ? "pop" : null;
@@ -287,7 +213,7 @@ Object.assign(ACT, {
     navGo(el, ()=>{
       const first = progSet(d.v), pane = el.querySelector(".seg-pane");
       if(pane && first){ pane.classList.add("pane-in"); setTimeout(()=>pane.classList.remove("pane-in"), 2400); }
-    }, dir, d.v==="force" || from==="force");
+    }, dir);
   },
   // depuis l'accueil (alerte de force) : l'onglet Progrès, directement sur l'écran voulu
   progressGo(d){ if(sheetShown()) closeSheet(); if(currentTab!=="progress") switchTab("progress"); ACT.progressTab({ v:d.v, instant:true }); },

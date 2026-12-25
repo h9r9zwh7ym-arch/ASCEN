@@ -15,64 +15,48 @@ function sessionIcon(s){
   return `<span class="xico r-${region}">${(first ? exoPicto(first) : pictoSVG("squat"))}</span>`;
 }
 
-let histMetric = "sessions"; // graphique de Progrès › Statistiques : séances, durée, séries ou tonnage
-const HIST_METRICS = [["sessions","Séances"],["minutes","Durée"],["sets","Séries"],["volume","Tonnage"]];
-// période du graphique : barres par jour (7 j, 1 mois), par semaine (3 et 6 mois), par mois (1 an) ;
-// « Total » s'adapte à l'ancienneté : semaines jusqu'à 3 mois, mois jusqu'à 3 ans, années au-delà
+// période de Statistiques : barres par semaine (3 mois) ou par mois (1 an) ; « Tout » s'adapte à l'ancienneté :
+// semaines jusqu'à 3 mois, mois jusqu'à 3 ans, années au-delà
 let histRange = "all";
-const HIST_RANGES = [["w","7 j"],["m","1 mois"],["3m","3 mois"],["6m","6 mois"],["y","1 an"],["all","Total"]];
-const HIST_RANGE_TXT = { w:"sur 7 jours", m:"sur 30 jours", "3m":"sur 3 mois", "6m":"sur 6 mois", y:"sur 12 mois", all:"au total" };
+const HIST_RANGES = [["3m","3 mois"],["y","1 an"],["all","Tout"]];
 function monthKeyAdd(k, n){ const d = parseISO(k+"-01"); d.setMonth(d.getMonth()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
 function histBuckets(r){
   return memo("histB_"+r, ()=>{
     const today = todayISO(), keys = [];
     const first = S.sessions.reduce((m,s)=>s.date<m ? s.date : m, today);
-    let unit = r==="w"||r==="m" ? "day" : r==="3m"||r==="6m" ? "week" : "month";
+    let unit = r==="3m" ? "week" : "month";
     if(r==="all"){ const days = daysBetween(first, today); unit = days<=91 ? "week" : days<=3*366 ? "month" : "year"; }
-    if(unit==="day"){ const n = r==="w" ? 7 : 30; for(let i=n-1;i>=0;i--) keys.push(addDaysISO(today,-i)); }
-    else if(unit==="week"){ const cur = weekKey(today), n = r==="3m" ? 13 : r==="6m" ? 26 : Math.max(2, Math.floor(daysBetween(weekKey(first), cur)/7)+1);
+    if(unit==="week"){ const cur = weekKey(today), n = r==="3m" ? 13 : Math.max(2, Math.floor(daysBetween(weekKey(first), cur)/7)+1);
       for(let i=n-1;i>=0;i--) keys.push(addDaysISO(cur,-7*i)); }
     else if(unit==="month"){ const cur = today.slice(0,7); let n = 12;
       if(r==="all"){ n = 1; while(monthKeyAdd(cur, -(n)) >= first.slice(0,7)) n++; n = Math.max(n, 2); }
       for(let i=n-1;i>=0;i--) keys.push(monthKeyAdd(cur,-i)); }
     else { const y = +today.slice(0,4); for(let k=+first.slice(0,4); k<=y; k++) keys.push(String(k)); }
-    const keyOf = unit==="day" ? d=>d : unit==="week" ? weekKey : unit==="month" ? d=>d.slice(0,7) : d=>d.slice(0,4);
+    const keyOf = unit==="week" ? weekKey : unit==="month" ? d=>d.slice(0,7) : d=>d.slice(0,4);
     const out = keys.map(k=>({ k, sessions:0, volume:0, sets:0, minutes:0 })), idx = {}; keys.forEach((k,i)=>idx[k]=i);
-    const start = unit==="day" ? keys[0] : unit==="week" ? keys[0] : unit==="month" ? keys[0]+"-01" : keys[0]+"-01-01";
-    // même durée juste avant, pour l'écart (pas pour « Total »)
-    const span = daysBetween(start, today)+1, prevStart = addDaysISO(start, -span), prev = { sessions:0, volume:0, sets:0, minutes:0 };
+    const start = unit==="week" ? keys[0] : unit==="month" ? keys[0]+"-01" : keys[0]+"-01-01";
     S.sessions.forEach(s=>{
-      const i = idx[keyOf(s.date)];
-      const b = i!==undefined ? out[i] : (s.date>=prevStart && s.date<start ? prev : null);
-      if(!b) return;
+      const b = out[idx[keyOf(s.date)]]; if(!b) return;
       b.sessions++; b.volume += sessionVolume(s); b.sets += sessionSetCount(s); b.minutes += (s.durationSec||0)/60;
     });
-    return { unit, out, prev, span, start };
+    return { unit, out };
   });
 }
 function histLabel(unit, k, long){
-  if(unit==="day"){ const d = parseISO(k); return long ? fmtDate(k,"short") : (histRange==="w" ? JOURS[d.getDay()].slice(0,3) : fmtDate(k)); }
   if(unit==="week") return long ? "Semaine du "+fmtDate(k) : fmtDate(k);
   if(unit==="month"){ const d = parseISO(k+"-01"), m = MOIS[d.getMonth()]; return long ? MOIS_LONG[d.getMonth()].replace(/^./,c=>c.toUpperCase())+" "+d.getFullYear() : (d.getMonth()===0 ? m+" "+String(d.getFullYear()).slice(2) : m); }
   return k;
 }
-function histFmt(m){ return v => m==="minutes" ? fmtDuration(v*60) : m==="volume" ? fmtKg(v) : `${fmtDec(v)} ${m==="sets"?"série":"séance"}${v>=2?"s":""}`; }
 function histChartHTML(){
-  const { unit, out, prev, span } = histBuckets(histRange);
-  const m = histMetric;
-  const val = b => m==="minutes" ? Math.round(b.minutes) : m==="volume" ? Math.round(b.volume) : b[m];
-  const fmt = histFmt(m);
-  const total = out.reduce((t,b)=>t+val(b),0), delta = total-val(prev), all = histRange==="all";
-  // moyenne par semaine jusqu'à 6 mois, par mois au-delà ; jours actifs sur 7 jours
-  const perMonth = histRange==="y" || (all && unit!=="week");
-  const avgRaw = perMonth ? total/(span/30.44) : total/(span/7);
-  const avg = m==="minutes"||m==="volume" ? Math.round(avgRaw) : round1(avgRaw);
-  const foot = histRange==="w" ? `${nb(out.filter(b=>b.sessions).length,"jour")} actif${out.filter(b=>b.sessions).length>1?"s":""} sur 7`
-    : `Moyenne : ${fmt(avg)} par ${perMonth ? "mois" : "semaine"}`;
-  return `<div class="hist-kpi"><div><b data-v="${total}">${fmt(total)}</b><small>${HIST_RANGE_TXT[histRange]}</small></div>
-      ${all ? "" : `<div class="hk-delta ${delta>0?"up":delta<0?"down":""}">${delta>0?"▲":delta<0?"▼":"="} ${delta?fmt(Math.abs(delta)):"stable"}<small>vs période précédente</small></div>`}</div>
-    ${columnChart(out.map(b=>({ label:histLabel(unit,b.k), v:val(b), tip:`${histLabel(unit,b.k,true)} : ${fmt(val(b))}` })), { goal: m==="sessions" && unit==="week" ? S.goals.daysPerWeek : 0, fmt })}
-    <div class="hist-avg">${foot}</div>`;
+  const { unit, out } = histBuckets(histRange), sum = k=>out.reduce((t, b)=>t+b[k], 0), n = sum("sessions"), kg = sum("volume");
+  return `<div class="pg-force hist-kpi"><b class="pg-v" data-v="${n}">${n}</b><p class="pg-leg">séance${n>1 ? "s" : ""} ${histRange==="all" ? `depuis le ${pgDay(firstSessionDate())}` : histRange==="y" ? "sur 12 mois" : "sur 3 mois"}</p></div>
+    ${dtNums(sum("minutes")*60, sum("sets"), kg)}
+    ${columnChart(out.map(b=>({ label:histLabel(unit,b.k), v:b.sessions, tip:`${histLabel(unit,b.k,true)} : ${nb(b.sessions, "séance")}` })), { goal:unit==="week" ? S.goals.daysPerWeek : 0, fmt:v=>nb(v, "séance") })}`;
+}
+// trois chiffres côte à côte, sans cadre : durée, séries, kilos (ou répétitions quand rien n'a été soulevé)
+function dtNums(sec, sets, kg, reps){
+  const one = (v, l, c)=>`<div><b class="${c||""}">${v}</b><span>${l}</span></div>`;
+  return `<div class="dt-nums">${sec>=60 ? one(fmtDuration(sec), "de sport") : ""}${one(fmtNum(sets), sets>1 ? "séries" : "série", "c2")}${kg ? one(fmtKg(kg), "soulevés") : reps ? one(fmtNum(reps), "répétitions") : ""}</div>`;
 }
 // « de mars », « d'avril »
 function deMois(m){ return /^[aeiouéh]/i.test(m) ? "d'"+m : "de "+m; }
@@ -117,7 +101,7 @@ function histMonthHTML(){
     const prs = sessionPRCount(s), dd = parseISO(s.date), day = JOURS[dd.getDay()].replace(/^./,c=>c.toUpperCase())+" "+(dd.getDate()===1 ? "1er" : dd.getDate());
     return `<button class="row tap hs-row stagger" style="--i:${Math.min(i+2,12)}" data-a="openSessionDetail" data-id="${s.id}">
       ${sessionIcon(s)}
-      <div class="grow"><div class="t">${esc(sessionTitle(s))}</div><div class="s">${day}${prs ? ` · ${nb(prs,"record")}` : ""}</div>${s.note?`<div class="hn">${esc(s.note)}</div>`:""}</div>
+      <div class="grow"><div class="t">${esc(sessionTitle(s))}</div><div class="s">${day}, ${nb(sessionSetCount(s), "série")}${prs ? `, <b class="hs-pr">${nb(prs,"record")}</b>` : ""}</div>${s.note?`<div class="hn">${esc(s.note)}</div>`:""}</div>
       ${s.durationSec ? `<span class="hs-dur">${fmtDuration(s.durationSec)}</span>` : ""}
       <span class="chev">${icon("chev")}</span>
     </button>`;
@@ -147,14 +131,13 @@ function markFreshHistory(v){
   histSeenIds = new Set(ids);
 }
 Object.assign(ACT, {
-  histMetric(d, el){ histSwitch("histMetric", HIST_METRICS, d.v, el); },
-  histRange(d, el){ histSwitch("histRange", HIST_RANGES, d.v, el); },
+  histRange(d, el){ histSwitch(d.v, el); },
 });
-function histSwitch(key, opts, v, el){
-  if((key==="histMetric" ? histMetric : histRange)===v) return;
-  if(key==="histMetric") histMetric = v; else histRange = v;
+function histSwitch(v, el){
+  if(histRange===v) return;
+  histRange = v;
   const seg = el && el.closest(".seg");
-  if(seg){ seg.dataset.cur = opts.findIndex(x=>x[0]===v); qsa("button", seg).forEach(b=>{ const on = b.dataset.v===v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); settleSegs(seg.parentElement); }
+  if(seg){ seg.dataset.cur = HIST_RANGES.findIndex(x=>x[0]===v); qsa("button", seg).forEach(b=>{ const on = b.dataset.v===v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); settleSegs(seg.parentElement); }
   const box = qs("#histChart");
   if(!box) return;
   // le graphique se transforme au lieu de repartir de zéro : chaque nouvelle barre part de la hauteur
@@ -164,12 +147,12 @@ function histSwitch(key, opts, v, el){
   clearTimeout(box._t); cancelAnimationFrame(box._raf); box.classList.remove("swap","morph","tween"); box.innerHTML = histChartHTML();
   const bars = qsa(".cc-bar", box);
   if(reducedMotion() || !bars[0] || !bars[0].animate) return;
-  // autre période, même mesure : le total défile de l'ancienne valeur à la nouvelle
+  // le total défile de l'ancienne valeur à la nouvelle
   const k1 = qs(".hist-kpi b", box), v1 = k1 ? +k1.dataset.v : 0;
-  if(key==="histRange" && k1 && v0!==v1){
-    box.classList.add("tween"); const fmt = histFmt(histMetric), t0 = performance.now();
+  if(k1 && v0!==v1){
+    box.classList.add("tween"); const t0 = performance.now();
     const tick = now=>{ const p = Math.min(1, (now-t0)/450), e = 1-Math.pow(1-p, 3);
-      k1.textContent = fmt(p<1 ? Math.round(v0+(v1-v0)*e) : v1); if(p<1) box._raf = requestAnimationFrame(tick); };
+      k1.textContent = p<1 ? Math.round(v0+(v1-v0)*e) : v1; if(p<1) box._raf = requestAnimationFrame(tick); };
     box._raf = requestAnimationFrame(tick);
   }
   if(!old.some(h=>h>0)){ void box.offsetWidth; box.classList.add("swap"); }
@@ -187,36 +170,26 @@ function sessionSavable(s){
   const ids = s.exos.map(e=>e.exoId).join();
   return s.exos.length>0 && !S.templates.some(t=>t.id===s.tplId || t.exos.map(e=>e.exoId).join()===ids);
 }
+// la dernière fois qu'on avait fait cet exercice, avant cette séance
+function prevSets(s, exoId){
+  for(let i = S.sessions.indexOf(s)-1; i>=0; i--){ const ex = S.sessions[i].exos.find(x=>x.exoId===exoId), d = ex && ex.sets.filter(st=>st.done); if(d && d.length) return d; }
+  return null;
+}
 function sessionDetailHTML(s){
   const rows = s.exos.map(ex=>{
-    const def = EXO_MAP[ex.exoId];
-    if(!def) return "";
-    const sets = ex.sets.filter(st=>st.done);
-    if(!sets.length) return "";
-    return `<div class="row" style="align-items:flex-start">
-      ${exoIcon(def)}
-      <div class="grow"><div class="t">${esc(def.n)}</div>
-      <div class="set-chips">${sets.map(st=>`<span class="chip ${st.pr?"pr":""}">${st.pr?ii("bolt"):""}${st.reps ? st.reps+(isTimed(def) ? " s" : loadSuffix(def, st.weight) ? "" : " rép.") : "–"}${loadSuffix(def, st.weight)}</span>`).join("")}</div></div>
-    </div>`;
+    const def = EXO_MAP[ex.exoId], sets = ex.sets.filter(st=>st.done); if(!def || !sets.length) return "";
+    const last = prevSets(s, ex.exoId), g = last && setGain(def, topSet(def, last), topSet(def, sets)), pr = sets.some(st=>st.pr);
+    return `<div class="row dt-ex"><span class="pg-pic">${exoPicto(def)}</span><div class="grow"><div class="dt-h"><span class="t">${esc(def.n)}</span>${pr ? `<b class="dt-pr">Record</b>` : g && g.d>0 ? `<b class="dt-up">${g.txt}</b>` : ""}</div><div class="dt-sets">${setLines(def, sets)}</div></div></div>`;
   }).join("");
-  const time = s.startedAt ? new Date(s.startedAt).toLocaleTimeString("fr-CH",{hour:"2-digit",minute:"2-digit"}) : "";
-  return `<div class="sheet-hd"><span class="t">${esc(sessionTitle(s))}</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-    <div class="sheet-body">
-    <p class="body" style="margin-bottom:12px">${esc(fmtDate(s.date,"long"))}${time?" à "+time:""}</p>
-    <div class="stat-strip">
-      <div class="stat-box"><div class="num">${s.durationSec?fmtDuration(s.durationSec):"–"}</div><div class="lbl">durée</div></div>
-      <div class="stat-box"><div class="num">${sessionSetCount(s)}</div><div class="lbl">séries</div></div>
-      ${sessionVolume(s) ? `<div class="stat-box"><div class="num">${fmtKg(sessionVolume(s))}</div><div class="lbl">soulevés</div></div>` : `<div class="stat-box"><div class="num">${sessionReps(s)}</div><div class="lbl">répétitions</div></div>`}
-      ${sessionPRCount(s) ? `<div class="stat-box pr"><div class="num">${sessionPRCount(s)}</div><div class="lbl">record${sessionPRCount(s)>1?"s":""}</div></div>` : ""}
-    </div>
-    ${s.exos.length || !(s.stretches||[]).length ? `<div class="group" style="margin-top:14px">${rows||'<div style="padding:16px" class="s">Aucune série complétée.</div>'}</div>` : ""}
-    ${(s.stretches||[]).length ? `<div class="cool-h">${ii("leaf")}<span>Étirements · retour au calme</span></div><div class="group cool-group">${s.stretches.map(x=>{ const def = EXO_MAP[x.exoId]; if(!def) return "";
-      return `<div class="row">${exoIcon(def)}<div class="grow"><div class="t">${esc(def.n)}</div></div><span class="val">${x.sec ? x.sec+" s" : ""}</span></div>`; }).join("")}</div>` : ""}
-    <div class="te-sec">Note</div>
-    <textarea class="note-in" rows="3" maxlength="280" data-c="saveNote" data-id="${esc(s.id)}" placeholder="Sensations, douleur, contexte… (facultatif)" aria-label="Note sur la séance">${esc(s.note||"")}</textarea>
-    <div class="btnrow two"><button class="btn secondary" data-a="histEdit" data-id="${s.id}">${icon("edit")} Modifier</button><button class="btn secondary" data-a="redoSession" data-id="${s.id}">${icon("repeat")} Refaire</button></div>
-    ${sessionSavable(s) ? `<div class="btnrow"><button class="btn secondary" data-a="saveDoneSession" data-id="${s.id}">${icon("bookmark")} Ajouter à Mes séances</button></div>` : ""}
-    <div class="btnrow"><button class="btn ghost" style="color:var(--red)" data-a="deleteSession" data-id="${s.id}">Supprimer de l'historique</button></div>
+  const time = s.startedAt ? new Date(s.startedAt).toLocaleTimeString("fr-CH",{hour:"2-digit",minute:"2-digit"}) : "", st = s.stretches||[];
+  return `<div class="sheet-hd"><button class="icon-btn" data-a="detailMore" data-id="${esc(s.id)}" aria-label="Modifier, supprimer">•••</button><span class="t">${esc(sessionTitle(s))}</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
+    <div class="sheet-body dt-body">
+    <p class="dt-date">${capFr(esc(fmtDate(s.date,"long")))}${time?" à "+time:""}</p>
+    ${s.exos.length || !st.length ? dtNums(s.durationSec, sessionSetCount(s), sessionVolume(s), sessionReps(s)) : ""}
+    ${s.exos.length || !st.length ? `<div class="group">${rows||'<div style="padding:16px" class="s">Aucune série complétée.</div>'}</div>` : ""}
+    ${st.length ? `<h2 class="sh">Étirements</h2><div class="group cool-group">${st.map(x=>{ const def = EXO_MAP[x.exoId]; return !def ? "" : `<div class="row"><span class="pg-pic">${exoPicto(def)}</span><div class="grow"><div class="t">${esc(def.n)}</div></div><span class="val">${x.sec ? x.sec+" s" : ""}</span></div>`; }).join("")}</div>` : ""}
+    <textarea class="note-in" rows="2" maxlength="280" data-c="saveNote" data-id="${esc(s.id)}" placeholder="Ajouter une note" aria-label="Note sur la séance">${esc(s.note||"")}</textarea>
+    ${s.exos.length ? `<div class="btnrow"><button class="btn secondary" data-a="redoSession" data-id="${esc(s.id)}">Refaire cette séance</button></div>` : ""}
     </div>`;
 }
 
@@ -245,6 +218,12 @@ Object.assign(ACT, {
   openSessionDetail(d){
     const s = S.sessions.find(x=>x.id===d.id);
     if(s) openSheet(sessionDetailHTML(s), { child:true, restore:()=>ACT.openSessionDetail({ id:d.id }) });
+  },
+  // ce qui sert rarement : modifier, garder comme modèle, supprimer
+  detailMore(d){
+    const s = S.sessions.find(x=>x.id===d.id); if(!s) return;
+    actionSheet({ label:"Cette séance", cancelA:"openSessionDetail", cancelId:s.id, actions:[{ t:"Modifier", run:()=>ACT.histEdit({ id:s.id }) },
+      sessionSavable(s) && { t:"Ajouter à Mes séances", run:()=>ACT.saveDoneSession({ id:s.id }) }, { t:"Supprimer", danger:true, run:()=>ACT.deleteSession({ id:s.id }) }].filter(Boolean) });
   },
   redoSession(d){
     const s = S.sessions.find(x=>x.id===d.id); if(!s) return;

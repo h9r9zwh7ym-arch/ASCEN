@@ -1,7 +1,7 @@
 // Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.11.0 : remplacement intelligent (meilleurs équivalents en tête, charge convertie), records sobres d'un
-// exercice (meilleure série, paliers par charge, prochaine cible), sauvegarde sous un nom fixe (remplace la
+// exercice (le plus lourd, prochaine cible, dernières séances), sauvegarde sous un nom fixe (remplace la
 // précédente), rappel plus fréquent, et sauvegarde automatique là où le navigateur le permet.
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
 const OUT = path.join(OUT_ROOT, 'v77'); fs.mkdirSync(OUT, { recursive: true });
@@ -36,16 +36,16 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (r.conv != null && !(r.conv > 0)) fail('charge convertie');
   await page.waitForTimeout(400);
 
-  // 2. records d'un exercice : meilleure série, paliers par charge, prochaine cible
+  // 2. records d'un exercice : le plus lourd, prochaine cible, dernières séances
   const rec = await page.evaluate(async () => {
     const t = todayISO();
     S.sessions = [3, 6, 9].map((k, j) => ({ id: 's' + k, date: addDaysISO(t, -k), exos: [{ exoId: 'dc_haltere', sets: [{ reps: 8 + j, weight: 20, done: true }, { reps: 6, weight: 22 + j * 2, done: true }] }] }));
     sessionTouched(); save(); ACT.openExoChart({ id: 'dc_haltere' }); await new Promise(x => setTimeout(x, 600));
-    const g = document.querySelector('#overlay .exo-rec'); const out = { rows: g ? [...g.querySelectorAll('.rec-row .t')].map(x => x.textContent) : [], tiers: g ? g.querySelectorAll('.rec-tiers span').length : 0 };
+    const g = document.querySelector('#overlay .ex-body'); const out = { hero: g.querySelector('.ex-hero').innerText, next: !!g.querySelector('.ex-next'), last: g.querySelectorAll('.ex-last .row').length };
     closeSheet(); return out;
   });
   log('Records:', JSON.stringify(rec));
-  if (!rec.rows.includes('Meilleure série') || !rec.rows.includes('Prochaine cible') || rec.tiers < 2) fail('records sobres d\'un exercice');
+  if (!/^26\s*kg/.test(rec.hero) || !rec.next || rec.last !== 3) fail('records sobres d\'un exercice');
   await page.waitForTimeout(400);
 
   // 3. sauvegarde : nom fixe (remplace la précédente), rappel après une semaine et trois séances

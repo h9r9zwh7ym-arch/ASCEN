@@ -49,7 +49,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 2. correction d'une séance passée : quitter avec des changements demande confirmation
   await page.evaluate(() => openSheet(sessionDetailHTML(S.sessions[S.sessions.length - 1]))); await wait(500);
-  await page.click('[data-a="histEdit"]'); await wait(500);
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await wait(500);
   await page.fill('.he-in[data-k="reps"]', '15'); await page.dispatchEvent('.he-in[data-k="reps"]', 'change'); await wait(100);
   await page.click('[data-a="heCancel"]'); await wait(500);
   const ask = await page.evaluate(() => ({ label: (document.querySelector('.as-label, .action-sheet .as-t, #overlay .as-msg') || {}).textContent || document.querySelector('#overlay').textContent.slice(0, 200), btns: [...document.querySelectorAll('#overlay button')].map(b => b.textContent.trim()) }));
@@ -57,12 +57,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('[data-a="heResume"]'); await wait(500);
   const kept = await page.evaluate(() => (document.querySelector('.he-in[data-k="reps"]') || {}).value);
   await page.click('[data-a="heCancel"]'); await wait(400); await page.click('[data-a="heDiscard"]'); await wait(500);
-  const after = await page.evaluate(() => ({ reps: S.sessions[S.sessions.length - 1].exos[0].sets[0].reps, detail: !!document.querySelector('#overlay [data-a="histEdit"]') }));
+  const after = await page.evaluate(() => ({ reps: S.sessions[S.sessions.length - 1].exos[0].sets[0].reps, detail: !!document.querySelector('#overlay [data-a="detailMore"]') }));
   log('History edit guard:', JSON.stringify(ask.btns), kept, JSON.stringify(after));
   if (!ask.btns.some(t => /Ignorer les modifications/.test(t)) || !ask.btns.some(t => /Continuer à modifier/.test(t)) || kept !== '15' || after.reps !== 10 || !after.detail) fail('corrections d\'historique protégées');
   // sans changement : « Annuler » revient directement au détail
-  await page.click('[data-a="histEdit"]'); await wait(400); await page.click('[data-a="heCancel"]'); await wait(400);
-  if (!(await page.$('#overlay [data-a="histEdit"]'))) fail('annuler sans changement');
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await wait(400); await page.click('[data-a="heCancel"]'); await wait(400);
+  if (!(await page.$('#overlay [data-a="detailMore"]'))) fail('annuler sans changement');
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // 3. noms longs : deux lignes plutôt qu'une coupure ; nom anglais à part dans la fiche
@@ -94,17 +94,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 5. suppression d'une séance : feuille d'actions, « Annuler » revient au détail
   await page.evaluate(() => { switchTab('progress'); openSheet(sessionDetailHTML(S.sessions[0])); }); await wait(500);
-  await page.click('[data-a="deleteSession"]'); await wait(400);
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Supprimer")'); await wait(400);
   const del = await page.evaluate(() => ({ as: !!document.querySelector('.action-sheet'), danger: (document.querySelector('.as-btn.danger') || {}).textContent }));
   await page.click('.as-cancel'); await wait(500);
-  const back = await page.evaluate(() => !!document.querySelector('#overlay [data-a="histEdit"]'));
+  const back = await page.evaluate(() => !!document.querySelector('#overlay [data-a="detailMore"]'));
   log('Delete:', JSON.stringify(del), 'cancel → detail', back);
   if (!del.as || del.danger !== 'Supprimer la séance' || !back) fail('suppression : feuille d\'actions et retour au détail');
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // 6. couleurs et textes : stimulus à l'orange de la marque, pas de « Le plus travaillé » en double, phrase de priorité en clair
   await page.evaluate(() => ACT.progressTab({ v: 'muscles', instant: true })); await wait(800);
-  const mus = await page.evaluate(() => { const i = document.querySelector('.wv-row.z-ok .wv-track i, .wv-row.z-high .wv-track i'), t = document.createElement('b'); t.style.color = 'var(--tint)'; document.body.appendChild(t); const tint = getComputedStyle(t).color; t.remove();
+  const mus = await page.evaluate(() => { const i = document.querySelector('.wv-row.ok .wv-track i'), t = document.createElement('b'); t.style.color = 'var(--c3)'; document.body.appendChild(t); const tint = getComputedStyle(t).color; t.remove();
     return { bar: i ? getComputedStyle(i).backgroundColor : tint, tint, top: !!document.querySelector('.mm-top'), prio: stimTargetsText([{ id: 'ischios', n: 'Ischios', sets: 1 }, { id: 'biceps', n: 'Biceps', sets: 2.5 }]) }; });
   log('Muscles:', JSON.stringify(mus));
   if (mus.bar !== mus.tint || mus.top || mus.prio !== 'En priorité cette semaine : ischio-jambiers (1 série sur 4), biceps (2,5 séries sur 4).') fail('stimulus à l\'orange, sans doublon, phrase claire');
@@ -121,12 +121,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const red = await page.evaluate(() => { const t = document.querySelector('[data-a="confirmReset"] .t'), e = document.createElement('i'); e.style.color = 'var(--red)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return getComputedStyle(t).color === c; });
   await page.evaluate(() => closeSheet()); await wait(400);
   const det = await page.evaluate(() => { const s = { id: 'x', date: '2026-10-01', durationSec: 600, exos: [{ exoId: 'planche', sets: [{ reps: 45, done: true }] }, { exoId: 'pompes', sets: [{ reps: 15, done: true }, { done: true }] }] };
-    openSheet(sessionDetailHTML(s)); const chips = [...document.querySelectorAll('#overlay .set-chips .chip')].map(c => c.textContent); closeSheet(); return { chips, d: fmtDate('2026-10-01', 'long') }; });
+    openSheet(sessionDetailHTML(s)); const chips = [...document.querySelectorAll('#overlay .dt-l')].map(c => c.textContent); closeSheet(); return { chips, d: fmtDate('2026-10-01', 'long') }; });
   await wait(400);
   log('Toast:', JSON.stringify(tb), 'on sheet top', ts, '| chevrons', JSON.stringify(rows), 'red', red, '| detail', JSON.stringify(det));
   if (!(tb.b <= tb.tab && tb.top > 400) || ts > 120) fail('toast en bas, en haut sur une feuille');
   if (rows.some(x => x !== false) || !red) fail('rangées d\'action sans chevron, réinitialiser en rouge');
-  if (det.chips.join('|') !== '45 s|15 rép.|–' || det.d !== 'jeudi 1er oct.') fail('unités du détail et « 1er »');
+  if (det.chips.join('|').replace(/\u00a0/g, ' ') !== '1 série de 45 s|1 série de 15 rép.' || det.d !== 'jeudi 1er oct.') fail('unités du détail et « 1er »');
 
   // 9. choix d'exercices : glisser vers le bas avec une sélection demande d'abord
   await page.evaluate(() => { switchTab('today'); openPicker({ title: 'x', multi: true, onDone: ids => { window.__picked = ids; closeSheet(); } }); }); await wait(600);

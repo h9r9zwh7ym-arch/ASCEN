@@ -54,14 +54,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const home = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent, warn: g.classList.contains('warn') } : null; });
   log('Home alert:', JSON.stringify(home)); if (!home || !home.warn || !/jours sans séance, force estimée −\d+ %/.test(home.t)) fail('alerte sur l\'accueil');
   await shot('01_home_alert'); await page.evaluate(() => closeSheet()); await wait(500);
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(700);   // Progrès › Ta force
-  const card = await page.evaluate(() => { const c = document.querySelector('.trend-card');
-    return { status: c.querySelector('.tr-status').textContent.trim(), regs: [...document.querySelectorAll('#v-progress .tr-reg')].map(e => e.textContent.trim() + (e.querySelector('em') ? '!' : '')), lines: [...document.querySelectorAll('#v-progress .tr-line')].map(e => e.textContent.trim()) }; });
-  log('Card:', JSON.stringify(card));
-  if (!/^Désentraînement\s*0 série difficile cette semaine/.test(card.status) || card.regs.length !== 2 || !card.regs.every(r => /!$/.test(r)) || !card.lines.some(l => /jours sans travail · −\d+\u202f%/.test(l))) fail('carte : statut, régions et alertes');
-  await page.evaluate(() => { const c = document.querySelector('.trend-card'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 70; }); await wait(300); await shot('02_card_detraining');
+  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(700);   // Progrès › Tes exercices
+  const card = await page.evaluate(() => (document.querySelector('#v-progress .ex-off') || {}).textContent);
+  log('Card:', card); if ((String(card).match(/\d+ jours sans séance/g) || []).length !== 2) fail('Tes exercices : la pause, en une phrase');
+  await shot('02_card_detraining');
   // la méthode et ses sources
-  await page.click('.trend-card .tr-how'); await wait(600);
+  await page.click('#v-progress [data-a="strengthHow"]'); await wait(600);
   const how = await page.evaluate(() => ({ t: (document.querySelector('#overlay .sheet-hd .t') || {}).textContent, src: document.querySelectorAll('.how-src a[href^="https://"]').length, st: (document.querySelector('.how-st b') || {}).textContent }));
   log('How sheet:', JSON.stringify(how)); if (!/Comment/.test(how.t || '') || how.src < 10 || how.st !== 'Désentraînement') fail('feuille « Comment c\'est calculé » et sources');
   await shot('03_how'); await page.evaluate(() => closeSheet()); await wait(400);

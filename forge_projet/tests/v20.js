@@ -30,8 +30,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'stats' }); }); await wait(900);
   log('History chart bars:', await page.$$eval('#histChart .cc-bar', e => e.length));
   await shot('01_history');
-  await page.click('[data-a="histMetric"][data-v="minutes"]'); await wait(700);
-  log('Metric minutes KPI:', await page.textContent('.hist-kpi b'), '| seg on:', await page.$eval('[data-seg="histMetric"] .on', e => e.textContent));
+  log('KPI:', await page.textContent('.hist-kpi b'), '| seg on:', await page.$eval('[data-seg="histRange"] .on', e => e.textContent));
   await shot('02_history_minutes');
   // 2 + 7. trophées
   await page.click('.tabbtn[data-id="progress"]'); await wait(500);
@@ -86,7 +85,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('.cel-ft .btn'); await wait(600); await page.evaluate(() => ACT.openSessionDetail({ id: S.sessions[S.sessions.length - 1].id })); await wait(600);
   log('Save offer:', !!(await page.$('[data-a="saveDoneSession"]')), '| custom cleared:', await page.evaluate(() => S.custom.exos.length === 0));
   await shot('09_celebration_save');
-  await page.click('[data-a="saveDoneSession"]'); await wait(500);
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Ajouter à Mes séances")'); await wait(500);
   log('Editor prefilled:', await page.$eval('#tplEdName', i => i.value), await page.$$eval('.te-row', e => e.length));
   await page.click('#tplEdSaveBtn'); await wait(600);
   log('Saved template:', await page.evaluate(() => S.templates.map(t => t.n).join('|')));

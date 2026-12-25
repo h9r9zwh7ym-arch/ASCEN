@@ -22,7 +22,7 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   // ---- 1. modifier une séance (Historique : on remonte jusqu'en août)
   await page.evaluate(() => { switchTab('history'); while (histMonth > '2026-08') ACT.histNav({ d: -1 }); }); await wait(500);
   await page.click('[data-a="openSessionDetail"][data-id="s2"]'); await wait(500);
-  await page.click('[data-a="histEdit"]'); await wait(500); await shot('01_edit');
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await wait(500); await shot('01_edit');
   // s2 : 22 kg → 18 kg sur les deux séries, 8 → 11 répétitions sur la première, suppression des pompes, ajout d'une série
   const w = page.locator('.he-in[data-k="weight"]');
   await w.nth(0).fill('18'); await w.nth(0).blur(); await w.nth(1).fill('18,5'); await w.nth(1).blur();
@@ -39,13 +39,13 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   if (st.sets.some(x => x.endsWith('*'))) fail('record non recalculé (s2 ne bat plus rien)');
   if (!st.s3pr[0]) fail('record non recalculé (s3 bat désormais s1)');
   // changer la date : la séance est reclassée
-  await page.click('[data-a="histEdit"]'); await wait(400);
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await wait(400);
   await page.fill('.he-date', '2026-07-30'); await page.dispatchEvent('.he-date', 'change');
   await page.click('[data-a="heSave"]'); await wait(500);
   const order = await page.evaluate(() => S.sessions.map(s => s.id).join());
   log('Order after date change:', order); if (order !== 's2,s1,s3') fail('tri après changement de date');
   // tout supprimer est refusé
-  await page.click('[data-a="histEdit"]'); await wait(400);
+  await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await wait(400);
   await page.click('[data-a="heDelExo"][data-i="0"]'); await wait(200); await page.click('[data-a="heSave"]'); await wait(300);
   if (!(await page.$('#heBody'))) fail('séance vide acceptée');
   await page.click('[data-a="heCancel"]'); await wait(400);

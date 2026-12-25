@@ -137,7 +137,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       const heard = []; const sf = window.sfx; window.sfx = (n, a) => { heard.push(n); return sf(n, a); };
       switchTab('progress'); ACT.progressTab({ v: 'stats' }); await new Promise(r => setTimeout(r, 300));
       document.querySelector('[data-a="histRange"]:not(.on)').click(); await new Promise(r => setTimeout(r, 100));
-      document.querySelector('[data-a="histMetric"]:not(.on)').click(); window.sfx = sf;
+      document.querySelector('[data-a="histRange"]:not(.on)').click(); window.sfx = sf;
       return { state, wet, bus, pads, duck: +duck.toFixed(2), has, seg: heard.filter(n => n === 'seg').length };
     });
     log('Sounds:', JSON.stringify(snd));

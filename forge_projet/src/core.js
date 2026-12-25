@@ -862,14 +862,6 @@ function perfectWeeksCount_raw(){
   S.sessions.forEach(s=>{ const k=weekKey(s.date); per[k]=(per[k]||0)+1; });
   return Object.values(per).filter(n=>n>=goal).length;
 }
-function sessionsInYear(){
-  const y = todayISO().slice(0,4);
-  return S.sessions.filter(s=>s.date.slice(0,4)===y).length;
-}
-function weeklyAverage(weeks){
-  const cutoff = addDaysISO(todayISO(), -weeks*7);
-  return round1(S.sessions.filter(s=>s.date>cutoff).length/weeks);
-}
 // suggestions de l'app dans « Ma séance » (« laisse l'app choisir », « Compléter », programme de la semaine)
 function appPicksOn(){ return S.settings.appPicks!==false; }
 // place de l'ascension dans l'app : désactivée (aucune trace), discrète (une ligne dans Progrès, une en fin de
@@ -934,16 +926,6 @@ function favoriteWeekday_raw(){
   S.sessions.forEach(s=>c[weekdayIdx(s.date)]++);
   const max = Math.max(...c);
   return max ? { i:c.indexOf(max), n:max } : null;
-}
-function favoriteMoment(){ return memo("favoriteMoment", favoriteMoment_raw); }
-function favoriteMoment_raw(){
-  const c = { "le matin":0, "à midi":0, "l'après-midi":0, "le soir":0 };
-  S.sessions.forEach(s=>{
-    const h = startHour(s); if(h===null) return;
-    c[h<11?"le matin":h<14?"à midi":h<18?"l'après-midi":"le soir"]++;
-  });
-  const k = Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
-  return c[k] ? k : null;
 }
 function bestWeek(){ return memo("bestWeek", bestWeek_raw); }
 function bestWeek_raw(){

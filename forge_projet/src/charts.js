@@ -76,22 +76,7 @@ function lineChart(points, opts){
   </svg></div>`;
 }
 
-function sparkline(vals){
-  if(vals.length<2) return "";
-  const W=64, H=22, lo=Math.min(...vals), hi=Math.max(...vals), span=(hi-lo)||1;
-  const pts = vals.map((v,i)=>[2+i*(W-6)/(vals.length-1), H-3-(v-lo)/span*(H-6)]);
-  const last = pts[pts.length-1];
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.6"/></svg>`;
-}
-
-
 // tableau équivalent (accessibilité : toute valeur reste lisible sans survol)
-function dataTable(headers, rows){
-  return `<details class="dtable"><summary>Voir les données</summary><table>
-    <thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></details>`;
-}
-
 // ---------- parcourir un graphique au doigt ----------
 // Glisser horizontalement sur une courbe ou des colonnes : la bulle suit le doigt et
 // indique la valeur et la date, comme dans l'app Santé. Le défilement vertical reste libre.

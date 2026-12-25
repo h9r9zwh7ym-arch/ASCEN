@@ -21,17 +21,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(700);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
-  // 1. « Avant et maintenant » : dans Exercice par exercice seulement (2.18.0), réglage
-  const tn = await page.evaluate(() => { const l = thenVsNow(); return { n: l.length, first: l[0] && { id: l[0].def.id, label: l[0].label, then: l[0].then.txt, now: l[0].now.txt, pct: l[0].pct }, card: !!document.querySelector('#v-today .tn-card, #v-today .tn-list') }; });
-  log('Then vs now:', JSON.stringify(tn));
-  if (!tn.first || tn.first.id !== 'dc_haltere' || tn.first.label !== 'Il y a 3 mois' || !/^10 × 1[01] kg$/.test(tn.first.then) || tn.first.now !== '10 × 14 kg' || tn.first.pct < 25 || tn.card) fail('« Avant et maintenant »');
-  await page.click('.tabbtn[data-id="progress"]'); await wait(700); const top = await page.evaluate(() => !!document.querySelector('#v-progress .tn-list')); await page.click('.pg-more [data-v="exos"]'); await wait(700);
-  await page.evaluate(() => { const c = document.querySelector('#v-progress .tn-list'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 160; }); await wait(300); await shot('01_then_now');
-  const list = await page.evaluate(() => document.querySelectorAll('#v-progress .tn-list .tn-li').length);
-  await page.evaluate(() => { S.settings.thenNow = false; save(); renderView('progress'); renderView('today'); });
-  const off = await page.evaluate(() => !!document.querySelector('.tn-card, .tn-list'));
+  // 1. « Avant et maintenant » : dans Tes exercices, un réglage le coupe (2.20.0)
+  await page.click('.tabbtn[data-id="progress"]'); await wait(700); await page.click('.pg-more [data-v="exos"]'); await wait(700); await shot('01_then_now');
+  const exRow = () => page.evaluate(() => document.querySelector('#v-progress .ex-row').innerText.replace(/\s+/g, ' ').trim()), tn = await exRow();
+  await page.evaluate(() => { S.settings.thenNow = false; save(); renderView('progress'); }); const off = await exRow();
   await page.evaluate(() => { S.settings.thenNow = true; save(); renderView('progress'); });
-  log('Progress list:', list, '| hidden when off:', !off); if (top || list < 1 || off) fail('liste dans Exercice par exercice et réglage');
+  log('Then vs now:', tn, '|', off); if (!/Au début 10 × 10 kg 10 × 14 kg \+4 kg$/.test(tn) || /Au début|\+/.test(off)) fail('« Avant et maintenant » et son réglage');
 
   // 2. records non confirmés : un jour sans ne change rien, une baisse qui dure finit par se voir
   const fade = await page.evaluate(() => {

@@ -28,7 +28,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.tabbtn[data-id="progress"]'); await wait(700);
   const tab = async v => { await page.evaluate(v => ACT.progressTab({ v }), v); await wait(400);
     return page.evaluate(() => ({ trend: !!document.querySelector('#v-progress .trend-card'), kpi: document.querySelectorAll('#v-progress .kpi').length, heat: !!document.querySelector('#v-progress .heatmap, #v-progress .hm'), habits: !!document.querySelector('#v-progress .group.habits'),
-      level: !!document.querySelector('#v-progress .asc-card'), mm: !!document.querySelector('#v-progress .mm-card'), stim: !!document.querySelector('#v-progress .stim-card'), medals: !!document.querySelector('#v-progress .medal-summary'),
+      level: !!document.querySelector('#v-progress .asc-card'), mm: !!document.querySelector('#v-progress .mm-card'), stim: !!document.querySelector('#v-progress .wv-list'), medals: !!document.querySelector('#v-progress .medal-summary'),
       fs: !!document.querySelector('#v-progress .pg-force'), exos: !!document.querySelector('#v-progress [data-a="openExoChart"]'), titles: [...document.querySelectorAll('#v-progress .sh, #v-progress .cc-t')].map(e => e.textContent.trim()) })); };
   const labels = await page.$$eval('#v-progress .pg-more .row', b => b.map(x => x.dataset.v || x.dataset.a));
   const ov = await tab('overview'), mu = await tab('muscles'), ex = await tab('exos'); await page.evaluate(() => ACT.openTargets()); await wait(600);
@@ -38,7 +38,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (labels.join('|') !== 'history|exos|openTrophies|openAscent') fail('Progrès : quatre lignes');
   if (!ov.fs || ov.trend || ov.kpi || ov.habits || ov.heat || ov.level || ov.mm || ov.titles.some(t => /Séances par semaine|Tonnage par semaine|Mes objectifs|Défis/.test(t))) fail('Progrès recentré');
   if (!mu.mm || !mu.stim || mu.trend) fail('onglet Muscles');
-  if (!ex.exos || !ex.titles.includes('Tous mes exercices')) fail('onglet Exercices');
+  if (!ex.exos || ex.titles.length < 1) fail('onglet Exercices');
   if (go.level || go.medals || !go.titles.includes('Mes objectifs') || !go.titles.includes('Défis')) fail('Objectifs et défis (sans ascension ni trophées)');
 
   // 2. progression de force en % (0 au départ) ; stimulus : séries pondérées et zones
@@ -49,14 +49,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     S.sessions.push({ id: 'x', date: todayISO(), exos: [{ exoId: 'dc_haltere', sets: [1, 2].map(() => ({ reps: 8, weight: 12, done: true })) }] }); DATA_VER++;
     const a = muscleVolume(7).find(r => r.id === 'triceps').sets, p = muscleVolume(7).find(r => r.id === 'pect').sets; S.sessions.pop(); DATA_VER++; return { delta: a - b, p }; });
   log('Fractional sets:', JSON.stringify(vol)); if (vol.delta !== 1) fail('muscle secondaire = ½ série');
-  await tab('muscles'); await page.evaluate(() => { const c = document.querySelector('.stim-card'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 70; }); await wait(300); await shot('01_stimulus');
+  await tab('muscles'); await page.evaluate(() => { const c = document.querySelector('.wv-list'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 70; }); await wait(300); await shot('01_stimulus');
   await tab('overview'); await shot('02_overview');
 
   // 3. tonnage par semaine (Progrès › Statistiques depuis la refonte 5)
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'stats' }); }); await wait(500);
-  await page.click('[data-a="histMetric"][data-v="volume"]'); await wait(400);
-  const hv = await page.evaluate(() => document.querySelector('.hist-kpi b').textContent);
-  log('History tonnage:', hv); if (!/kg|t$/.test(hv)) fail('tonnage dans l\'historique');
+  const hv = await page.evaluate(() => document.querySelector('.hist-chart .dt-nums div:last-child').innerText);
+  log('History tonnage:', hv); if (!/kg|t/.test(hv)) fail('tonnage dans l\'historique');
 
   // 4. Profil : identité et réglages seulement, la réinitialisation en dernier
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);

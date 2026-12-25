@@ -89,7 +89,7 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
   await audit('today_done');
   await page.evaluate(() => switchTab('history')); await audit('history');
   await page.click('#v-history [data-a="openSessionDetail"]'); await audit('history_detail'); await close();
-  await page.click('#v-history [data-a="openSessionDetail"]'); await page.waitForTimeout(400); await page.click('[data-a="histEdit"]'); await audit('history_edit'); await close();
+  await page.click('#v-history [data-a="openSessionDetail"]'); await page.waitForTimeout(400); await page.click('[data-a="detailMore"]'); await page.waitForTimeout(450); await page.click('.as-btn:text-is("Modifier")'); await audit('history_edit'); await close();
   await page.click('[data-a="openRecap"]'); await audit('recap'); await close();
   await page.click('.tabbtn[data-id="progress"]'); await wait(900); await audit('progress');
   await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await audit('progress_muscles');

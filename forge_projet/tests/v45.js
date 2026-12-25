@@ -57,12 +57,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Formulas:', JSON.stringify(calc));
   if (calc.pushIdx !== 125 || calc.triDays !== 3 || calc.triF !== 1 || calc.pect !== 1.5) fail('1RM relatif, muscle secondaire, séries faciles');
 
-  // 4. Statistiques : en changeant de mesure, les barres glissent (mêmes colonnes, animation en cours)
+  // 4. Statistiques : en changeant de période, les barres glissent (mêmes colonnes, animation en cours)
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'stats' }); }); await wait(600);
   await page.click('[data-a="histRange"][data-v="3m"]'); await wait(700);
-  await page.click('[data-a="histMetric"][data-v="minutes"]'); await wait(60);
+  await page.click('[data-a="histRange"][data-v="y"]'); await wait(60);
   const morph = await page.evaluate(() => ({ cls: document.querySelector('#histChart').className, anims: document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.classList && a.effect.target.classList.contains('cc-bar')).length }));
-  log('Bars morph:', JSON.stringify(morph)); if (!/morph/.test(morph.cls) || !morph.anims) fail('barres qui glissent d\'une mesure à l\'autre');
+  log('Bars morph:', JSON.stringify(morph)); if (!/morph/.test(morph.cls) || !morph.anims) fail('barres qui glissent d\'une période à l\'autre');
   await wait(600);
 
   // 5. favoris : l'étoile rebondit avec une auréole

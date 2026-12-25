@@ -212,56 +212,11 @@ function detrainAlerts(){
 
 // l'indice vaut 100 au départ (rapport ×100) ; affiché en % de progression : 0 % au départ
 function pctTxt(v){ const p = Math.round(v-100); return (p>0?"+":p<0?"−":"")+Math.abs(p)+"\u202f%"; }
-// les régions travaillées, de la plus forte progression à la plus faible (Progrès et Ta force)
+// les régions travaillées, de la plus forte progression à la plus faible (Progrès et Tes exercices)
 function strengthZones(){
   const st = strengthAt(todayISO()), reg = {};
   if(st) st.muscles.forEach(m=>{ const r = REGION_OF_MUSCLE[m.id]||"core"; (reg[r] = reg[r] || []).push(m); });
   return Object.keys(REGIONS).filter(r=>reg[r]).map(r=>{ const l = reg[r]; return { r, n:r==="core" ? "Gainage" : REGIONS[r].n, v:Math.round(100*l.reduce((a,m)=>a+m.ratio,0)/l.length), down:l.some(m=>m.f<1) }; }).sort((a,b)=>b.v-a.v);
-}
-function strengthCardHTML(){
-  if(S.settings.trend===false || !S.sessions.length) return "";
-  const pts = strengthSeries(12);
-  const head = `<div class="cc-h tr-h"><div><div class="cc-t">Progression de force</div><div class="cc-s">depuis tes débuts</div></div>
-    <button class="tr-how" data-a="strengthHow" aria-label="Comment la progression est calculée">i</button></div>`;
-  if(pts.length<2){
-    // avant la courbe : où on en est (3 séances du même exercice), en trois pastilles qui se remplissent
-    const cnt = {}; S.sessions.forEach(s=>new Set(s.exos.filter(e=>e.sets.some(x=>x.done)).map(e=>e.exoId)).forEach(id=>cnt[id]=(cnt[id]||0)+1));
-    const n = Math.min(2, Math.max(0, ...Object.values(cnt)));
-    return `<div class="chart-card trend-card stagger" style="--i:1">${head}<div class="tr-empty">
-      <div class="tr-dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?"on":""}" style="--k:${i}"></i>`).join("")}</div>
-      <div><b>${n ? `Encore ${nb(3-n,"séance")} avec un même exercice` : "Fais 3 séances avec un même exercice"}</b><span>et ta courbe de force apparaît.</span></div>
-    </div></div>`;
-  }
-  const last = pts[pts.length-1], ref = pts[Math.max(0, pts.length-5)], d = last.v-ref.v, wk = Math.round(daysBetween(ref.wk, last.wk)/7);
-  const status = STATUS[trainingStatus()], L = trainingLoad(), acute = Math.round(L.acute), chronic = Math.round(L.chronic);
-  // 1. le chiffre : progression depuis les débuts, et son évolution sur les dernières semaines
-  const p0 = Math.round(last.v-100);
-  const delta = wk>0 ? `<span class="tr-d ${d>0?"up":d<0?"down":""}">${d ? `${d>0?"+":"−"}${Math.abs(d)}\u202f% en ${wk}\u00a0sem.` : `stable sur ${wk}\u00a0sem.`}</span>` : "";
-  const hero = `<div class="chart-card trend-card stagger" style="--i:1" data-vt="force">
-    <div class="tr-h"><span class="tr-k">Depuis tes débuts</span><button class="tr-how" data-a="strengthHow" aria-label="Comment la progression est calculée">i</button></div>
-    <div class="tr-hero"><span class="tr-v" data-vt="force-n" data-count="${Math.abs(p0)}" data-pre="${p0>0?"+":p0<0?"−":""}" data-unit="%" data-thin="1">${uHTML(pctTxt(last.v))}</span>${delta}</div>
-    ${pts.length>=3 ? lineChart(pts.map(p=>({ label:fmtDate(p.wk), v:p.v-100, tip:`Semaine du ${fmtDate(p.wk)} : ${pctTxt(p.v)}` })), { aria:"Progression de force par semaine", zero:pts.every(p=>p.v>=100), fmt:v=>pctTxt(v+100), tickFmt:v=>(v>0?"+":v<0?"−":"")+fmtDec(Math.abs(v))+"\u202f%" }) : ""}
-    <button class="tr-status st-${status.c}" data-a="strengthHow" aria-label="Statut : ${status.n}. Voir comment il est calculé"><span class="tr-dot"></span><span class="tr-st"><b>${status.n}</b><small>${trainingStatus()==="starting" ? "ton habitude s'établit sur 3 semaines" : `${nb(acute, "série")} difficile${acute>=2?"s":""} cette semaine<br>${chronic} d'habitude`}</small></span><span class="chev">${icon("chev")}</span></button>
-  </div>`;
-  // 2. par zone : chaque région, de la plus forte à la plus faible
-  const rows = strengthZones();
-  const maxAbs = Math.max(1, ...rows.map(x=>Math.abs(x.v-100)));
-  const zones = rows.length ? `<h2 class="sh">Par zone</h2><div class="group tr-regs stagger" style="--i:2">${rows.map(x=>`<div class="row tr-reg">
-      <div class="grow"><div class="t">${x.n}${x.down ? `<em aria-label="en baisse">${ii("warn")}</em>` : ""}</div>
-        <span class="tr-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/maxAbs*100).toFixed(0)}%"></i></span></div>
-      <b class="val strong">${pctTxt(x.v)}</b></div>`).join("")}</div>` : "";
-  // 3. à surveiller, puis à venir : seulement ce qui apporte une information (rien sinon)
-  const lines = [];
-  detrainAlerts().slice(0,2).forEach(a=>lines.push(a.losing
-    ? `${ii("warn")}<span><b>${esc(a.label)}</b> : ${a.m.days} jours sans travail · −${a.pct}\u202f%</span>`
-    : `${ii("clock")}<span><b>${esc(a.label)}</b> : ${a.m.days} jours sans travail · baisse dans ${nb(a.left,"jour")}</span>`));
-  const recent = pts.slice(-8), slope = slopeOf(recent.map((p,i)=>[i, p.v]));
-  if(slope>0.2) lines.push(`${ii("trendUp")}<span>À ce rythme : <b>${pctTxt(Math.round(Math.min(last.v+slope*8, last.v*1.15)))}</b> dans 2 mois</span>`); // estimation prudente : indice ×1,15 au plus
-  const pj = exoProjection();
-  if(pj && !pj.flat){ const u = v=>kgType(pj.def) ? `${fmtDec(v)}\u00a0kg` : `${fmtNum(v)}${isTimed(pj.def) ? "\u00a0s" : "\u00a0rép."}`;
-    lines.push(`${ii("target")}<span>${esc(pj.def.n)} : ${u(pj.cur)} → <b>${u(pj.proj)}</b> vers le ${fmtDate(pj.date)}</span>`); }
-  const next = lines.length ? `<h2 class="sh">À venir</h2><div class="card tr-lines stagger" style="--i:3">${lines.map(l=>`<div class="tr-line">${l}</div>`).join("")}</div>` : "";
-  return hero + zones + next;
 }
 // la méthode, en clair, avec ses sources
 const STRENGTH_SOURCES = [
@@ -397,48 +352,3 @@ Object.assign(ACT, {
     sheetBackHead();
   },
 });
-
-// ---------- « Toi, il y a 3 mois » ----------
-// Comparaisons concrètes, en vraies séries (« 10 × 14 kg »), classées par progression du 1RM estimé :
-// ta meilleure série des 3 dernières semaines face à celle d'il y a environ 3 mois (entre 2 et 4 mois),
-// à défaut ta toute première fois si elle date d'au moins 4 semaines. Seules les hausses de 5 % et plus.
-function setTxt(def, st){ return isTimed(def) ? `${st.reps} s` : `${st.reps}${kgType(def) ? "" : " rép."}${loadSuffix(def, st.weight)}`; }
-function bestSetOf(def, ex, date){
-  let best = null;
-  ex.sets.forEach(st=>{ if(!st.done || !(st.reps>0)) return; const p = sessionPerf(def, { sets:[st] }, date); if(p && (!best || p.v>best.v)) best = { v:p.v, txt:setTxt(def, st) }; });
-  return best;
-}
-function thenVsNow(){
-  return memo("thenNow"+todayISO(), ()=>{
-    const t0 = todayISO(), recent = addDaysISO(t0, -21), target = addDaysISO(t0, -90), per = {};
-    S.sessions.forEach(s=>s.exos.forEach(ex=>{ const def = EXO_MAP[ex.exoId]; if(!def || isStretch(def)) return;
-      const b = bestSetOf(def, ex, s.date); if(b) (per[ex.exoId] = per[ex.exoId] || []).push(Object.assign({ date:s.date }, b)); }));
-    const out = [];
-    Object.keys(per).forEach(id=>{
-      const h = per[id]; if(h.length<3) return;
-      const cur = h.filter(x=>x.date>=recent); if(!cur.length) return;
-      const now = cur.reduce((a,b)=>b.v>=a.v ? b : a);
-      let then = h.filter(x=>{ const d = daysBetween(x.date, t0); return d>=60 && d<=120; })
-        .sort((a,b)=>Math.abs(daysBetween(a.date, target))-Math.abs(daysBetween(b.date, target)))[0], label;
-      if(then) label = "Il y a 3 mois";
-      else { then = h[0]; const d = daysBetween(then.date, t0); if(d<28) return;
-        label = d>=50 ? `Il y a ${Math.round(d/30.4)} mois` : `Il y a ${Math.round(d/7)} semaines`; }
-      const pct = Math.round((now.v/then.v-1)*100);
-      if(pct>=5) out.push({ def:EXO_MAP[id], then, now, pct, label });
-    });
-    return out.sort((a,b)=>b.pct-a.pct);
-  });
-}
-Object.assign(ACT, { tnOpen(d){ exoChartSheet(d.id); } });
-// Progrès, Exercice par exercice : les 3 plus belles progressions (la seule place où elles apparaissent)
-function thenNowListHTML(){
-  if(S.settings.thenNow===false) return "";
-  const list = thenVsNow().slice(0, 3); if(!list.length) return "";
-  return `<h2 class="sh">Avant et maintenant</h2><div class="group tn-list stagger" style="--i:4">
-    ${list.map((c,i)=>`<button class="row tap tn-li" style="--k:${i}" data-a="tnOpen" data-id="${c.def.id}" aria-label="${esc(c.def.n)} : ${esc(c.label.toLowerCase())} ${esc(c.then.txt)}, maintenant ${esc(c.now.txt)}, plus ${c.pct} %">
-      ${exoIcon(c.def)}
-      <div class="grow"><div class="t">${esc(c.def.n)}</div><div class="s">${esc(c.label)} ${esc(c.then.txt)} → <b>${esc(c.now.txt)}</b></div></div>
-      <span class="tn-pct">+${c.pct}&#8239;%</span>
-    </button>`).join("")}
-  </div>`;
-}

@@ -85,14 +85,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await shot('04_celebration');
   for (let k = 0; k < 3; k++) { await page.evaluate(() => { if (document.querySelector('#overlay.open')) closeSheet(); }); await wait(450); }
 
-  // 3. Progrès › Ta force : indice de force, courbe, projection (le Résumé n'en montre que le chiffre et la forme)
+  // 3. Progrès : la force monte ; Tes exercices montre le début et maintenant (2.20.0)
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(800);
-  const tr = await page.evaluate(() => { const c = document.querySelector('.trend-card'); const pts = strengthSeries(12);
-    return c ? { v: c.querySelector('.tr-v') && c.querySelector('.tr-v').textContent, d: (c.querySelector('.tr-d') || {}).textContent, chart: !!c.querySelector('.linechart svg'), lines: [...document.querySelectorAll('#v-progress .tr-line')].map(e => e.textContent.trim()), pts: pts.length, first: pts[0] && pts[0].v, last: pts[pts.length - 1].v } : null; });
+  const tr = await page.evaluate(() => { const pts = strengthSeries(12); return { tab: progressTab, first: pts[0].v, last: pts[pts.length - 1].v, rows: [...document.querySelectorAll('#v-progress .ex-row')].map(e => e.innerText.replace(/\s+/g, ' ').trim()) }; });
   log('Trend:', JSON.stringify(tr));
-  if (!tr || !tr.chart || !/^\+\d+\u202f%$/.test(tr.v || '') || tr.last <= tr.first || !/^\+\d+\u202f% en \d+\u00a0sem\.$/.test(tr.d || '')) fail('progression de force en hausse (en %, 0 au départ)');
-  if (!tr || !tr.lines.some(l => /dans 2 mois/.test(l)) || !tr.lines.some(l => /Développé couché haltères : \d+\u00a0kg → \d+(,\d)?\u00a0kg vers le/.test(l))) fail('projection de l\'indice et d\'un exercice');
-  await page.evaluate(() => { const c = document.querySelector('.trend-card'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 70; }); await wait(300); await shot('05_trend');
+  if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /Développé couché haltères Au début .* \+\d+(,\d)? kg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
+  await shot('05_trend');
 
   // 4. Profil > Motivation : chaque option se coupe et disparaît de l'app
   await page.evaluate(() => switchTab('profil')); await wait(500);
@@ -103,7 +101,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => switchTab('today')); await wait(500);
   await page.evaluate(() => ACT.openWeek()); await wait(600); const offHome = await page.evaluate(() => !!document.querySelector('.goal-line')); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
-  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('.trend-card,.pg-force,.pg-zones'); });
+  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('#v-progress .ex-z b,.pg-force,.pg-zones'); });
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });
   await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const offLine = await page.evaluate(() => ({ beat: !!document.querySelector('.fc-beat'), last: !!document.querySelector('.fc-last') }));

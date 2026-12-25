@@ -45,35 +45,27 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.tabbtn[data-id="progress"]'); await wait(600);
   await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(1300); // zones allumées en fondu
   const mm = await page.evaluate(() => { const z = document.querySelector('.mm-week .mm-z.r-core.on'), cs = z && getComputedStyle(z);
-    const off = getComputedStyle(document.querySelector('.mm-week .mm-z:not(.on)')), tint = getComputedStyle(document.documentElement).getPropertyValue('--tint').trim();
+    const off = getComputedStyle(document.querySelector('.mm-week .mm-z:not(.on)')), tint = getComputedStyle(document.documentElement).getPropertyValue('--v3').trim();
     return { abs: !!z, op: z ? +cs.fillOpacity : 0, fill: cs && cs.fill, stroke: off.stroke !== 'none', tint, legend: document.querySelectorAll('.mm-legend').length, scale: document.querySelectorAll('.mm-scale .sc i').length, top: (document.querySelector('.mm-top') || {}).textContent }; });
   log('Muscle map:', JSON.stringify(mm));
   const hex = '#' + ((mm.fill || '').match(/\d+/g) || []).map(x => (+x).toString(16).padStart(2, '0')).join('');
-  if (!mm.abs || mm.op < 0.45 || hex.toLowerCase() !== mm.tint.toLowerCase() || !mm.stroke || mm.legend || mm.scale !== 4 || mm.top) fail('carte des muscles contrastée, une seule teinte');
+  if (!mm.abs || mm.op < 0.45 || hex.toLowerCase() !== mm.tint.toLowerCase() || !mm.stroke || mm.legend || mm.top) fail('carte des muscles contrastée, une seule teinte');
   await shot('02_muscle_map');
-  // stimulus : barre grise sous le seuil, verte au-delà, repères 4 et 10, plus de losange ; détails dans « À propos »
-  const st = await page.evaluate(() => ({ foot: !!document.querySelector('.wv-foot, .wv-src, .wv-track u'), key: [...document.querySelectorAll('.stim-key span')].map(e => e.textContent.trim()), ticks: [...document.querySelectorAll('.wv-ticks em')].map(e => e.textContent),
-    tips: [...document.querySelectorAll('.stim-card .wv-row')].filter(r => r.dataset.tip && /moyenne/.test(r.dataset.tip)).length,
-    colors: [...new Set([...document.querySelectorAll('.stim-card .wv-track i')].filter(i => i.offsetWidth).map(i => getComputedStyle(i).backgroundColor))].length, sub: document.querySelector('.stim-card .cc-s').textContent }));
-  log('Stimulus:', JSON.stringify(st));
-  if (st.foot || st.key.length !== 2 || st.ticks.join() !== '0,4,10' || st.tips !== 10 || st.colors > 2 || st.sub.length > 60) fail('stimulus simple et lisible');
-  await page.evaluate(() => { const c = document.querySelector('.stim-card'); document.querySelector('#v-progress').scrollTop = c.offsetTop - 70; }); await wait(300); await shot('03_stimulus');
-  await page.click('.stim-card [data-a="stimHow"]'); await wait(600);
+  // une barre par muscle : colorée s'il compte dans l'anneau, grise sinon ; le détail derrière « Comment c'est compté »
+  const st = await page.evaluate(() => ({ rows: document.querySelectorAll('.wv-list .wv-row').length, ok: document.querySelectorAll('.wv-row.ok').length, mus: weekStats().mus })); log('Muscles:', JSON.stringify(st)); if (st.rows !== 10 || st.ok !== st.mus) fail('une barre par muscle');
+  await shot('03_stimulus');
+  await page.click('#v-progress [data-a="stimHow"]'); await wait(600);
   const about = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, h: [...document.querySelectorAll('#overlay .how-body h3')].map(e => e.textContent), src: document.querySelectorAll('#overlay .how-src a[href^="https://"]').length }));
   log('About:', JSON.stringify(about)); if (about.h.length < 3 || about.src < 2) fail('« À propos » du stimulus');
   await shot('04_stim_about'); await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 4. historique : 7 j / 1 mois / 3 mois / 6 mois / 1 an / Total (par défaut)
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'stats' }); }); await wait(600);   // Progrès › Statistiques (refonte 5)
-  const rg = await page.evaluate(() => ({ labels: [...document.querySelectorAll('[data-seg="histRange"] button')].map(b => b.textContent), on: document.querySelector('[data-seg="histRange"] .on').dataset.v }));
-  const bars = {};
-  for (const v of ['w', 'm', '3m', '6m', 'y', 'all']) { await page.click(`[data-a="histRange"][data-v="${v}"]`); await wait(350);
-    bars[v] = await page.evaluate(() => ({ n: document.querySelectorAll('#histChart .cc-col').length, kpi: document.querySelector('.hist-kpi small').textContent, foot: document.querySelector('.hist-avg').textContent })); }
+  // 4. Statistiques : 3 mois / 1 an / Tout (par défaut)
+  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'stats' }); }); await wait(600);
+  const rg = await page.evaluate(() => ({ labels: [...document.querySelectorAll('[data-seg="histRange"] button')].map(b => b.textContent), on: document.querySelector('[data-seg="histRange"] .on').dataset.v })), bars = {};
+  for (const v of ['3m', 'y', 'all']) { await page.click(`[data-a="histRange"][data-v="${v}"]`); await wait(350); bars[v] = await page.evaluate(() => document.querySelectorAll('#histChart .cc-col').length); }
   log('History ranges:', JSON.stringify(rg), JSON.stringify(bars));
-  if (rg.labels.join('|') !== '7 j|1 mois|3 mois|6 mois|1 an|Total' || rg.on !== 'all') fail('périodes, Total par défaut');
-  if (bars.w.n !== 7 || bars.m.n !== 30 || bars['3m'].n !== 13 || bars['6m'].n !== 26 || bars.y.n !== 12 || bars.all.n < 13 || bars.all.kpi !== 'au total' || !/sur 7/.test(bars.w.foot) || !/par mois/.test(bars.y.foot)) fail('barres par période');
-  await page.click('[data-a="histRange"][data-v="6m"]'); await wait(500); await shot('05_history_6m');
-  await page.click('[data-a="histRange"][data-v="all"]'); await wait(300);
+  if (rg.labels.join('|') !== '3 mois|1 an|Tout' || rg.on !== 'all' || bars['3m'] !== 13 || bars.y !== 12 || bars.all < 13) fail('périodes et barres');
+  await shot('05_history');
 
   // 5. Mes séances : plus de repli de section (il ne réduisait rien) ; cartes détaillées, jours visibles ; la semaine garde ses 7 jours
   await page.click('.tabbtn[data-id="today"]'); await wait(500);

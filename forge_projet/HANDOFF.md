@@ -44,7 +44,7 @@ sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, gén�
 sh tests/run.sh webkit # un seul moteur
 ```
 - Un test seul : `CHROMIUM_PATH=/opt/pw-browsers/chromium NODE_PATH=tests/node_modules node tests/v57.js $PWD/dist/forge.html` ; WebKit : `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers …`.
-- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v87 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 Progrès et liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
+- Suites (`SUITES` de run.sh) : smoke, test2, focus, v12 → v88 (sans v18, v68 ; `tests/README.md` les décrit). Utiles : v16 séance, v35 états abîmés, v54 budget de choix, v57 Progrès et liste du Profil, v59 couleurs interdites, v60 robustesse, v69-v70 saisie au geste et gainage. Outils : `audit.js`, `gen_audit.js`, `offline.js`, `perf2.js`, `monkey.js`.
 - Écriture 400 ms après `save()` : `persistNow()` avant de lire localStorage en test.
 - Livrer : `APP_VERSION` (`src/init.js`) et `CACHE` (`/sw.js` à la racine, `forge-vNN`) incrémentés à chaque livraison, puis build, commit, push sur la branche de travail.
 - GitHub Pages sert la racine du dépôt ; `forge_projet/dist/` n'est pas versionné.
@@ -115,6 +115,8 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 ## 7. Écrans
 
 **Onglets** : Aujourd'hui, Progrès, Profil (`TABS`). « Toutes les séances » (`history`) est une vue sans onglet (`bar:false`), atteinte par une ligne de Progrès (`progView`, `navView`, `tabOf`). Toucher l'onglet actif remonte en haut (Progrès revient à son premier écran). En séance (`body.live-focus`), la barre d'onglets s'efface.
+
+**Pages ouvertes depuis Progrès (2.20.0)** : l'utilisateur les trouvait incompréhensibles et hors du thème. Règle : une page répond à une question, en kilos et répétitions réels, sans jargon (indice, stimulus, 1RM, tonnage, désentraînement : `v88` les interdit à l'écran). « Ta force » et « Exercice par exercice » sont devenus une seule page, **Tes exercices** (`exosPaneHTML` ; `progressTab({ v:"force" })` y mène encore). Outils communs : `topSet` (la série la plus lourde, puis la plus longue), `setGain`, `setLines` (« 5 séries de 10 rép. … 18 kg »), `dtNums` (trois chiffres sans cadre), `pgCurve(box, valeurs, haut, bas, show)` (la courbe au doigt, pour la force et pour un exercice). Muscles lit `weekStats()`, comme l'anneau. Détail d'une séance : un bouton, le reste dans `detailMore` (•••). Le statut d'entraînement ne sert plus qu'aux conseils et à « D'où viennent les pourcentages » (`strengthHow`).
 
 **Barre d'onglets (2.19.0)** : une capsule de verre dépoli qui flotte, reprise de Zeste 2.6 à la demande de l'utilisateur. `.tab-l`, la goutte, se place par `--i` (`placeDrop`) et se traîne du doigt (`tabDrop`, ui_shell.js) : relâcher ouvre l'onglet dessous. Voile (`--verre`) à 52 % en clair et 70 % en sombre, flou de 9 px : c'est la limite, plus transparent les onglets passent sous 4,5:1 (`v87.js`). Fond uni si l'iPhone réduit la transparence. Chromium sans carte graphique laisse le texte presque net sur 18 px au bas du verre, même sur une page vide : défaut du navigateur de test, pas de l'app. Pour retirer le flou : `backdrop-filter` de `.tabbar`.
 

@@ -29,34 +29,40 @@ function pgForceHTML(){
   }
   const v = pts[pts.length-1].v, p = Math.round(v-100);
   return `<div class="pg-force"><div class="pg-v" data-count="${Math.abs(p)}" data-pre="${p>0 ? "+" : p<0 ? "−" : ""}" data-unit="%" data-thin="1">${uHTML(pctTxt(v))}</div><p class="pg-leg">${pgLeg(v)}</p></div>
-    <div id="pgCurve" role="img" aria-label="Force : ${pctTxt(v)} depuis le ${pgDay(firstSessionDate())}"></div>
+    <div id="pgCurve" class="pg-curve" role="img" aria-label="Force : ${pctTxt(v)} depuis le ${pgDay(firstSessionDate())}"></div>
     <div class="pg-ax" aria-hidden="true"><span>${pgDay(pts[0].wk)}</span><span>cette semaine</span></div>`;
 }
-// La courbe : lissée sans dépasser les points (cubique monotone). Le doigt posé dessus lit chaque semaine ; levé, le
-// gain total revient. Tracée une fois par version des données, quand Progrès est vraiment à l'écran.
+// La courbe : lissée sans dépasser les points (cubique monotone). Le doigt posé dessus lit chaque point (show(i)) ;
+// levé, on revient au bilan (show(null)). Sert à la force (Progrès) et à la page d'un exercice.
+function pgCurve(box, V, hi, lo, show){
+  const L = box.clientWidth || Math.min(640, innerWidth), n = V.length, id = box.id+"G", H = 132, gl = 20, gr = 24, top = 14, bot = 6;
+  const dx = (L-gl-gr)/(n-1), P = V.map((v, i)=>[gl+i*dx, top+(hi-v)/((hi-lo)||1)*(H-top-bot)]), sl = P.slice(1).map((p, i)=>(p[1]-P[i][1])/dx);
+  const m = P.map((_, i)=>i===0 ? sl[0] : i===n-1 ? sl[n-2] : sl[i-1]*sl[i]<=0 ? 0 : 2*sl[i-1]*sl[i]/(sl[i-1]+sl[i])), f = x=>x.toFixed(1);
+  let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+  for(let i = 1; i<n; i++) d += `C${f(P[i-1][0]+dx/3)} ${f(P[i-1][1]+m[i-1]*dx/3)} ${f(P[i][0]-dx/3)} ${f(P[i][1]-m[i]*dx/3)} ${f(P[i][0])} ${f(P[i][1])}`;
+  const e = P[n-1];
+  box.innerHTML = `<svg class="pg-fade" viewBox="0 0 ${L} ${H}" aria-hidden="true"><defs><linearGradient id="${id}" class="pg-grad" x1="0" x2="0" y1="0" y2="1"><stop class="a" offset="0"/><stop class="b" offset="1"/></linearGradient></defs><path class="pg-area" fill="url(#${id})" d="${d}L${f(e[0])} ${H}L${gl} ${H}Z"/></svg>
+    <svg viewBox="0 0 ${L} ${H}" aria-hidden="true"><line class="pg-cur" y1="0" y2="${H}" hidden/><path class="pg-line" d="${d}" pathLength="1"/><circle class="pg-dot" r="7" cx="${f(e[0])}" cy="${f(e[1])}"/></svg>`;
+  const cur = qs(".pg-cur", box), dot = qs(".pg-dot", box);
+  const at = i=>{
+    const end = i==null, k = end ? n-1 : i, x = P[k][0];
+    cur.toggleAttribute("hidden", end); cur.setAttribute("x1", x); cur.setAttribute("x2", x); dot.setAttribute("cx", x); dot.setAttribute("cy", P[k][1]);
+    box.classList.remove("draw"); show(i); };
+  let on = false;
+  const mv = ev=>at(ringClamp(Math.round((ev.clientX-box.getBoundingClientRect().left-gl)/dx), 0, n-1)), off = ()=>{ if(on){ on = false; at(null); } };
+  box.onpointerdown = ev=>{ on = true; mv(ev); }; box.onpointermove = ev=>{ if(on) mv(ev); };
+  box.onpointerup = box.onpointerleave = box.onpointercancel = off;
+}
+// Tracée une fois par version des données, quand Progrès est vraiment à l'écran.
 let pgDrawn = -1;
 function pgDraw(root){
   const box = qs("#pgCurve", root); if(!box) return;
   const L = box.clientWidth || Math.min(640, innerWidth), pts = pgSeries(), n = pts.length; if(n<2) return;
   if(box._w!==L || box._d!==DATA_VER){
     box._w = L; box._d = DATA_VER;
-    const H = 132, gl = 20, gr = 24, top = 14, bot = 6, V = pts.map(p=>p.v), hi = Math.max(...V, 110), lo = Math.min(...V, 100);
-    const dx = (L-gl-gr)/(n-1), P = V.map((v, i)=>[gl+i*dx, top+(hi-v)/(hi-lo)*(H-top-bot)]), sl = P.slice(1).map((p, i)=>(p[1]-P[i][1])/dx);
-    const m = P.map((_, i)=>i===0 ? sl[0] : i===n-1 ? sl[n-2] : sl[i-1]*sl[i]<=0 ? 0 : 2*sl[i-1]*sl[i]/(sl[i-1]+sl[i])), f = x=>x.toFixed(1);
-    let d = `M${f(P[0][0])} ${f(P[0][1])}`;
-    for(let i = 1; i<n; i++) d += `C${f(P[i-1][0]+dx/3)} ${f(P[i-1][1]+m[i-1]*dx/3)} ${f(P[i][0]-dx/3)} ${f(P[i][1]-m[i]*dx/3)} ${f(P[i][0])} ${f(P[i][1])}`;
-    const e = P[n-1];
-    box.innerHTML = `<svg class="pg-fade" viewBox="0 0 ${L} ${H}" aria-hidden="true"><defs><linearGradient id="pgGrad" x1="0" x2="0" y1="0" y2="1"><stop class="a" offset="0"/><stop class="b" offset="1"/></linearGradient></defs><path class="pg-area" d="${d}L${f(e[0])} ${H}L${gl} ${H}Z"/></svg>
-      <svg viewBox="0 0 ${L} ${H}" aria-hidden="true"><line class="pg-cur" y1="0" y2="${H}" hidden/><path class="pg-line" d="${d}" pathLength="1"/><circle class="pg-dot" r="7" cx="${f(e[0])}" cy="${f(e[1])}"/></svg>`;
-    const cur = qs(".pg-cur", box), dot = qs(".pg-dot", box), val = qs(".pg-v", root), leg = qs(".pg-leg", root);
-    const show = i=>{
-      const end = i==null, k = end ? n-1 : i, x = P[k][0];
-      cur.toggleAttribute("hidden", end); cur.setAttribute("x1", x); cur.setAttribute("x2", x); dot.setAttribute("cx", x); dot.setAttribute("cy", P[k][1]);
-      val._count = null; box.classList.remove("draw"); val.innerHTML = uHTML(pctTxt(V[k])); leg.textContent = end ? pgLeg(V[k]) : `semaine du ${pgDay(pts[k].wk)}`; };
-    let on = false;
-    const at = ev=>show(ringClamp(Math.round((ev.clientX-box.getBoundingClientRect().left-gl)/dx), 0, n-1)), off = ()=>{ if(on){ on = false; show(null); } };
-    box.onpointerdown = ev=>{ on = true; at(ev); }; box.onpointermove = ev=>{ if(on) at(ev); };
-    box.onpointerup = box.onpointerleave = box.onpointercancel = off;
+    const V = pts.map(p=>p.v), val = qs(".pg-v", root), leg = qs(".pg-leg", root);
+    pgCurve(box, V, Math.max(...V, 110), Math.min(...V, 100), i=>{ const end = i==null, k = end ? n-1 : i;
+      val._count = null; val.innerHTML = uHTML(pctTxt(V[k])); leg.textContent = end ? pgLeg(V[k]) : `semaine du ${pgDay(pts[k].wk)}`; });
   }
   if(currentTab!=="progress" || PROG_SUB[progressTab] || pgDrawn===DATA_VER) return;
   pgDrawn = DATA_VER; if(reducedMotion()) return;
@@ -84,7 +90,7 @@ function pgWeeksHTML(){
 function pgZonesHTML(){
   if(S.settings.trend===false || pgSeries().length<2) return "";
   const rows = strengthZones(), max = Math.max(1, ...rows.map(x=>Math.abs(x.v-100))); if(!rows.some(x=>x.v!==100)) return "";   // rien n'a encore bougé
-  return `<h2 class="sh">Où tu progresses</h2><button class="pg-zones" data-a="progressTab" data-v="force" aria-label="Où tu progresses : ${rows.map(x=>`${x.n} ${pctTxt(x.v)}`).join(", ")}. Voir le détail">${rows.map(x=>
+  return `<h2 class="sh">Où tu progresses</h2><button class="pg-zones" data-a="progressTab" data-v="exos" aria-label="Où tu progresses : ${rows.map(x=>`${x.n} ${pctTxt(x.v)}`).join(", ")}. Voir le détail">${rows.map(x=>
     `<span class="pg-zone"><span>${x.n}</span><span class="pg-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/max*100).toFixed(0)}%"></i></span><b>${pctTxt(x.v)}</b></span>`).join("")}</button>`;
 }
 function pgRecordsHTML(){
@@ -95,7 +101,7 @@ function pgRecordsHTML(){
 function pgMoreHTML(){
   const a = ascLevel()!=="off" ? ascent() : null, D = a && ASC_DATA[a.key];
   return `<div class="group pg-more">${kvRow('data-a="progView" data-v="history"', "Toutes les séances", S.sessions.length)}
-    ${kvRow('data-a="progressTab" data-v="exos"', "Exercice par exercice")}
+    ${kvRow('data-a="progressTab" data-v="exos"', "Tes exercices")}
     ${kvRow('data-a="openTrophies"', "Trophées", `${MEDALS.filter(m=>medalTier(m)).length} sur ${MEDALS.length}`)}
     ${a ? kvRow('data-a="openAscent"', "Mon ascension", `${esc(D.n)}, ${ascM(a.wait ? D.top : a.alt)}`) : ""}</div>`;
 }
