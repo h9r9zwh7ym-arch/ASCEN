@@ -94,9 +94,9 @@ const OUT = path.join(OUT_ROOT, 'v31'); fs.mkdirSync(OUT, { recursive: true });
     const c = document.querySelector('.focus-card'), r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 60, idx = liveFocusIdx;
     const P = (t, xx) => c.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: xx, clientY: y, bubbles: true, isPrimary: true, pointerType: 'touch' }));
     P('pointerdown', x); P('pointermove', x - 40); P('pointermove', x - 160);
-    const moved = c.style.transform; appSuspend();
+    const moved = c.querySelector('.sx-ex').style.transform; appSuspend();
     await new Promise(r => setTimeout(r, 500));
-    return { moved: !!moved, same: liveFocusIdx === idx, transform: (document.querySelector('.focus-card') || {}).style.transform };
+    return { moved: !!moved, same: liveFocusIdx === idx, transform: document.querySelector('.focus-card .sx-ex').style.transform + (document.querySelector('.sx-peek') ? 'copie' : '') };
   });
   log('Card swipe interrupted:', JSON.stringify(swipe)); if (!swipe.moved || !swipe.same || swipe.transform) fail('carte remise en place après interruption');
   // 10. repos terminé pendant l'absence : on avance, sans sonnerie en retard

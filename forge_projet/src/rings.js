@@ -69,6 +69,15 @@ const ringMini = s=>`<svg class="ring" viewBox="-142 -142 284 284" aria-hidden="
 // ringSoft : se pose en douceur ; ringPush : prend son élan et arrive franchement (la série validée, suivie d'un impact)
 const ringSoft = t=>1-Math.pow(1-t, 4), ringPush = t=>t*t*(3-2*t);
 const ringAt = (r, t)=>[r*Math.sin(t*TAU), -r*Math.cos(t*TAU)];
+// d'une scène à l'autre, arc par arc : [clé, départ, arrivée]. o.from et o.gone : d'où vient un arc nouveau, où va un arc qui part
+function ringPairs(from, goal, o){
+  return [...new Set([...Object.keys(from), ...Object.keys(goal)])].map(k=>{ const x = from[k], y = goal[k];
+    return !y ? [k, x, { ...x, o:0, ...(o.gone ? o.gone(k, x) : {}) }] : x ? [k, x, y] : [k, { ...y, o:0, ...(k.endsWith("f") ? { b:y.a } : {}), ...(o.from ? o.from(k, y) : {}) }, y]; });
+}
+function ringBlend(x, y, v, vo){
+  const m = (p, q)=>p+(q-p)*v;
+  return { r:m(x.r, y.r), w:m(x.w, y.w), a:m(x.a, y.a), b:m(x.b, y.b), c:y.c, o:ringClamp(x.o+(y.o-x.o)*vo, 0, 1) };
+}
 class Ring {
   constructor(svg){
     svg.setAttribute("viewBox", "-140 -140 280 280"); svg.innerHTML = "<g></g><g></g><g></g><g></g>";
@@ -92,23 +101,24 @@ class Ring {
       h += `<circle ${p} r="${(c.w*(.62+.34*e)).toFixed(1)}" style="fill:var(--${c.c})" opacity="${(.3*e).toFixed(2)}"/><circle ${p} r="${(c.w*.27).toFixed(1)}" fill="#fff" opacity="${(.95*e).toFixed(2)}"/>`; });
     this.tips.innerHTML = h;
   }
+  // entre deux scènes (p de 0 à 1) : c'est le doigt qui mène
+  mix(from, goal, p){ this.stop(); const n = {}; ringPairs(from, goal, {}).forEach(([k, x, y])=>{ n[k] = ringBlend(x, y, p, p); }); this.cur = n; this.draw(); }
   set(scene){ this.stop(); this.cur = clone(scene); this.draw(); }
   // glisse vers une scène : o.d durée, o.e courbe, o.r(clé) retard d'un arc. Rend une promesse (toujours tenue).
   to(scene, o){
     o = o || {}; this.stop();
     if(reducedMotion() || document.hidden){ this.set(scene); return Promise.resolve(false); }
     const from = this.cur, goal = clone(scene), d = o.d||800, ease = o.e||ringSoft;
-    const list = [...new Set([...Object.keys(from), ...Object.keys(goal)])].map(k=>{ const x = from[k], y = goal[k];
-      return !y ? [k, x, { ...x, o:0 }] : x ? [k, x, y] : [k, { ...y, o:0, ...(k.endsWith("f") ? { b:y.a } : {}) }, y]; });
+    const list = ringPairs(from, goal, o), dur = k=>o.dk ? o.dk(k) : d;
     // les arcs qui se remplissent (pas le décompte du repos) : ils ont une tête lumineuse, et l'impact les éclaire
     this.grown = list.filter(([k, x, y])=>k.endsWith("f") && k!=="rf" && y.o && y.b-x.b>.004 && Math.abs(y.a-x.a)<.2).map(([k])=>k);
-    const t0 = performance.now(), end = d+Math.max(0, ...list.map(([k])=>o.r ? o.r(k) : 0));
+    const t0 = performance.now(), end = Math.max(d, ...list.map(([k])=>dur(k)+(o.r ? o.r(k) : 0)));
     return new Promise(ok=>{
       this.done = ok;
       const step = t=>{
         const n = {}, tips = [];
-        list.forEach(([k, x, y])=>{ const u = ringClamp((t-t0-(o.r ? o.r(k) : 0))/d, 0, 1), v = ease(u), m = (p, q)=>p+(q-p)*v;
-          n[k] = { r:m(x.r, y.r), w:m(x.w, y.w), a:m(x.a, y.a), b:m(x.b, y.b), c:y.c, o:ringClamp(x.o+(y.o-x.o)*Math.min(1, u*1.6), 0, 1) };
+        list.forEach(([k, x, y])=>{ const u = ringClamp((t-t0-(o.r ? o.r(k) : 0))/dur(k), 0, 1), v = ease(u);
+          n[k] = ringBlend(x, y, v, Math.min(1, u*1.6));
           if(this.grown.includes(k) && n[k].b-n[k].a>.002) tips.push([n[k], Math.min(1, u*6)*Math.min(1, (1-v)*7)]); });
         this.cur = n; this.draw(); this.drawTips(tips);
         if(t-t0<end && this.svg.isConnected) this.raf = requestAnimationFrame(step); else { this.cur = goal; this.draw(); this.stop(true); }

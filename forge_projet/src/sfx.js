@@ -1,5 +1,5 @@
 // ================= SONS =================
-// Sons synthétisés en direct avec Web Audio (aucun fichier) : courts, doux et
+// Marimba, arpège et clic enregistrés (data_sounds.js), le reste synthétisé avec Web Audio : courts, doux et
 // accordés entre eux (gamme de do majeur), pour accompagner les animations.
 // Le contexte audio n'existe qu'après un premier toucher (règle de Safari iOS) ;
 // avant cela, et si les sons sont coupés dans le Profil, sfx() ne fait rien.
@@ -51,6 +51,7 @@ function buildAudio(){
     SFX_OUT = AC.createGain(); SFX_OUT.gain.value = 0.9;
     SFX_OUT.connect(comp); comp.connect(AC.destination);
     try{ const r = buildReverb(); r.conv.connect(comp); SFX_WET = r.send; }catch(e){ SFX_WET = null; }
+    loadSamples();
     NOISE = null; // les buffers sont recréés avec le nouveau contexte
   }catch(e){ AC = null; return false; }
   return true;
@@ -153,6 +154,8 @@ function whoosh(t, dur, from, to, gain){
 // corps grave qui s'éteint en 40 ms. Légère variation de hauteur à chaque fois pour
 // que la répétition ne fatigue pas l'oreille.
 function tok(t, body, gain){
+  // le clic enregistré, à peine plus haut ou plus bas à chaque fois
+  if(sample("tap", ringTok(body)*(1+(Math.random()-.5)*.06), t, .3*(gain==null ? 1 : gain))) return;
   if(!NOISE){
     NOISE = AC.createBuffer(1, AC.sampleRate*1, AC.sampleRate);
     const d = NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
@@ -165,8 +168,10 @@ function tok(t, body, gain){
   src.start(t0, Math.random()*0.5); src.stop(t0+0.03);
   tone((body||190)*v, t, 0.045, { gain:0.22*g0, to:(body||190)*0.6*v, att:0.002 });
 }
+const ringTok = body=>Math.max(.75, Math.min(1.5, (body||190)/200));
 // lame de marimba : attaque franche, fondamentale ronde, partiel à ×4 très bref (le bois), un peu de salle
 function mallet(f, t, dur, gain){
+  if(sample("lame", f/NT.D5, t, gain*1.15, dur, 1)) return;
   tone(f, t, dur, { gain, att:0.002, wet:1 });
   tone(f*3.99, t, dur*0.16, { gain:gain*0.22, att:0.001 });
   tone(f*9.8, t, 0.02, { gain:gain*0.05, att:0.001 });
@@ -203,12 +208,31 @@ function horn(f, t, dur, gain, pan){
 // timbale : sinus grave qui plonge à peine + peau (souffle grave filtré)
 function timpani(f, t, gain){ tone(f, t, 1.1, { gain, to:f*0.94, att:0.004, wet:1 }); tone(f*1.5, t, 0.5, { gain:gain*0.25, att:0.004 }); whoosh(t, 0.12, 300, 160, gain*0.4); }
 // « pop » de la même famille que l'ouverture/fermeture des menus : petit glissé de sinus + « toc » feutré
-function pop(t, from, to, dur, gain, body){ tone(from, t, dur, { gain, to, att:0.003 }); tok(t, body, 0.45); }
+function pop(t, from, to, dur, gain, body){ const s = !!SMP.tap; if(!s) tone(from, t, dur, { gain, to, att:0.003 }); tok(t, body, s ? .75 : 0.45); }
 // coup sourd (grosse caisse feutrée) : sinus qui plonge
 function thump(t, gain){ tone(110, t, 0.45, { gain, to:42, att:0.003 }); tok(t, 120, 0.6); }
 // pluie d'étincelles : petites cloches aiguës au hasard, de part et d'autre
 function sparkle(t, n, gain){ const sc = [NT.E6, NT.G6, NT.A6, NT.C7]; for(let i=0;i<n;i++) tone(sc[i%sc.length]*(1+(Math.random()-.5)*0.004)*(i%3===2?2:1), t+i*0.045+Math.random()*0.02, 0.22, { gain:gain*(1-i/(n*1.4)), pan:(i%2?.5:-.5), wet:1, att:0.001 }); }
 let lastTok = 0;
+// ---------- sons enregistrés ----------
+// Décodés une fois, au premier toucher (un AudioBuffer survit au contexte qui l'a créé). Le silence que l'encodage
+// MP3 ajoute au début est sauté : le son part au toucher. Pas prêts ou illisibles : la synthèse joue à leur place.
+let SMP = {}, smpAsked = false;
+function loadSamples(){
+  if(smpAsked || !AC) return; smpAsked = true;
+  Object.entries(SMP_SRC).forEach(([k, b64])=>{ try{
+    const bin = atob(b64), u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+    AC.decodeAudioData(u.buffer, buf=>{ const d = buf.getChannelData(0); let pk = 0, i = 0; for(const v of d) pk = Math.max(pk, Math.abs(v)); while(i<d.length && Math.abs(d[i])<pk*.04) i++; SMP[k] = { buf, at:Math.max(0, i/buf.sampleRate-.001), k:1/(pk||1) }; }, ()=>{});
+  }catch(e){} });
+}
+// un son enregistré : hauteur (1 = telle quelle), départ, niveau de crête, durée voulue
+function sample(name, rate, t, gain, dur, wet){
+  const s = SMP[name]; if(!s) return false;
+  const t0 = AC.currentTime+t, src = AC.createBufferSource(), g = AC.createGain(); src.buffer = s.buf; src.playbackRate.value = rate;
+  g.gain.setValueAtTime(gain*s.k, t0); if(dur){ g.gain.setValueAtTime(gain*s.k, t0+dur*.55); g.gain.exponentialRampToValueAtTime(.0001, t0+dur); }
+  src.connect(g); g.connect(sfxDest()); const w = sfxWet(); if(wet && w) g.connect(w);
+  src.start(t0, s.at); if(dur) src.stop(t0+dur+.03); return true;
+}
 // notes (Hz)
 const NT = { C5:523.25, D5:587.33, E5:659.25, G5:783.99, A5:880, C6:1046.5, D6:1174.7, E6:1318.5, G6:1568, A6:1760, C7:2093 };
 const SFX = {
@@ -223,7 +247,8 @@ const SFX = {
   // mieux que la dernière fois : la même chose, qui monte d'une note de plus
   beat(){ mallet(NT.G5, 0, 0.3, 0.18); mallet(NT.D6, 0.06, 0.34, 0.15); mallet(NT.G6, 0.12, 0.5, 0.13); },
   // exercice terminé : arpège qui monte et se pose sur une basse chaude
-  exo(){ [NT.C5, NT.E5, NT.G5, NT.C6].forEach((f,i)=>mallet(f, i*0.07, 0.5, 0.17)); tone(NT.C5/2, 0.2, 0.9, { gain:0.07, type:"triangle", att:0.03, wet:1 }); bell(NT.E6, 0.3, 0.9, 0.08); },
+  exo(){ if(sample("arp", 4/3, 0, .3, 0, 1)) return;   // joué une quarte plus haut : do majeur, comme le reste
+    [NT.C5, NT.E5, NT.G5, NT.C6].forEach((f,i)=>mallet(f, i*0.07, 0.5, 0.17)); tone(NT.C5/2, 0.2, 0.9, { gain:0.07, type:"triangle", att:0.03, wet:1 }); bell(NT.E6, 0.3, 0.9, 0.08); },
   // record : souffle qui monte, double coup de cuivre (da-DAAM) et étincelles
   pr(){
     whoosh(0, 0.32, 600, 5000, 0.08);
@@ -245,10 +270,10 @@ const SFX = {
     whoosh(0.5, 1.2, 1200, 8000, 0.035); sparkle(1.05, 8, 0.04);
   },
   medal(){ [NT.G5, NT.C6, NT.E6, NT.G6].forEach((f,i)=>bell(f, i*0.09, 0.9, 0.12)); tone(NT.C5, 0.27, 1.1, { gain:0.06, type:"triangle", att:0.04, wet:1 }); },
-  count(){ tone(NT.A5, 0, 0.16, { gain:0.42, type:"triangle" }); tone(NT.A5*2, 0, 0.08, { gain:0.14 }); }, // net : les chiffres se suivent vite
+  count(){ if(SMP.lame) return mallet(NT.A5, 0, .2, .42); tone(NT.A5, 0, 0.16, { gain:0.42, type:"triangle" }); tone(NT.A5*2, 0, 0.08, { gain:0.14 }); }, // net : les chiffres se suivent vite
   go(){ whoosh(0, 0.5, 400, 4000, 0.16); [NT.C5, NT.G5, NT.C6, NT.E6].forEach((f,i)=>tone(f, 0.05+i*0.03, 0.9, { gain:0.1, type:"triangle", att:0.02, wet:1 })); },
-  restTick(){ tone(NT.E5, 0, 0.12, { gain:0.28 }); tok(0, 330, 0.5); },
-  restEnd(){ bell(NT.A5, 0, 1.2, 0.2); bell(NT.E6, 0.14, 1.2, 0.16); },
+  restTick(){ if(SMP.lame) return mallet(NT.E5, 0, .2, .32); tone(NT.E5, 0, 0.12, { gain:0.28 }); tok(0, 330, 0.5); },
+  restEnd(){ mallet(NT.A5, 0, .6, .34); mallet(NT.E6, .14, .7, .3); bell(NT.A5, 0, 1.2, .09); bell(NT.E6, .14, 1.2, .08); },
   remove(){ tone(170, 0, 0.12, { gain:0.3, to:95, att:0.003 }); tok(0, 140, 0.7); },
   // étoile des favoris : deux notes claires qui montent (retirer : le « close » habituel)
   fav(){ bell(NT.E6, 0, 0.45, 0.09); bell(NT.A6, 0.06, 0.6, 0.08); },

@@ -18,10 +18,37 @@ function renderTodayLive(draft){
 function liveStart(draft){
   const svg = qs("#homeRing"), r = svg && homeRing && homeRing.svg===svg ? svg.getBoundingClientRect() : null;
   liveFrom = r && r.width ? { scene:homeRing.cur, rect:r } : null; liveRing = liveGain = null; liveLast = -1;
+  const veil = launchVeil();
   S.draft = draft; draft.startedAt = new Date().toISOString(); warmStart(draft);
   liveFocusIdx = 0; completeShown = false; save(); sfx("go"); haptic(12);
-  scrollTodayTop(); renderViewAnimated("today");
+  scrollTodayTop(); renderViewAnimated("today"); if(veil) veil();
 }
+// Le lancement, d'un seul mouvement : l'accueil s'efface, l'anneau du jour s'ouvre en grand en rejoignant sa place, le
+// bouton « Commencer » descend devenir celui de la série, puis l'exercice et le chiffre se posent.
+// L'accueil est figé dans une copie, avec ses couleurs (la séance peut passer au sombre d'un coup, dessous).
+const VEIL_INK = ["bg","bg2","bg3","label","label2","label3","sep","fill","fill2","tint","tint-ink","tint-bg","on-tint","c1","c2","c3","p1","p2","p3"];
+function launchVeil(){
+  const v = qs("#v-today"); if(!liveFrom || reducedMotion() || !v.animate) return null;
+  const g = v.cloneNode(true), cs = getComputedStyle(document.documentElement), b0 = qs(".hero-go", v), go = b0 && b0.getBoundingClientRect();
+  VEIL_INK.forEach(k=>g.style.setProperty("--"+k, cs.getPropertyValue("--"+k)));
+  g.removeAttribute("id"); g.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
+  g.classList.remove("enter"); g.classList.add("launch-ghost"); g.setAttribute("aria-hidden", "true"); g.inert = true;
+  g.style.paddingBottom = getComputedStyle(v).paddingBottom;
+  return ()=>{
+    v.after(g); v.classList.add("launching"); clearTimeout(v._launch);
+    v._launch = setTimeout(()=>{ v.classList.remove("launching"); g.remove(); }, 1300);
+    g.animate([{ opacity:1 }, { opacity:0 }], { duration:260, easing:"cubic-bezier(.4,0,.6,1)", fill:"forwards" }).onfinish = ()=>g.remove();
+    const b = qs(".sx-go .btn.big", v), r = b && go && go.width ? b.getBoundingClientRect() : null; if(!r || !r.width) return;
+    b.animate([{ transform:`translate(${go.left+go.width/2-r.left-r.width/2}px,${go.top+go.height/2-r.top-r.height/2}px) scale(${go.width/r.width},${go.height/r.height})` }, { transform:"none" }], { duration:560, easing:"cubic-bezier(.32,.72,0,1)" });
+  };
+}
+// les anneaux de la semaine deviennent celui de la séance : les deux du milieu se referment vers le centre, le segment
+// du jour s'ouvre en cercle, puis les séries de l'exercice s'allument une à une
+const ringOpen = day=>({ d:900,
+  gone:(k, x)=>k[0]==="s" ? { w:4 } : { r:x.r-30, w:3, ...(k.endsWith("f") ? { b:x.a } : {}) },
+  from:(k, y)=>k[0]==="v" ? { b:y.a, r:y.r-10 } : {},
+  r:k=>k[0]==="v" && k!=="vt" && k!=="vf" ? 380+Math.min(parseInt(k.slice(1), 10), 8)*70 : k[0]==="h" ? 820 : k.slice(0, day.length)===day ? 60 : 0,
+  dk:k=>k==="vt" || k==="vf" || k[0]==="m" ? 420 : k[0]==="v" ? 520 : k[0]==="h" ? 420 : k.slice(0, day.length)===day ? 840 : 360 });
 // l'exercice de la dernière série validée (« Corriger »), ou -1
 let liveLast = -1;
 function lastDoneExo(){
@@ -120,7 +147,7 @@ function liveRingDraw(o){
     if(old) old.stop();
     liveRing = new Ring(svg); liveRing.set(from);
     if(liveFrom && liveFrom.rect) ringFly(svg, liveFrom.rect);
-    if(liveFrom){ liveFrom = null; o = { d:900 }; }
+    if(liveFrom){ liveFrom = null; o = ringOpen("s"+ringDay()); }
   }
   const R = liveRing, H = o && o.hit;
   R.to(scene, o || { d:650 }).then(end=>{
@@ -136,7 +163,7 @@ function ringFly(el, from, ms){
   if(!el || !from || !from.width || !el.animate || reducedMotion()) return;
   const r = el.getBoundingClientRect(); if(!r.width) return;
   const dx = from.left+from.width/2-r.left-r.width/2, dy = from.top+from.height/2-r.top-r.height/2;
-  try{ el.animate([{ transform:`translate(${dx}px,${dy}px) scale(${from.width/r.width})` }, { transform:"none" }], { duration:ms||900, easing:"cubic-bezier(.22,.9,.3,1)" }); }catch(e){}
+  try{ el.animate([{ transform:`translate(${dx}px,${dy}px) scale(${from.width/r.width})` }, { transform:"none" }], { duration:ms||820, easing:"cubic-bezier(.32,.72,0,1)" }); }catch(e){}
 }
 // le temps au centre : le chiffre et l'arc, sans redessiner l'écran
 function updateFocusRing(remain, frac){
@@ -496,10 +523,80 @@ function patchFocusSteps(idx){
   setTimeout(()=>{ valRoll = {}; }, 0);
   return true;
 }
+// ---------- d'un exercice à l'autre ----------
+// L'exercice, la ligne et les réglages passent d'un bord à l'autre ; l'anneau et le bouton ne bougent pas : l'anneau se
+// transforme et le chiffre se remplace en son centre. Au doigt, tout suit ; au lâcher, un seul ressort termine le geste.
+// Le nouvel exercice est en place (et utilisable) dès le lâcher : seule son image finit d'arriver.
+let pager = null;   // { live, ghost, side, raf } : live = l'écran réel, ghost = la copie d'à côté, side = de quel côté elle est
+const PG_GAP = 40, pgParts = c=>({ mv:[...c.children].filter(x=>!x.matches(".sx-ann, .sx-go")), c:qs(".sx-c", c), go:qs(".sx-go", c) });
+const pgWidth = ()=>(qs("#focusRegion").offsetWidth||innerWidth)+PG_GAP;
+function pgGhost(card){
+  const d = document.createElement("div"); d.className = "sx-peek"; d.inert = true; d.setAttribute("aria-hidden", "true");
+  card.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id")); card.removeAttribute("style"); card.classList.remove("focus-card"); d.append(card); return d;
+}
+// x : décalage de l'écran réel ; la copie est à une largeur de là, de son côté
+function pgPose(x){
+  const P = pager, W = P.W, put = (A, at, same)=>{ const q = Math.min(1, Math.abs(at)/W), t = `translate3d(${at.toFixed(2)}px,0,0)`;
+    A.mv.forEach(e=>{ e.style.transform = t; });
+    if(A.c){ A.c.style.transform = `translate3d(${(at*.24).toFixed(2)}px,0,0) scale(${(1-.16*q).toFixed(3)})`; A.c.style.opacity = ringClamp(1-q*1.9, 0, 1); }
+    if(A.go) A.go.style.opacity = same ? 1 : ringClamp(1-q*1.7, 0, 1); };
+  P.x = x; const same = !!P.B && P.A.go && P.B.go && P.A.go.textContent===P.B.go.textContent;
+  put(P.A, x, same || !P.B); if(P.B){ put(P.B, x+P.side*W, false); if(same) P.B.go.style.opacity = 0; }
+}
+function pagerStop(){
+  const P = pager; pager = null; if(!P) return; cancelAnimationFrame(P.raf);
+  if(P.ghost) P.ghost.remove();
+  [...P.A.mv, P.A.c, P.A.go].forEach(e=>{ if(e){ e.style.transform = e.style.opacity = ""; } });
+}
+// ressort sans rebond : part de x à la vitesse v (px/ms), se pose à 0
+function pagerRun(x, v){
+  const P = pager, w = 15, v0 = Math.max(-w*Math.abs(x), Math.min(w*Math.abs(x)*.6, v*1000*Math.sign(x||1)))*Math.sign(x||1), k = v0+w*x; let t0 = 0;
+  pgPose(x);
+  const step = t=>{ if(pager!==P) return; t0 = t0 || t-8; const s = (t-t0)/1000, at = (x+k*s)*Math.exp(-w*s);
+    if((Math.abs(at)<.4 && s>.1) || s>1.2 || !P.A.mv[0].isConnected) return pagerStop();
+    pgPose(at); P.raf = requestAnimationFrame(step); };
+  P.raf = requestAnimationFrame(step);
+}
+// le nouvel écran vient d'être posé ; old : celui d'avant, d'où il était (o.x, o.v : le doigt)
+function pagerIn(el, old, dir, o){
+  const card = qs(".focus-card", el), W = pgWidth(); if(pager){ cancelAnimationFrame(pager.raf); if(pager.ghost) pager.ghost.remove(); pager = null; } if(!card) return;
+  const ghost = pgGhost(old); el.append(ghost);
+  pager = { A:pgParts(card), B:pgParts(old), ghost, side:-dir, W };
+  pagerRun(o && o.x!=null ? o.x : dir*W, (o && o.v)||0);
+}
+// l'exercice d'à côté, dessiné sans rien changer à la séance
+function pagerPeek(dir){
+  const i = liveFocusIdx, n = S.draft.exos.length, rr = restReady, fd = focusAnimDir; let card = null, scene = null;
+  try{ liveFocusIdx = (i+dir+n)%n; focusAnimDir = null; const d = document.createElement("div"); d.innerHTML = renderFocusRegionInner(S.draft); card = d.querySelector(".focus-card"); scene = liveScene(); }
+  finally{ liveFocusIdx = i; restReady = rr; focusAnimDir = fd; sxDir = ""; }
+  if(!card) return null; const e = card.querySelector(".sx-ex"); if(e) e.classList.remove("anim-r", "anim-l");
+  return { ghost:pgGhost(card), B:pgParts(card), scene, side:dir };
+}
+// pendant le glissé : dx, le doigt
+function pagerDrag(card, dx){
+  const el = qs("#focusRegion"), many = S.draft.exos.length>1, side = dx<0 ? 1 : -1;
+  if(!pager || !pager.live){ pagerStop(); pager = { live:true, A:pgParts(card), W:pgWidth(), side:0 }; }
+  const P = pager;
+  if(many && dx && P.side!==side){ if(P.ghost) P.ghost.remove(); P.ghost = P.B = P.scene = null; const k = pagerPeek(side); P.side = side; if(k){ Object.assign(P, k); el.append(k.ghost); } }
+  pgPose(P.B ? Math.max(-P.W, Math.min(P.W, dx)) : dx*.25);
+  if(P.scene && liveRing && liveRing.svg.isConnected && !reducedMotion()) liveRing.mix(liveScene(), P.scene, Math.min(1, Math.abs(dx)/P.W));
+}
+// le geste s'arrête sans changer d'exercice : tout revient
+function pagerBack(v){
+  if(!pager) return; pager.live = false; if(liveRing && pager.scene) liveRing.to(liveScene(), { d:380 });
+  if(reducedMotion()) pagerStop(); else pagerRun(pager.x, v);
+}
+
 function refreshFocusRegion(o){
+  const v0 = qs("#v-today");
   const el = qs("#focusRegion"); if(!el || !S.draft || !S.draft.startedAt || !S.draft.exos.length) return;
   if(typeof moRememberRing==="function") moRememberRing();
+  // l'exercice affiché change : l'ancien écran s'en va d'un côté, le nouveau arrive de l'autre
+  const dir = focusAnimDir==="r" ? 1 : focusAnimDir==="l" ? -1 : 0, old = dir && !reducedMotion() ? qs(".focus-card", el) : null;
+  if(!old || (pager && pager.live)) pagerStop(); if(old) focusAnimDir = null;
+  if(v0){ v0.classList.remove("launching"); if(dir) v0.classList.remove("enter"); }
   el.innerHTML = renderFocusRegionInner(S.draft);
+  if(old) pagerIn(el, old, dir, o);
   // chaque moment est un écran : il commence en haut
   const v = qs("#v-today"); if(v && v.scrollTop && currentTab==="today") v.scrollTop = 0;
   liveRingDraw(o);

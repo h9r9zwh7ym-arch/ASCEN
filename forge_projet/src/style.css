@@ -1889,11 +1889,7 @@ body.live-focus #v-today{padding-bottom:0}
 .sx-end:active,.sx-menu:active{opacity:.5}
 .sx:has(.complete-card) .sx-end{visibility:hidden}   /* tout est fait : le grand bouton termine, un seul suffit */
 #focusRegion{flex:1;min-height:0;display:flex;flex-direction:column}
-.sx-card{flex:1;min-height:0;display:flex;flex-direction:column;touch-action:pan-y;-webkit-user-select:none;user-select:none;transition:transform .12s}
-.sx-card.dragging{transition:none;will-change:transform}
-.sx-card.snap{transition:transform .35s cubic-bezier(.22,.9,.3,1)}
-.sx-card.fly-l,.sx-card.fly-r{transition:transform .17s ease-in,opacity .17s;opacity:0}
-.sx-card.fly-l{transform:translateX(-45%)!important} .sx-card.fly-r{transform:translateX(45%)!important}
+.sx-card{flex:1;min-height:0;display:flex;flex-direction:column;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .sx-ex{--f:clamp(64px,14vh,120px);flex:none;display:flex;align-items:center;gap:16px;min-height:var(--f)}
 .sx-pic{flex:none;display:grid;place-items:center;width:var(--f);height:var(--f);color:var(--label)}
 .sx-pic .exo-anim{width:100%;height:100%} .sx-pic .picto{width:70%;height:70%}
@@ -2984,3 +2980,23 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .em-row .sg:has([data-v="prioriser"].on)::before{background:var(--tint)!important}
 .em-row .sg button[data-v="prioriser"].on{color:var(--on-tint)}
 .em-row:has([data-v="eviter"].on) .t{color:var(--label3)}
+
+/* ===== 2.28.0 : d'un exercice à l'autre, et le lancement ===== */
+#focusRegion{position:relative}
+.sx-peek{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none}
+.sx-peek .sx-ring>svg{visibility:hidden}
+.sx-peek .sx-ex{animation:none!important}
+.launch-ghost{z-index:0;background:var(--bg);color:var(--label);pointer-events:none}
+.launch-ghost .hm-r>svg,.launch-ghost .hero-go{visibility:hidden}
+.launch-ghost .hm-hd,.launch-ghost .hm-c,.launch-ghost .hm-m,.launch-ghost .hero{animation:lgUp .26s cubic-bezier(.4,0,.6,1) both}
+.launch-ghost .hm-c{--ly:0px;--ls:.8}
+.launch-ghost .hm-m,.launch-ghost .hero{--ly:26px}
+@keyframes lgUp{to{transform:translateY(var(--ly,-18px)) scale(var(--ls,1));opacity:0}}
+.view.launching{z-index:1}
+.launching .sx :is(.sx-top,.sx-ex,.sx-c,.sx-line,.sx-steps){animation:lgIn .56s cubic-bezier(.22,.9,.3,1) backwards;animation-delay:.34s}
+.launching .sx .sx-ex{--lx:36px;animation-delay:.24s}
+.launching .sx .sx-c{--ls:.62;animation-delay:.42s;animation-timing-function:cubic-bezier(.3,1.4,.5,1)}
+.launching .sx .sx-line{--ly:14px;animation-delay:.44s}
+.launching .sx .sx-steps{--ly:18px;animation-delay:.5s}
+.launching .sx .sx-go{animation:none}
+@keyframes lgIn{from{opacity:0;transform:translate(var(--lx,0px),var(--ly,0px)) scale(var(--ls,1))}}

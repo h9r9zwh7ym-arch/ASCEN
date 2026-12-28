@@ -460,53 +460,48 @@ function applyPlannedSession(force){
 let swipe = null;
 let suppressClicksUntil = 0;
 document.addEventListener("pointerdown", e=>{
+  suppressClicksUntil = 0;   // un nouveau toucher compte, même juste après un glissé
   const card = e.target.closest && e.target.closest(".focus-card:not(.sx-warm)");
-  // la règle des secondes et le chiffre glissable ont leur propre geste
-  if(card && e.target.closest(".dur-dial, .bs-val[data-f]")) return;
+  // la règle des secondes a son propre geste ; le chiffre, lui, se règle de haut en bas et laisse passer le glissé de côté
+  if(card && e.target.closest(".dur-dial")) return;
   if(!card || !S.draft || !S.draft.startedAt || (e.pointerType==="mouse" && e.button!==0)) return;
   swipe = { card, x:e.clientX, y:e.clientY, dx:0, active:false, id:e.pointerId, t:performance.now(), pts:[] };
 });
 document.addEventListener("pointermove", e=>{
   if(!swipe || e.pointerId!==swipe.id) return;
+  if(valDrag && valDrag.moved){ swipe = null; return; }
   const dx = e.clientX-swipe.x, dy = e.clientY-swipe.y;
   if(!swipe.active){
-    if(Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)*1.3){ swipe.active = true; swipe.card.classList.add("dragging"); }
+    if(Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)*1.3){ swipe.active = true; valDrag = null; swipe.x += Math.sign(dx)*10; }   // le geste part de zéro : pas de saut
     else { if(Math.abs(dy)>10) swipe = null; return; }
   }
-  const n = S.draft.exos.length;
-  const edge = n<2;
-  swipe.dx = edge ? dx*0.25 : dx;
-  swipe.pts.push([dx, performance.now()]); if(swipe.pts.length>8) swipe.pts.shift();
-  swipe.card.style.transform = `translateX(${swipe.dx}px)`;
+  if(!swipe.card.isConnected){ swipe = null; return; }   // l'écran a changé sous le doigt (fin de repos)
+  swipe.dx = e.clientX-swipe.x;
+  swipe.pts.push([swipe.dx, performance.now()]); if(swipe.pts.length>8) swipe.pts.shift();
+  pagerDrag(swipe.card, swipe.dx);
 });
 function endSwipe(e){
   if(!swipe || (e.pointerId!=null && e.pointerId!==swipe.id)) return;
   const s = swipe; swipe = null;
   if(!s.active) return;
   suppressClicksUntil = Date.now()+350;
-  // app mise en arrière-plan : la carte revient. Un pointercancel, lui, arrive souvent sur iPhone pendant un
+  // un pointercancel arrive souvent sur iPhone pendant un
   // glissé vif (le système croit à un défilement) : le geste compte comme un lâcher, sinon la carte repartait
-  const cancel = e.type==="ascen:suspend";
   // vitesse sur les 100 dernières ms (un glissé court et vif n'a que quelques points), sinon depuis le début
   const now = performance.now(), win = s.pts.filter(q=>now-q[1]<=100), a = win[0], b = s.pts[s.pts.length-1];
   const vRec = a && b && b[1]>a[1] ? (b[0]-a[0])/(b[1]-a[1]) : 0, vAll = s.dx/Math.max(1, now-s.t);
   const v = Math.abs(vRec) > Math.abs(vAll) ? vRec : vAll, n = S.draft.exos.length;
-  const go = cancel || n<2 ? 0 : (s.dx<-60 || (v<-0.4 && s.dx<-16)) ? 1 : (s.dx>60 || (v>0.4 && s.dx>16)) ? -1 : 0;
-  s.card.classList.remove("dragging");
-  if(go){
-    s.card.classList.add(go>0?"fly-l":"fly-r");
-    sfx("swipe");
-    haptic(8);
-    setTimeout(()=>{ liveFocusIdx = (liveFocusIdx+go+n)%n; focusAnimDir = go>0?"r":"l"; refreshFocusRegion(); }, 170);
-  } else {
-    s.card.classList.add("snap");
-    s.card.style.transform = "";
-    setTimeout(()=>s.card.classList.remove("snap"), 350);
-  }
+  const go = n<2 ? 0 : (s.dx<-70 || (v<-0.35 && s.dx<-10)) ? 1 : (s.dx>70 || (v>0.35 && s.dx>10)) ? -1 : 0;
+  if(!pager || !s.card.isConnected) return pagerStop();
+  if(!go) return pagerBack(v);
+  sfx("swipe"); haptic(8);
+  const x = pager.x+go*pager.W; pager.live = false;
+  liveFocusIdx = (liveFocusIdx+go+n)%n; focusAnimDir = go>0 ? "r" : "l"; refreshFocusRegion({ d:460, x, v });
 }
 document.addEventListener("pointerup", endSwipe);
 document.addEventListener("pointercancel", endSwipe);
-document.addEventListener("ascen:suspend", endSwipe);
+// en arrière-plan, plus aucune image n'est dessinée : le mouvement (au doigt ou qui finit) se termine net
+document.addEventListener("ascen:suspend", ()=>{ const on = !!pager; swipe = null; pagerStop(); if(on && liveRing && S.draft) liveRing.set(liveScene()); });
 
 Object.assign(ACT, {
   openMyTpls(d){

@@ -679,6 +679,7 @@ function dismissSheet(){ if(sheetBack()) return; if(!sheetDismissGuard()) closeS
   }
   function move(x, y, e){
     if(!drag) return;
+    if(sortDrag && sortDrag.on && !drag.active){ drag = null; return; }   // une ligne est soulevée : le doigt la déplace, elle seule
     const dy = y-drag.y0, dx = x-drag.x0;
     if(!drag.active){
       if(Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)){ drag = null; return; }  // défilement horizontal (puces)

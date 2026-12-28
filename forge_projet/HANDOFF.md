@@ -1,4 +1,4 @@
-APP_VERSION 2.27.0 · cache sw.js forge-v125 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.28.0 · cache sw.js forge-v126 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -21,6 +21,10 @@ App web de suivi de musculation à domicile pour iPhone, un seul fichier HTML, p
 **2.25.0** : « Séances créées par l'app » (`settings.appPicks`, Profil, Mes séances ; avant « Suggestions de l'app » dans Pendant la séance) coupe tout ce que l'app compose : proposition, express, sur mesure, programme de la semaine, muscles oubliés (`proposalOk`, `home.js` ; un programme importé reste possible). L'anneau Muscles (2.26.0) demande 5 séries à un muscle « Prioriser » et 2 aux autres ; sans priorité, 3 à tous ; « À éviter » n'est pas attendu (`ringMuscles`, `rings.js` ; `weekStats` rend `musGoal`, `musTop`, `mine` avec `need`). Anneau de séance : arcs `hs`/`hv` (`--h1`, `--h2`), la part que l'exercice en cours va remplir (en circuit, sa série du tour).
 
 **2.27.0** : verre dépoli commun (`--verre-2`, `--verre-3`, `--verre-f2`) pour ce qui flotte : barre du haut défilée, messages, bouton du bas (`.sheet-ft`, posé sur la liste), menus et fenêtres, ligne soulevée. `fold(el, open, done)` (`fx.js`) : le seul mouvement pour déplier, replier ou retirer un bloc. `segs`/`segRow`/`segSet` (`view_profil.js`) : choix en segments. Muscles (`openMuscles`) a sa page, avec la carte. Images de profil : `AVATARS` (dégradé et signe blanc). « Ton pourquoi » est retiré.
+
+**2.28.0** : en séance, `pager` (`live.js`) mène le passage d'un exercice à l'autre : `pagerDrag` (le doigt), `pagerRun` (ressort), `pagerIn` (tout changement par `focusAnimDir`). L'exercice, la ligne et les réglages glissent ; l'anneau (`Ring.mix`) et le bouton restent en place. Le nouvel écran est réel dès le lâcher, l'ancien n'est qu'une copie (`.sx-peek`). Lancement : `launchVeil` fige l'accueil dans une copie qui s'efface, `ringOpen` ouvre l'anneau. Une ligne soulevée (`sortDrag.on`) coupe le geste qui ferme les feuilles.
+
+**Sons (2.28.0)** : `data_sounds.js` embarque trois prises ElevenLabs (offre gratuite : pas d'usage commercial) : une note de marimba qui sert d'instrument (`mallet`), l'arpège d'exercice terminé, le clic. Le reste est synthétisé et prend le relais si elles manquent.
 
 ## 2. Cap design de YaYa
 
