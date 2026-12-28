@@ -483,7 +483,7 @@ function appearanceBodyHTML(){
   return `<h2 class="sh" style="margin-top:6px">Thème de l'app</h2>
     <div class="group tt-group" role="radiogroup" aria-label="Thème de l'app">${opts.map(([v,l])=>`<button class="tt-opt${th===v?" on":""}" role="radio" aria-checked="${th===v}" data-a="setTheme" data-v="${v}">${themeThumb(v)}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Couleurs des anneaux</h2>
-    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, min:3, minGoal:5, mus:7 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
+    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, min:3, minGoal:5, mus:7, musGoal:10 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Pendant la séance</h2>
     <div class="group"><div class="row${dark?" off":""}">
       <div class="grow"><div class="t">Séance en sombre</div></div>
