@@ -144,7 +144,16 @@ Object.assign(ACT, {
   tplOpenEditor(d){ tplMark(); openTplEditor(d.id); },
   tplNew(){ composeNew({}); },
   // une seule ligne dépliée à la fois
-  planOpen(d){ tplEdit.open = tplEdit.open===d.id ? "" : d.id; sfx("open"); refreshTplEditor(); const r = tplEdit.open && qs("#overlay .te-row.open"); if(r) r.scrollIntoView({ block:"nearest", behavior:reducedMotion() ? "auto" : "smooth" }); },
+  planOpen(d, el){
+    const shut = tplEdit.open===d.id, row = el && el.closest(".te-row"); tplEdit.open = shut ? "" : d.id; sfx("open");
+    if(!row) return refreshTplEditor();
+    const mark = (r, on)=>{ r.classList.toggle("open", on); const b = r.querySelector(".row-main"), c = r.querySelector(".sec-chev"); b.setAttribute("aria-expanded", on); c.classList.toggle("open", on); };
+    row.parentElement.querySelectorAll(".pl-ctl").forEach(c=>{ mark(c.closest(".te-row"), false); fold(c, false, ()=>c.remove()); });
+    if(shut) return;
+    const i = tplEdit.exos.findIndex(x=>x.exoId===d.id); if(i<0) return;
+    mark(row, true); row.insertAdjacentHTML("beforeend", planCtlHTML(tplEdit.exos[i], i));
+    fold(row.lastElementChild, true, ()=>{ if(row.isConnected && row.classList.contains("open")) row.scrollIntoView({ block:"nearest", behavior:reducedMotion() ? "auto" : "smooth" }); });
+  },
   tplEdDay(d){
     const k = +d.d, i = tplEdit.days.indexOf(k);
     if(i>=0) tplEdit.days.splice(i,1); else tplEdit.days.push(k);
@@ -161,7 +170,7 @@ Object.assign(ACT, {
     sfx("remove");
     // l'éditeur a pu être fermé ou supprimé pendant la sortie de la ligne
     const go = ()=>{ if(tplEdit!==ed) return; ed.exos.splice(+d.i,1); ed.dirty = true; refreshTplEditor(); };
-    if(row){ row.classList.add("leaving"); setTimeout(go, 200); } else go();
+    if(row){ row.classList.add("leaving"); fold(row, false, go); } else go();
   },
   tplEdAdd(){
     openPicker({ title:"Ajouter des exercices", multi:true, exclude:new Set(tplEdit.exos.map(x=>x.exoId)),

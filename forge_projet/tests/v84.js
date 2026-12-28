@@ -142,7 +142,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (m.length !== 1 || m[0] !== 'Séance manquée : Jambes') fail('séance manquée : une ligne dans la carte, un seul conseil'); await missed.shot('conseil');
     if (await missed.evaluate(() => document.querySelector('#v-today').scrollHeight - document.querySelector('#v-today').clientHeight) > 0) fail('avec un conseil, l\'accueil tient toujours sur un écran');
     await missed.click('#v-today .hero-tip'); await wait(600); await missed.click(SHEET + ' [data-a="missCatchUp"]'); await wait(900); if (await txt(missed, '#v-today .hero-title') !== 'Jambes' || (await tip(missed)).some(t => /manquée/.test(t))) fail('rattraper : la séance manquée devient celle du jour');
-    const wt = await tip(why); if (wt.length !== 1 || !/Monter les escaliers/.test(wt[0])) fail('après quelques jours sans séance : ton pourquoi, en une ligne'); await why.click('#v-today .hero-tip'); await wait(600); if (!await why.$(SHEET + ' [data-a="startExpress"]')) fail('ton pourquoi ouvre la séance express');
+    if ((await tip(why)).length) fail('« Ton pourquoi » n\'est plus rappelé (2.27.0)');
     // sauvegarde : un point sur l'onglet Profil, le rappel dans Sauvegarde
     const dot = async p => p.evaluate(() => { const b = document.querySelector('.tabbtn[data-id="profil"]'); return !!b.querySelector('.tb-dot') + '|' + (b.getAttribute('aria-label') || ''); });
     log('Sauvegarde :', await dot(none), '/', await dot(save)); if (await dot(none) !== 'false|' || !/^true\|Profil, sauvegarde conseillée$/.test(await dot(save))) fail('sauvegarde : un point sur l\'onglet Profil');

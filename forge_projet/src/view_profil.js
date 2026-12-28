@@ -10,31 +10,36 @@ function checkRows(keys, labels, cur, a, hints){
 function stepRow(t, v, a, less, more){
   return `<div class="row"><div class="grow t">${t}</div><div class="mini-step"><button data-a="${a}" data-d="-1" aria-label="${less}">−</button><span>${v}</span><button data-a="${a}" data-d="1" aria-label="${more}">+</button></div></div>`;
 }
-const LEN_LABELS = { court:"Courte (≈ 20 min)", moyen:"Moyenne (≈ 40 min)", long:"Longue (≈ 60 min)" };   // = SESSION_MIN (coach.js) et TAILOR_MIN
 // niveau dit en durée de pratique : clair, et sans accord à faire
 const LEVEL_LABELS = { debutant:"Moins d'un an", intermediaire:"1 à 3 ans", avance:"Plus de 3 ans" };
 
 const LEVEL_HINTS = { debutant:"Exercices accessibles, la technique d'abord.", intermediaire:"Tous les exercices courants.", avance:"Variantes exigeantes privilégiées." };
 
 
-// ---------- images de profil : petites scènes dessinées (≈ 400 octets chacune), dans les couleurs de l'app ----------
+// ---------- images de profil : un dégradé franc, un signe blanc (l'initiale a le sien) ----------
+const AV_INI = "linear-gradient(145deg,#FF8A5C,#E5431C)";
 const AVATARS = {
-  sommet:`<rect width="64" height="64" fill="#F4E3D3"/><circle cx="46" cy="18" r="7" fill="#E07A55"/><path d="M0 64 22 26l9 12 7-9 26 35Z" fill="#5B6472"/><path d="m22 26 6.5 9-4-2-2.5 4-4-3Z" fill="#fff"/><path d="m38 29 5 6.5-3-1-2 3-2.5-2.5Z" fill="#fff"/>`,
-  nuit:`<rect width="64" height="64" fill="#1B2440"/><circle cx="44" cy="18" r="8" fill="#F2EEE4"/><circle cx="48" cy="15" r="7" fill="#1B2440"/><g fill="#fff"><circle cx="14" cy="14" r="1.2"/><circle cx="26" cy="9" r=".9"/><circle cx="20" cy="24" r=".8"/><circle cx="56" cy="32" r=".9"/></g><path d="M0 64 18 36l10 12 12-18 24 34Z" fill="#2E3A5C"/><path d="m40 30 6 8.5-3.5-1.5-2.5 3-3-2.5Z" fill="#C9D3E8"/>`,
-  lac:`<rect width="64" height="64" fill="#DCEAF2"/><path d="M0 40 20 18l10 11 8-8 26 19Z" fill="#59708A"/><path d="m20 18 5 6-3-1-2 2.5-3-2Z" fill="#fff"/><rect y="40" width="64" height="24" fill="#8FB3C9"/><path d="M0 40 20 60l10-10 8 7 26-17Z" fill="#59708A" opacity=".35"/><path d="M10 50h12M34 54h16M18 58h10" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>`,
-  aube:`<rect width="64" height="64" fill="#F6D9C2"/><circle cx="32" cy="40" r="12" fill="#F2A25F"/><path d="M0 44c10-6 20-7 32-3s22 3 32-2v25H0Z" fill="#D9774E"/><path d="M0 52c12-5 22-5 34-1s20 3 30-1v14H0Z" fill="#B85A3A"/><path d="M0 59c14-3 26-3 38 0s18 2 26 0v5H0Z" fill="#8E4430"/>`,
-  sapin:`<rect width="64" height="64" fill="#E6EFE6"/><path d="M0 50c14-8 30-10 64-4v18H0Z" fill="#9DBF9A"/><g fill="#3F6B4E"><path d="m20 18-9 16h5l-7 12h22l-7-12h5Z"/><path d="m42 26-7 12h4l-5 9h16l-5-9h4Z"/></g><path d="M19 46h3v6h-3zM41 47h2.5v5H41z" fill="#5C4535"/>`,
-  drapeau:`<rect width="64" height="64" fill="#EFE7DF"/><path d="M0 64 30 24l34 40Z" fill="#6E7682"/><path d="m30 24 7 9-4-1.5-3 3.5-3-3-4 1.5Z" fill="#fff"/><path d="M30 24V8" stroke="#2A2F36" stroke-width="2" stroke-linecap="round"/><path d="M30 8h13l-3.5 4.5L43 17H30Z" fill="#E07A55"/>`,
-  vague:`<rect width="64" height="64" fill="#E3EEF3"/><circle cx="46" cy="16" r="6" fill="#F2A25F"/><path d="M0 40c8 0 10-12 22-12 9 0 12 8 9 12-2 3-7 2-6-2 3 4 10 4 14-1 6-7 16-6 25 1v26H0Z" fill="#3E7C9B"/><path d="M0 50c10-3 20 3 32 0s22-3 32 0v14H0Z" fill="#2D5F79"/>`,
-  boussole:`<rect width="64" height="64" fill="#F1E7DC"/><circle cx="32" cy="32" r="20" fill="none" stroke="#5B6472" stroke-width="2.5"/><g fill="#5B6472"><circle cx="32" cy="12" r="1.6"/><circle cx="32" cy="52" r="1.6"/><circle cx="12" cy="32" r="1.6"/><circle cx="52" cy="32" r="1.6"/></g><path d="m32 17 5 15H27Z" fill="#E07A55"/><path d="m32 47-5-15h10Z" fill="#5B6472"/><circle cx="32" cy="32" r="2.4" fill="#F1E7DC"/>`,
-  kettle:`<rect width="64" height="64" fill="#EDE6E0"/><path d="M23 30a9 9 0 0 1 18 0" fill="none" stroke="#2F3540" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="40" r="14" fill="#2F3540"/><path d="M24 50h16" stroke="#E07A55" stroke-width="3" stroke-linecap="round"/><path d="M25 36a8 8 0 0 1 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35"/>`,
+  sommet:["#5B8DEF,#2F4FC4", `<path d="M10.5 45 25.5 21l8 12 5-6.5L53.5 45Z"/>`],
+  nuit:["#5A4FCF,#241B5E", `<path stroke="none" d="M41.5 38.5A16 16 0 0 1 25.5 17.300a16.5 16.5 0 1 0 21.200 19.800 15.900 15.900 0 0 1-5.200 1.400Z"/>`],
+  lac:["#38C6E8,#0F7FC2", `<path stroke="none" d="M32 13c7 8.5 13 15.5 13 23a13 13 0 0 1-26 0c0-7.5 6-14.5 13-23Z"/>`],
+  aube:["#FFC24B,#F0642D", `<path stroke="none" d="M20 42a12 12 0 0 1 24 0Z"/><path fill="none" stroke-width="4" d="M12 42h40M32 17v6M15.5 26l4 4M48.5 26l-4 4"/>`],
+  sapin:["#4CC38A,#127A55", `<path d="M32 14 21 29h5l-8 12h28l-8-12h5Z"/><path fill="none" stroke-width="5" d="M32 41v8"/>`],
+  drapeau:["#FF7A8A,#D3264F", `<path fill="none" stroke-width="4.5" d="M22 15v35"/><path d="M23 17h21l-5 7.5 5 7.5H23Z"/>`],
+  vague:["#4AD4C0,#0B8A93", `<path fill="none" stroke-width="5" d="M13 26c5-5 9-5 13 0s8 5 12.5 0 8.5-5 12.5 0M13 39c5-5 9-5 13 0s8 5 12.5 0 8.5-5 12.5 0"/>`],
+  boussole:["#3A3A40,#0C0C0E", `<g fill="none"><path stroke="#FF6B3D" stroke-width="5" d="M32 12.5a19.5 19.5 0 1 1-18.5 13.300"/><path stroke="#8B7BFF" stroke-width="5" d="M32 20a12 12 0 1 1-10.400 6"/><path stroke="#2CCDBD" stroke-width="5" d="M32 27.5a4.5 4.5 0 1 1-4.5 4.5"/></g>`],
+  kettle:["#B06BF3,#6A28C9", `<path fill="none" stroke-width="5" d="M24.5 30 22.5 21a5 5 0 0 1 5-6h9a5 5 0 0 1 5 6l-2 9"/><path stroke="none" d="M32 25.5c9 0 15 6.5 15 14 0 4.5-2 8-4.5 10.5h-21C19 47.5 17 44 17 39.5c0-7.5 6-14 15-14Z"/>`],
 };
-function avatarSVG(id){ return AVATARS[id] ? `<svg class="av-svg" viewBox="0 0 64 64" aria-hidden="true">${AVATARS[id]}</svg>` : ""; }
+function avatarSVG(id){ const a = AVATARS[id]; return a ? `<svg class="av-svg" viewBox="0 0 64 64" style="background:linear-gradient(145deg,${a[0]})" aria-hidden="true"><g fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${a[1]}</g></svg>` : ""; }
+// l'image choisie, sinon l'initiale, sinon une silhouette
+function avatarHTML(){
+  const name = (S.settings.name||"").trim(), id = S.settings.avatar;
+  return AVATARS[id] ? avatarSVG(id) : `<span class="av-letter" style="background:${AV_INI}">${name ? esc(name[0].toUpperCase()) : `<svg viewBox="0 0 24 24" class="ph-person">${GLYPHS.person.replace(/#fff/g,"currentColor")}</svg>`}</span>`;
+}
 // qui tu es : à droite du titre, l'image et le prénom (toucher pour les changer)
 function profileMeHTML(){
   const name = (S.settings.name||"").trim(), pic = AVATARS[S.settings.avatar];
   return `<button class="pf-me" data-a="editName" aria-label="${name ? esc(name)+" : modifier ton profil" : "Ajoute ton prénom"}"><span class="ph-name">${name ? esc(name) : "Ton prénom"}</span>
-    <span class="ph-avatar${pic ? " pic" : ""}" aria-hidden="true"><span>${pic ? avatarSVG(S.settings.avatar) : name ? esc(name[0].toUpperCase()) : `<svg viewBox="0 0 24 24" class="ph-person">${GLYPHS.person.replace(/#fff/g,"currentColor")}</svg>`}</span></span></button>`;
+    <span class="ph-avatar${pic ? " pic" : ""}" aria-hidden="true">${avatarHTML()}</span></button>`;
 }
 // ---------- réglages regroupés (loi de Hick : peu de choix sur l'écran, le détail à un toucher) ----------
 const MOTIV = [["beat","target","orange","Comparer à la dernière fois","Ta série précédente, affichée pendant la séance"],
@@ -42,7 +47,12 @@ const MOTIV = [["beat","target","orange","Comparer à la dernière fois","Ta sé
   ["trend","trendUp","green","Progression de force","Ta progression, ton statut et les alertes de pause"],
   ["thenNow","chart","blue","Avant et maintenant","Tes séries d'il y a 3 mois comparées à aujourd'hui"]];
 const swRow = (t, on, a, aria)=>`<div class="row"><div class="grow"><div class="t">${t}</div></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${aria||t}" data-a="${a}"></button></div>`;
-const segRow = (t, opts, cur, a)=>`<div class="row rest-row"><div class="grow"><div class="t">${t}</div></div></div><div class="rest-seg">${opts.map(([k,l])=>`<button class="chip ${cur===k ? "on" : ""}" data-a="${a}" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join("")}</div>`;
+// un choix parmi quelques-uns : une pastille glisse sous la réponse (segs seul, ou avec son titre dans une rangée)
+const segs = (opts, cur, a, aria, id)=>`<div class="sg" role="group" aria-label="${esc(aria)}" style="--n:${opts.length};--i:${Math.max(0, opts.findIndex(([k])=>k===cur))}">${opts.map(([k,l])=>`<button class="${cur===k ? "on" : ""}" data-a="${a}" data-v="${k}"${id ? ` data-id="${id}"` : ""} aria-pressed="${cur===k}">${l}</button>`).join("")}</div>`;
+const segRow = (t, opts, cur, a)=>`<div class="row sg-row"><div class="t">${t}</div>${segs(opts, cur, a, t)}</div>`;
+function segSet(root, a, v){
+  qsa(`[data-a="${a}"]`, root).forEach((b, i)=>{ const on = b.dataset.v===v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); if(on) b.parentElement.style.setProperty("--i", i); });
+}
 function sessionPrefsHTML(){
   return `<div class="group">${segRow("Enchaînement", [["circuit","En circuit"],["classic","Un par un"]], circuitMode() ? "circuit" : "classic", "setFlow")}
       ${segRow("Temps de repos", [["court","Court"],["normal","Conseillé"],["long","Long"]], S.settings.rest||"normal", "setRest")}
@@ -56,12 +66,7 @@ function sessionPrefsHTML(){
         <span class="chev">${icon("chev")}</span></button></div>`;
 }
 function motivHTML(){
-  return `<div class="group"><button class="row tap" style="width:100%" data-a="editWhy" data-from="motiv">
-        ${sfIcon("heart","red")}
-        <div class="grow"><div class="t">Ton pourquoi</div><div class="s wrap">${S.settings.why ? `« ${esc(S.settings.why)} »` : ""}</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button></div>
-    <div class="group" style="margin-top:20px">
+  return `<div class="group">
       ${MOTIV.map(([k,ic,c,t,sub])=>`<div class="row">
         ${sfIcon(ic,c)}
         <div class="grow"><div class="t">${t}</div></div>
@@ -369,24 +374,25 @@ function openEquip(){
 function refreshEquip(){ const b = qs("#equipBody"); if(b) b.innerHTML = equipBodyHTML(); }
 
 // ---------- Mes préférences (Objectif) ----------
+const EMPH = [["eviter","Éviter"],["normal","Normal"],["prioriser","Priorité"]], EMPH_N = { ischios:"Ischios", abdos:"Abdos" };
+const emphOf = id=>S.goals.emphasis[id]||"normal";
+function emphTxt(){
+  const n = v=>MUSCLES.filter(m=>m.id!=="cardio" && emphOf(m.id)===v).length, p = n("prioriser"), e = n("eviter");
+  return p ? nb(p, "priorité") : e ? `${e} à éviter` : "Tous";
+}
 function goalsBodyHTML(){
-  const lenChips = Object.keys(LEN_LABELS).map(k=>`<button class="chip ${S.goals.sessionLength===k?"on":""}" data-a="setSessionLength" data-v="${k}">${LEN_LABELS[k]}</button>`).join("");
-  const emphasisRows = MUSCLES.filter(m=>m.id!=="cardio").map(m=>{
-    const v = S.goals.emphasis[m.id]||"normal";
-    return `<div class="row">
-      <div class="grow t">${esc(m.n)}</div>
-      <button class="chip ${v==="prioriser"?"on":""}" data-a="cycleEmphasis" data-id="${m.id}">${v==="prioriser"?"Prioriser":v==="eviter"?"À éviter":"Normal"}</button>
-    </div>`;
-  }).join("");
-  return `<h2 class="sh" style="margin-top:6px">Objectif principal</h2><div class="group ob-list" role="radiogroup" aria-label="Objectif principal">${checkRows(Object.keys(GOAL_LABELS), GOAL_LABELS, S.goals.overall, "setGoalOverall", GOAL_HINTS)}</div>
-    <h2 class="sh">Taille des séances</h2>
-    <div class="group">${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}</div>
-    <p class="hr-note">≈ ${sessionSize()*3} séries · ≈ ${Math.round(sessionSize()*3*(40+75)/60/5)*5} min</p>
-    <h2 class="sh">Pratique de la musculation</h2><div class="chips">${Object.keys(LEVEL_LABELS).map(k=>`<button class="chip ${(S.goals.level||"intermediaire")===k?"on":""}" data-a="setLevel" data-v="${k}">${LEVEL_LABELS[k]}</button>`).join("")}</div>
-    <h2 class="sh">Âge</h2><div class="chips">${[[false,"Moins de 65 ans"],[true,"65 ans et plus"]].map(([v,l])=>`<button class="chip ${!!S.goals.senior===v?"on":""}" data-a="setSenior" data-v="${v?1:0}" aria-pressed="${!!S.goals.senior===v}">${l}</button>`).join("")}</div>
-    <h2 class="sh">Durée de séance</h2><div class="chips">${lenChips}</div>
-    <h2 class="sh">Groupes musculaires</h2>
-    <div class="group">${emphasisRows}</div>`;
+  return `<div class="group ob-list" role="radiogroup" aria-label="Objectif principal">${checkRows(Object.keys(GOAL_LABELS), GOAL_LABELS, S.goals.overall, "setGoalOverall", GOAL_HINTS)}</div>
+    <div class="group">${kvRow('data-a="openMuscles"', "Muscles", emphTxt())}</div>
+    <div class="group">${segRow("Durée de séance", [["court","20 min"],["moyen","40 min"],["long","60 min"]], S.goals.sessionLength, "setSessionLength")}
+      ${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}</div>
+    <div class="group">${segRow("Expérience", [["debutant","0 à 1 an"],["intermediaire","1 à 3 ans"],["avance","3 ans et +"]], S.goals.level||"intermediaire", "setLevel")}
+      ${swRow("65 ans et plus", S.goals.senior, "setSenior")}</div>`;
+}
+// Muscles : la carte montre tes choix, une ligne par muscle
+const emphMapHTML = ()=>muscleMapSVG(Object.fromEntries(MUSCLES.map(m=>[m.id, { prioriser:1, normal:.32, eviter:0 }[emphOf(m.id)]])), null, { cls:"mm-week", mono:true, caps:false, label:"Tes muscles prioritaires, en plus foncé" });
+function openMuscles(){
+  prefsSheet("Muscles", `<div class="em-map">${emphMapHTML()}</div><div class="group">${MUSCLES.filter(m=>m.id!=="cardio").map(m=>`<div class="row em-row"><span class="grow t">${esc(EMPH_N[m.id]||m.n)}</span>${segs(EMPH, emphOf(m.id), "setEmphasis", m.n, m.id)}</div>`).join("")}</div>`, openMuscles);
+  qs(".sheet-body", sheetActive()).classList.add("em-body");
 }
 function openGoals(){ prefsSheet("Mes préférences", goalsBodyHTML(), openGoals); qs(".sheet-body", sheetActive()).id = "goalsBody"; }
 function refreshGoals(){ const b = qs("#goalsBody"); if(b){ const st = b.scrollTop; b.innerHTML = goalsBodyHTML(); b.scrollTop = st; } }
@@ -530,14 +536,12 @@ function openAbout(){
     </div>`, { restore:openAbout });
 }
 
-let whyFrom = null; // « Ton pourquoi » ouvert depuis Motivation : on y revient après l'enregistrement
 Object.assign(ACT, {
   editName(){
-    const cur = S.settings.avatar, ini = esc(((S.settings.name||"").trim()[0]||"·").toUpperCase());
-    openModal(`<div style="font-weight:700;font-size:calc(17rem/17);margin-bottom:12px">Ton profil</div>
+    const cur = S.settings.avatar, ini = (S.settings.name||"").trim()[0]||"·", opt = (k, l, h)=>`<button class="av-opt${(AVATARS[cur] ? cur : "")===k ? " on" : ""}" data-a="setAvatar" data-v="${k}" role="radio" aria-checked="${(AVATARS[cur] ? cur : "")===k}" aria-label="${l}">${h}</button>`;
+    openModal(`<div class="av-big" aria-hidden="true">${avatarHTML()}</div>
       <div class="av-grid" role="radiogroup" aria-label="Image de profil">
-        <button class="av-opt av-ini${!AVATARS[cur] ? " on" : ""}" data-a="setAvatar" data-v="" role="radio" aria-checked="${!AVATARS[cur]}" aria-label="Initiale"><span>${ini}</span></button>
-        ${Object.keys(AVATARS).map(k=>`<button class="av-opt${cur===k ? " on" : ""}" data-a="setAvatar" data-v="${k}" role="radio" aria-checked="${cur===k}" aria-label="Image ${k}">${avatarSVG(k)}</button>`).join("")}
+        ${opt("", "Initiale", `<span class="av-letter" style="background:${AV_INI}">${esc(ini.toUpperCase())}</span>`)}${Object.keys(AVATARS).map(k=>opt(k, "Image "+k, avatarSVG(k))).join("")}
       </div>
       <div class="num-field txt"><input id="nameInput" type="text" maxlength="30" placeholder="Prénom" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(S.settings.name||"")}"></div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
@@ -550,6 +554,7 @@ Object.assign(ACT, {
   setAvatar(d){
     if(d.v) S.settings.avatar = d.v; else delete S.settings.avatar;
     qsa(".av-opt").forEach(b=>{ const on = (b.dataset.v||"")===(d.v||""); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    const big = qs(".av-big"); if(big){ big.innerHTML = avatarHTML(); if(!reducedMotion() && big.animate) big.firstElementChild.animate([{ transform:"scale(.82)", opacity:.4 }, { transform:"none", opacity:1 }], { duration:380, easing:"cubic-bezier(.3,1.5,.5,1)" }); }
     sfx("seg"); haptic(6); save();
     const me = qs("#v-profil .pf-me"); if(me) me.outerHTML = profileMeHTML();
   },
@@ -567,21 +572,10 @@ Object.assign(ACT, {
       <div class="sheet-body trophies-body">${medalsPaneHTML()}</div>`, { tall:true, restore:()=>ACT.openTrophies() });
   },
   setFlow(d){ if(!["circuit","classic"].includes(d.v)) return; S.settings.flow = d.v; changed(); sfx("seg");
-    qsa('[data-a="setFlow"]').forEach(b=>{ const on = b.dataset.v===d.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); },
+    segSet(document, "setFlow", d.v); },
   setRest(d){ if(!REST_SCALE[d.v]) return; S.settings.rest = d.v; save(); changed();
-    qsa('[data-a="setRest"]').forEach(b=>{ const on = b.dataset.v===d.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    segSet(document, "setRest", d.v);
     toast(d.v==="normal" ? "Repos conseillés" : d.v==="court" ? "Repos plus courts (≈ −30 %)" : "Repos plus longs (≈ +35 %)", "timer"); },
-  editWhy(d){
-    whyFrom = d && d.from;
-    openModal(`<div style="font-weight:700;font-size:calc(17rem/17);margin-bottom:6px">Ton pourquoi</div>
-      <div class="num-field txt"><input id="whyInput" type="text" maxlength="120" enterkeyhint="done" placeholder="Ex. être en forme pour la randonnée d'été" value="${esc(S.settings.why||"")}"></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-        <button class="btn" data-a="saveWhy">Enregistrer</button>
-        <button class="btn ghost" data-a="closesheet" style="height:40px">Annuler</button>
-      </div>`);
-    setTimeout(()=>{ const i=qs("#whyInput"); if(i) i.focus(); }, 80);
-  },
-  saveWhy(){ S.settings.why = ((qs("#whyInput")||{}).value||"").trim().slice(0,120); closeSheet(); save(); changed(); if(whyFrom==="motiv") ACT.openMotivation(); whyFrom = null; },
   saveName(){ S.settings.name = ((qs("#nameInput")||{}).value||"").trim(); closeSheet(); save(); changed(); },
   openObjectif, openEquip, openGoals, openExoPrefs, openExportImport, openAppearance, openAbout,
   backupData(){ backupData(); }, exportCSV(){ exportCSV(); }, restoreData(){ restoreData(); }, openInstall(){ openInstall(); },
@@ -623,16 +617,18 @@ Object.assign(ACT, {
   },
 
   setGoalOverall(d){ S.goals.overall = d.v; save(); refreshGoals(); },
-  setSessionLength(d){ S.goals.sessionLength = d.v; S.goals.exoCount = 0; save(); refreshGoals(); regenerateDraftIfIdle(); },
-  setSenior(d){ S.goals.senior = d.v==="1"; save(); refreshGoals(); },
-  setLevel(d){ S.goals.level = d.v; save(); refreshGoals(); regenerateDraftIfIdle(); },
+  setSessionLength(d){ S.goals.sessionLength = d.v; S.goals.exoCount = 0; save(); segSet(document, "setSessionLength", d.v); sfx("seg"); const n = qs('#goalsBody [data-a="stepExoCount"]+span'); if(n) n.textContent = sessionSize(); regenerateDraftIfIdle(); },
+  setSenior(d, el){ S.goals.senior = !S.goals.senior; if(el){ el.classList.toggle("on", S.goals.senior); el.setAttribute("aria-checked", S.goals.senior); } save(); },
+  setLevel(d){ S.goals.level = d.v; save(); segSet(document, "setLevel", d.v); sfx("seg"); regenerateDraftIfIdle(); },
   stepExoCount(d){ S.goals.exoCount = Math.max(2, Math.min(10, sessionSize()+parseInt(d.d,10))); save(); refreshGoals(); regenerateDraftIfIdle(); },
   stepTime(d){ S.goals.weekMinutes = ringClamp(Math.round(weekMinGoal()/MIN_STEP)*MIN_STEP+MIN_STEP*d.d, MIN_LO, MIN_HI); sfx("step", +d.d>0); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   stepDays(d){ S.goals.daysPerWeek = Math.max(2,Math.min(6, S.goals.daysPerWeek+parseInt(d.d,10))); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
-  cycleEmphasis(d){
-    const cur = S.goals.emphasis[d.id]||"normal";
-    S.goals.emphasis[d.id] = cur==="normal"?"prioriser":cur==="prioriser"?"eviter":"normal";
-    save(); refreshGoals();
+  openMuscles(){ openMuscles(); },
+  setEmphasis(d, el){
+    if(!EMPH.some(([k])=>k===d.v) || emphOf(d.id)===d.v) return;
+    S.goals.emphasis[d.id] = d.v; sfx("seg"); changed();
+    if(el) segSet(el.parentElement, "setEmphasis", d.v);
+    const m = qs(".em-map"); if(m) m.innerHTML = emphMapHTML();
   },
 
   toggleExcluded(d){

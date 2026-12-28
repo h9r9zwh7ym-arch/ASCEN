@@ -152,7 +152,6 @@ function homeTip(){
   if(deloadAdvice()) return { k:"deload", ic:"leaf", t:"Semaine allégée conseillée" };
   const done = sessionsToday().length, m = !done && !plannedTemplate() && missedPlanned();
   if(m && S.custom.tplId!==m.t.id) return { k:"miss", ic:"repeat", t:`Séance manquée\u00a0: ${m.t.n}`, m };
-  if(!done && whyReminder()) return { k:"why", ic:"flame", t:`« ${whyReminder()} »` };
   const r = recapNudge(); if(r) return { k:"rewind", ic:"sparkle", t:`${rewindName(r)} est prêt`, r };
   const da = S.settings.trend!==false && typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
   if(da && da.losing) return { k:"force", ic:"warn", t:`${da.label}\u00a0: ${da.m.days} jours sans séance`, da };
@@ -218,7 +217,6 @@ Object.assign(ACT, {
     const t = homeTip(); if(!t){ closeSheet(); return; }
     if(t.k==="miss") return tipSheet("Séance manquée", t.m.t.n, `Prévue ${JOURS[parseISO(t.m.iso).getDay()]}. Une séance décalée vaut bien mieux qu'une séance sautée.`,
       [["La faire aujourd'hui", `data-a="missCatchUp" data-id="${t.m.t.id}"`], ["Laisser passer", `data-a="missSkip"`]]);
-    if(t.k==="why") return tipSheet("Ton pourquoi", t.t, `${daysSinceLastSession()} jours sans séance\u00a0: une seule suffit pour reprendre le fil.`, [appPicksOn() ? ["Séance express, 10 min", `data-a="startExpress"`] : ["Choisir une séance", `data-a="chooseSession"`]]);
     if(t.k==="rewind") return tipSheet("Rewind", t.t, `Revis ${t.r.kind==="year" ? "ton année" : "ton mois"} en une minute.`, [["Lancer", `data-a="openRewind" data-kind="${t.r.kind}" data-key="${t.r.key}"`], ["Plus tard", `data-a="recapLater"`]]);
     if(t.k==="force") return tipSheet("À reprendre", t.da.label, `${t.da.m.days} jours sans séance${t.da.pct>0 ? `, force estimée −${t.da.pct}\u00a0%` : ". L'indice de force commence à baisser"}.`, [["Voir ma force", `data-a="progressGo" data-v="force"`]]);
     if(deloadActive()){ const day = Math.min(DELOAD.days, deloadDay());

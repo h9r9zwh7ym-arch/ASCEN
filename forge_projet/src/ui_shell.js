@@ -727,6 +727,14 @@ function dismissSheet(){ if(sheetBack()) return; if(!sheetDismissGuard()) closeS
 })();
 let suppressSheetClick = 0;
 
+// une liste repliée (<details>) s'ouvre et se referme avec le même mouvement que les autres
+document.addEventListener("click", e=>{
+  const sm = e.target.closest && e.target.closest("details>summary"); if(!sm || reducedMotion()) return;
+  const D = sm.parentElement, box = sm.nextElementSibling; if(!box) return;
+  e.preventDefault(); if(D.dataset.busy) return; D.dataset.busy = 1;
+  if(D.open){ D.classList.add("shutting"); fold(box, false, ()=>{ D.open = false; box.getAnimations().forEach(a=>a.cancel()); box.style.cssText = ""; D.classList.remove("shutting"); delete D.dataset.busy; }); }
+  else { D.open = true; fold(box, true, ()=>{ delete D.dataset.busy; }); }
+});
 // ---------- glisser pour changer l'ordre d'une liste ([data-sort]) ----------
 // Maintenir une ligne (≈ ¼ s) la soulève ; elle suit le doigt, les autres s'écartent pour lui faire place ;
 // au lâcher elle se pose dans son créneau, puis la liste est réordonnée (SORTS[nom](de, vers)). Près du bord,
@@ -742,18 +750,18 @@ function sortEnd(cancel){
   sortDropAt = Date.now();
   const R = st.rects, i = st.i, to = cancel ? i : st.to;
   const off = to>i ? (R[to].top+R[to].h) - (R[i].top+R[i].h) : to<i ? R[to].top - R[i].top : 0;
-  st.row.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s";
+  st.row.classList.add("landing");
   st.row.style.transform = `translateY(${off}px)`; st.row.classList.remove("lifted");
   if(cancel) st.rows.forEach(r=>{ if(r!==st.row) r.style.transform = ""; });
   setTimeout(()=>{
     st.rows.forEach(r=>{ r.style.transform = ""; r.style.transition = ""; });
-    st.list.classList.remove("sorting");
+    st.list.classList.remove("sorting"); st.row.classList.remove("landing");
     if(to!==i && SORTS[st.list.dataset.sort]) SORTS[st.list.dataset.sort](i, to);
-  }, 230);
+  }, reducedMotion() ? 0 : 340);
 }
 function sortUpdate(st){
   const dy = st.y - st.y0 + (st.sc.scrollTop - st.s0), R = st.rects, i = st.i;
-  st.row.style.transform = `translateY(${dy}px) scale(1.02)`;
+  st.row.style.transform = `translateY(${dy}px)`;
   const c = R[i].top + R[i].h/2 + dy; let to = i;
   for(let k=i+1; k<R.length; k++) if(c > R[k].top + R[k].h/2) to = k;
   for(let k=i-1; k>=0; k--) if(c < R[k].top + R[k].h/2) to = k;

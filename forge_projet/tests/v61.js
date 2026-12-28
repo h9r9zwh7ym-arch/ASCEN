@@ -75,14 +75,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const goals = await page.evaluate(() => { const d = document.querySelector('#overlay .sheet');
     return { modal: d.getAttribute('aria-modal'), label: (document.getElementById(d.getAttribute('aria-labelledby') || 'x') || {}).textContent, inert: document.querySelector('#app').inert && document.querySelector('.tabbar').inert,
       focus: document.activeElement === d, radios: [...document.querySelectorAll('#overlay .ck-row[role="radio"]')].map(r => r.textContent.trim().split(/\s{2,}|\n/)[0]).length, mini: document.querySelectorAll('#overlay .mini-step').length,
-      hd: parseFloat(getComputedStyle(document.querySelector('#overlay .sheet-body h2.sh')).fontSize), title: parseFloat(getComputedStyle(document.querySelector('#overlay .sheet-hd .t')).fontSize) }; });
+      hd: document.querySelectorAll('#overlay .sheet-body h2.sh').length, title: parseFloat(getComputedStyle(document.querySelector('#overlay .sheet-hd .t')).fontSize) }; });
   await page.click('#overlay .ck-row[data-v="endurance"]'); await wait(300);
   const goal2 = await page.evaluate(() => ({ g: S.goals.overall, on: document.querySelector('#overlay .ck-row.on').dataset.v, aria: document.querySelector('#overlay .ck-row[data-v="endurance"]').getAttribute('aria-checked') }));
   await page.evaluate(() => closeSheet()); await wait(450);
   const freed = await page.evaluate(() => !document.querySelector('#app').inert && !document.querySelector('.tabbar').inert);
   log('Goals sheet:', JSON.stringify(goals), JSON.stringify(goal2), 'freed', freed);
   if (goals.modal !== 'true' || goals.label !== 'Mes préférences' || !goals.inert || !goals.focus || !freed) fail('feuille modale : rôle, titre, fond inerte, focus');
-  if (goals.radios !== 3 || goals.mini !== 1 || !(goals.hd < goals.title + 0.5) || goal2.g !== 'endurance' || goal2.on !== 'endurance' || goal2.aria !== 'true') fail('Mes préférences : liste à cocher, steppers compacts, en-têtes discrets');
+  if (goals.radios !== 3 || goals.mini !== 1 || goals.hd || goal2.g !== 'endurance' || goal2.on !== 'endurance' || goal2.aria !== 'true') fail('Mes préférences : liste à cocher, steppers compacts, sans en-tête (2.27.0)');
   await page.evaluate(() => openAppearance()); await wait(500);
   const sw = await page.evaluate(() => { const b = document.querySelector('#overlay .switch'); return { role: b.getAttribute('role'), before: b.getAttribute('aria-checked'), pressed: b.hasAttribute('aria-pressed') }; });
   await page.click('#overlay .switch'); await wait(200);

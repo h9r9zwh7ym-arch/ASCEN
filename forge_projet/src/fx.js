@@ -3,6 +3,15 @@
 // animation de lancement de séance. Tout porte sur des éléments HTML (jamais sur
 // l'intérieur des SVG : piège Safari documenté dans Zeste).
 
+// déplier (open) ou replier un bloc : sa hauteur s'ouvre, son contenu apparaît ; done une fois en place
+function fold(el, open, done){
+  const end = ()=>{ if(done) done(); };
+  if(!el || !el.animate || reducedMotion()) return end();
+  const c = getComputedStyle(el), full = { height:el.offsetHeight+"px", paddingTop:c.paddingTop, paddingBottom:c.paddingBottom, opacity:1 }, none = { height:"0px", paddingTop:"0px", paddingBottom:"0px", opacity:0 };
+  el.style.overflow = "hidden"; el.style.minHeight = "0"; el.style.boxSizing = "border-box"; if(!open) el.style.pointerEvents = "none";
+  const a = el.animate(open ? [none, full] : [full, none], { duration:open ? 380 : 300, easing:"cubic-bezier(.32,.72,0,1)", fill:open ? "none" : "forwards" });
+  a.onfinish = a.oncancel = ()=>{ a.onfinish = a.oncancel = null; if(open) el.style.overflow = el.style.minHeight = el.style.boxSizing = ""; end(); };
+}
 function reducedMotion(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 // Retour haptique. Safari sur iPhone ignore navigator.vibrate, et iOS bloque la bascule d'un interrupteur
 // déclenchée par JavaScript (.click()) : seuls les boutons que le doigt touche vibrent, via hxBtn (un <label>

@@ -31,10 +31,7 @@ function obBody(){
     <div class="wz-n">${[2,3,4,5,6].map(n=>`<button class="${n===S.goals.daysPerWeek?"on":""}" data-a="obDays" data-v="${n}">${n}</button>`).join("")}</div>
     <div class="ob-note">2 à 3 séances par semaine suffisent pour progresser. La régularité compte plus que le volume.</div>
     <div class="te-sec">Durée d'une séance</div>
-    <div class="cal-alarm">${[["court","≈ 20 min"],["moyen","≈ 40 min"],["long","≈ 60 min"]].map(([k,l])=>`<button class="chip ${S.goals.sessionLength===k?"on":""}" data-a="obLen" data-v="${k}">${l}</button>`).join("")}</div>
-    <div class="te-sec">Pourquoi t'entraînes-tu ? <span class="ob-opt">facultatif</span></div>
-    <div class="num-field txt"><input id="obWhy" type="text" maxlength="120" enterkeyhint="done" placeholder="Ex. être en forme pour la randonnée d'été" value="${esc(S.settings.why||"")}"></div>
-    <div class="ob-note">ASCEN te le rappellera quand la motivation baisse.</div>`;
+    <div class="cal-alarm">${[["court","≈ 20 min"],["moyen","≈ 40 min"],["long","≈ 60 min"]].map(([k,l])=>`<button class="chip ${S.goals.sessionLength===k?"on":""}" data-a="obLen" data-v="${k}">${l}</button>`).join("")}</div>`;
   const split = WEEK_SPLITS[Math.min(6, Math.max(2, S.goals.daysPerWeek))];
   return `<div class="ob-t2">Ta semaine</div><div class="ob-s2">ASCEN peut créer tes ${split.length} séances et les placer dans la semaine. Chaque jour prévu, ta séance s'affichera directement.</div>
     <div class="group wz-list">${split.map(([type,name,day],i)=>`<div class="row wz-row" style="--k:${i}"><span class="wz-day">${JOURS_COURTS[day]}</span><div class="grow"><div class="t">${esc(name)}</div>${wzSub(name, SESSION_TYPE_MAP[type].n)}</div></div>`).join("")}</div>
@@ -66,7 +63,6 @@ function obDbSum(){
 }
 function obCollect(){
   const n = qs("#obName"); if(n) S.settings.name = n.value.trim();
-  const w = qs("#obWhy"); if(w) S.settings.why = w.value.trim().slice(0,120);
 }
 function obDone(){ S.meta.onboarded = true; save(); }
 Object.assign(ACT, {

@@ -57,13 +57,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('[data-a="obNext"]'); await wait(500);
   await page.click('.ck-row[data-v="force"]'); await wait(300);
   const goal = await page.evaluate(() => ({ on: [...document.querySelectorAll('.ck-row.on')].map(b => b.dataset.v), ck: getComputedStyle(document.querySelector('.ck-row.on .ob-ck')).backgroundColor,
-    off: getComputedStyle(document.querySelector('.ck-row:not(.on) .ob-ck')).backgroundColor, why: getComputedStyle(document.querySelector('#obWhy')).textAlign }));
+    off: getComputedStyle(document.querySelector('.ck-row:not(.on) .ob-ck')).backgroundColor }));
   await page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}03_ob_goal.png` });
   const tint = await tokenRGB(page, '--tint'), tintInk = await tokenRGB(page, '--tint-ink');
   log('Onboarding:', JSON.stringify(ob0), JSON.stringify(eq), JSON.stringify(goal));
   if (!ob0.txt || ob0.align !== 'left' || ob0.fs > 18 || Math.abs(ob0.label - 4) > 1) fail('prénom : champ de texte à gauche, libellé aligné');
   if (!eq.on || eq.aria !== 'true' || eq.ck !== tint || eq.ico !== tintInk) fail('matériel coché visible');
-  if (goal.on.join() !== 'force' || goal.ck !== tint || goal.off === tint || goal.why !== 'left') fail('objectif choisi visible');
+  if (goal.on.join() !== 'force' || goal.ck !== tint || goal.off === tint) fail('objectif choisi visible');
   const obBad = await scan(page, '#overlay'); if (obBad.length) fail('couleurs hors marque au premier lancement : ' + obBad.join(' | '));
   await page.context().close();
 

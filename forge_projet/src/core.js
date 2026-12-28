@@ -26,7 +26,7 @@ function defaultState(){
     deloadLog: [],          // débuts des semaines allégées passées ["AAAA-MM-JJ"]
     medals: {},            // {familleId: {t: palier atteint 0-4, d: {1: iso, 2: iso…}}}
     ascent: { pauses:[], seen:null, descSeen:"", intro:0 }, // ascension (ascent.js) : pauses déclarées (lundis), dernière position vue, dernière descente annoncée
-    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", why:"", sound:true, stretching:false, rest:"normal", beat:true, nextGoal:true, trend:true, appPicks:true, deloadTips:true, thenNow:true, ascLevel:"discrete" }, // why : « ton pourquoi »
+    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", sound:true, stretching:false, rest:"normal", beat:true, nextGoal:true, trend:true, appPicks:true, deloadTips:true, thenNow:true, ascLevel:"discrete" },
     meta: { createdAt: new Date().toISOString(), prCount:0 },
   };
 }
@@ -367,7 +367,7 @@ function normalizeState(parsed){
     merged.body = (Array.isArray(parsed.body)?parsed.body:[]).filter(e=>e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && e.kg>=20 && e.kg<=400).sort((a,b)=>a.d<b.d?-1:1);
     // réglages : même type que la valeur par défaut ; les textes-codes (thème, niveau…) restent des
     // mots simples (ils finissent dans des classes et attributs) ; seul le prénom est libre (échappé)
-    const coerce = (obj, def)=>{ for(const k in obj){ const dv = def[k], v = obj[k]; if(dv===undefined || k==="name" || k==="why") continue;
+    const coerce = (obj, def)=>{ for(const k in obj){ const dv = def[k], v = obj[k]; if(dv===undefined || k==="name") continue;
       if(typeof dv==="number"){ const n = Number(v); obj[k] = isFinite(n) ? n : dv; }
       else if(typeof dv==="boolean") obj[k] = v===true || v===false ? v : dv;
       else if(typeof dv==="string") obj[k] = typeof v==="string" && /^[\w-]{0,40}$/.test(v) ? v : dv;
@@ -377,7 +377,6 @@ function normalizeState(parsed){
     { const m = Math.round(+merged.goals.weekMinutes/15)*15; if(Number.isFinite(m) && merged.goals.weekMinutes) merged.goals.weekMinutes = Math.min(900, Math.max(30, m)); else delete merged.goals.weekMinutes; }
     merged.goals.exoCount = Math.min(12, Math.max(0, Math.round(merged.goals.exoCount)||0));
     merged.settings.name = String(merged.settings.name||"").slice(0,40);
-    merged.settings.why = String(merged.settings.why||"").slice(0,120);
     if(merged.settings.avatar!=null && !/^[a-z]{2,12}$/.test(String(merged.settings.avatar))) delete merged.settings.avatar;
     merged.templates.forEach(t=>{ if(!safeId(t.id)) t.id = uid(); });
     merged.targets.forEach(t=>{ if(!safeId(t.id)) t.id = uid(); });
@@ -567,9 +566,6 @@ function daysBetween(a,b){ return dayNum(b)-dayNum(a); }
 const REST_SCALE = { court:.7, normal:1, long:1.35 };
 function restFor(def){ return Math.max(20, Math.round((def.restSec||90)*(REST_SCALE[S.settings.rest]||1)/5)*5); }
 function daysSinceLastSession(){ const s = S.sessions[S.sessions.length-1]; return s ? daysBetween(s.date, todayISO()) : null; }
-// « ton pourquoi » rappelé quand on revient après quelques jours sans séance
-const WHY_AFTER_DAYS = 4;
-function whyReminder(){ const w = (S.settings.why||"").trim(), g = daysSinceLastSession(); return w && g!=null && g>=WHY_AFTER_DAYS && !(S.draft && S.draft.startedAt) ? w : ""; }
 // une date ne change jamais de semaine : résultat mis en cache (appelé des milliers de fois
 // par les statistiques et les trophées)
 const WEEK_CACHE = new Map();

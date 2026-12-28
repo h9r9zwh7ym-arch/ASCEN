@@ -98,7 +98,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.hc-nav[data-d="1"]'); await wait(500);
   if (await page.evaluate(() => document.querySelector('.hc-title b').textContent) !== hist.title) fail('mois suivant');
 
-  // 4. Profil (2.18.0) : sept lignes et À propos, ni ascension ni trophées répétés ; Sauvegarde ; Motivation avec « Ton pourquoi »
+  // 4. Profil (2.18.0) : sept lignes et À propos, ni ascension ni trophées répétés ; Sauvegarde ; Motivation
   await page.evaluate(() => switchTab('profil')); await wait(800);
   const prof = await page.evaluate(() => { const v = document.querySelector('#v-profil');
     return { who: v.querySelector('.pf-me').textContent.trim(), rows: [...v.querySelectorAll('.group .row .t')].map(t => t.textContent), about: !!v.querySelector('[data-a="openAbout"]'), tr: !!v.querySelector('[data-a="openTrophies"]'), txt: v.textContent }; });
@@ -120,8 +120,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (data.t !== 'Sauvegarde' || !/Sauvegarder mes données/.test(data.txt) || !/Restaurer une sauvegarde/.test(data.txt) || !/Réinitialiser toutes les données/.test(data.txt)) fail('Sauvegarde');
   await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('#v-profil [data-a="openObjectif"]'); await wait(600); await page.click('#objBody [data-a="openMotivation"]'); await wait(700);
-  const why = await page.evaluate(() => (document.querySelector('#overlay .sheet:not(.sheet-kept) [data-a="editWhy"]') || {}).textContent || '');
-  if (!/Ton pourquoi/.test(why) || !/Rando d'été/.test(why)) fail('« Ton pourquoi » dans Motivation');
+  const why = await page.evaluate(() => (document.querySelector('#overlay .sheet:not(.sheet-kept) .prefs-body') || {}).textContent || '');
+  if (!/Prochain cap/.test(why) || /pourquoi|Rando/.test(why)) fail('Motivation, sans « Ton pourquoi » (2.27.0)');
   await page.evaluate(() => closeSheet()); await wait(400);
 
   // 5. Apparence : trois vignettes (radio), « Séance en sombre » à part, verrouillée avec le thème Sombre
