@@ -4,7 +4,9 @@
 // plus dans la carte. « Changer » ouvre la liste des séances ; « Modifier », dans le détail, ouvre l'éditeur
 // (tpl_editor.js). « Ajuster » (séance de l'app) prend tout l'écran, puis « OK » rend les anneaux.
 
-const homeMode = ()=>S.settings.todayTab==="proposal" ? "proposal" : "custom";
+// la séance de l'app, seulement si on la veut (Profil, Mes séances) ; un programme importé reste toujours possible
+const proposalOk = ()=>appPicksOn() || (S.draft ? S.draft.source==="imported" : (S.importedProgram||[]).length>0);
+const homeMode = ()=>S.settings.todayTab==="proposal" && proposalOk() ? "proposal" : "custom";
 function renderTodayPreview(draft){
   const mode = homeMode();
   if(mode==="proposal" && propAdjust) return `<div class="navbar"><div class="nb-title">Ta séance</div></div><div class="content home editing">
@@ -60,11 +62,11 @@ function weekTitle(s){
   return [s.n ? (left===1 ? "Plus qu'une séance" : `Encore ${left} séances`) : left===1 ? "Une séance cette semaine" : `${left} séances cette semaine`,
     days.length>=left ? capFr(listFr(days.slice(0, left).map(dayName))) : !rest ? "Nouvelle semaine demain" : rest===1 && !done ? "Dernier jour de la semaine" : `Il reste ${nb(rest, "jour")}`];
 }
-const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Minutes", s.min, s.minGoal, 2], ["Muscles", s.mus, VOL_GROUPS.length, 3]]
+const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Minutes", s.min, s.minGoal, 2], ["Muscles", s.mus, s.musGoal, 3]]
   .map(([n, v, of, c])=>`<span class="hm-f"><span><i class="pt c${c}"></i>${n}</span><b>${v}<em>/${of}</em></b></span>`).join("");
 function homeWeekHTML(){
   const s = weekStats(), [t, sub] = weekTitle(s), k = s.streak;
-  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}${k>=2 ? `, ${k} semaines d'affilée` : ""}. Voir ma semaine">
+  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}${k>=2 ? `, ${k} semaines d'affilée` : ""}. Voir ma semaine">
       <span class="hm-hd"><span class="hm-tt"><span class="hm-t">${t}</span><span class="hm-s">${sub}</span></span><span class="chev">${icon("chev")}</span></span>
       <span class="hm-a"><span class="hm-r"><svg id="homeRing" class="ring" aria-hidden="true"></svg>
         <span class="hm-c">${k>=2 ? `<b>${k}</b><span>semaines<br>d'affilée</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
@@ -80,7 +82,7 @@ function homeRingDraw(root){
   const s = weekStats(), scene = ringWeek(s), sig = JSON.stringify(scene), R = homeRing = new Ring(svg);
   if(reducedMotion() || (ringSeen && ringSeen.sig===sig)){ ringSeen = { sig, scene, n:s.n }; R.set(scene); return; }
   const first = !ringSeen, closed = !first && ringSeen.n<s.goal && s.n>=s.goal;
-  R.set(first ? ringWeek({ goal:s.goal, n:0, min:0, minGoal:1, mus:0 }) : ringSeen.scene);
+  R.set(first ? ringWeek({ goal:s.goal, n:0, min:0, minGoal:1, mus:0, musGoal:1 }) : ringSeen.scene);
   const go = ()=>{
     if(homeRing!==R || !svg.isConnected) return;
     if(!homeSeen()){ setTimeout(go, 250); return; }
@@ -188,8 +190,8 @@ function weekSheetHTML(){
   return `<div class="hs-sub">Du ${fmtDate(s.key).replace(/^\D+/, "")} au ${fmtDate(addDaysISO(s.key, 6)).replace(/^\D+/, "")}</div>${weekDaysHTML()}
     ${one("Séances", s.n, s.goal, 1, left<=0 ? "C'est fait pour cette semaine." : days.length ? `Il reste ${listFr(days.map(dayName))}.` : "")}
     ${one("Temps", minTxt(s.min), minTxt(s.minGoal), 2, more>0 ? `Il reste ${minTxt(more)}.` : "C'est fait pour cette semaine.")}
-    ${one("Muscles", s.mus, VOL_GROUPS.length, 3, `Un muscle compte à partir de ${MUSCLE_MIN} séries.`)}
-    <div class="wms">${s.zones.map(weekMuscleHTML).join("")}</div>
+    ${one("Muscles", s.mus, s.musGoal, 3, `${s.musOwn==="pick" ? "Tes muscles prioritaires" : s.musOwn==="rest" ? "Sans tes muscles à éviter" : "Un muscle compte"}${s.musOwn ? "," : ""} à partir de ${MUSCLE_MIN} séries.`)}
+    <div class="wms">${s.mine.map(weekMuscleHTML).join("")}</div>
     <button class="lnk" data-a="progressGo" data-v="muscles">Voir la carte du corps</button>
     <div class="group wk-goal">${kvRow('data-a="openObjectif" data-child="1"', "Objectif de la semaine")}</div>
     ${nextGoalHTML()}`;
@@ -210,13 +212,13 @@ Object.assign(ACT, {
       <div class="sheet-body hs-body"><div class="hs-sub">${h.tag ? `<span class="hero-tag">${esc(h.tag)}</span>` : ""}<span class="hero-meta">${h.when ? capFr(h.when)+", " : ""}${heroMeta(h)}</span></div>
         <div class="group hero-list">${h.rows.map(e=>{ const d = EXO_MAP[e.id]; return !d ? "" : `<button class="hl-row" data-a="showExoInfo" data-id="${d.id}" aria-label="${esc(d.n)}, ${esc(e.dose)} : voir la fiche">${exoIcon(d)}<span class="hl-txt"><span class="t">${esc(d.n)}</span><span class="s">${esc(e.dose)}</span>${e.why ? `<span class="w">${esc(e.why)}</span>` : ""}</span></button>`; }).join("")}</div>
         ${why ? `<p class="hs-why">${esc(why)}</p>` : ""}
-        <div class="hs-act">${imp ? `<button class="btn secondary" data-a="dropImported">Revenir à la suggestion automatique</button>` : ""}<button class="btn secondary" ${h.edit[1]}>${h.edit[0]}</button></div></div>`, { restore:()=>ACT.openHero() });
+        <div class="hs-act">${imp ? `<button class="btn secondary" data-a="${appPicksOn() ? "dropImported" : "csMine"}">${appPicksOn() ? "Revenir à la suggestion automatique" : "Revenir à mes séances"}</button>` : ""}<button class="btn secondary" ${h.edit[1]}>${h.edit[0]}</button></div></div>`, { restore:()=>ACT.openHero() });
   },
   openTip(){
     const t = homeTip(); if(!t){ closeSheet(); return; }
     if(t.k==="miss") return tipSheet("Séance manquée", t.m.t.n, `Prévue ${JOURS[parseISO(t.m.iso).getDay()]}. Une séance décalée vaut bien mieux qu'une séance sautée.`,
       [["La faire aujourd'hui", `data-a="missCatchUp" data-id="${t.m.t.id}"`], ["Laisser passer", `data-a="missSkip"`]]);
-    if(t.k==="why") return tipSheet("Ton pourquoi", t.t, `${daysSinceLastSession()} jours sans séance\u00a0: une seule suffit pour reprendre le fil.`, [["Séance express, 10 min", `data-a="startExpress"`]]);
+    if(t.k==="why") return tipSheet("Ton pourquoi", t.t, `${daysSinceLastSession()} jours sans séance\u00a0: une seule suffit pour reprendre le fil.`, [appPicksOn() ? ["Séance express, 10 min", `data-a="startExpress"`] : ["Choisir une séance", `data-a="chooseSession"`]]);
     if(t.k==="rewind") return tipSheet("Rewind", t.t, `Revis ${t.r.kind==="year" ? "ton année" : "ton mois"} en une minute.`, [["Lancer", `data-a="openRewind" data-kind="${t.r.kind}" data-key="${t.r.key}"`], ["Plus tard", `data-a="recapLater"`]]);
     if(t.k==="force") return tipSheet("À reprendre", t.da.label, `${t.da.m.days} jours sans séance${t.da.pct>0 ? `, force estimée −${t.da.pct}\u00a0%` : ". L'indice de force commence à baisser"}.`, [["Voir ma force", `data-a="progressGo" data-v="force"`]]);
     if(deloadActive()){ const day = Math.min(DELOAD.days, deloadDay());

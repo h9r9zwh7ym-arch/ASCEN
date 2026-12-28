@@ -87,6 +87,13 @@ function ringLive(draft, idx, rest, tour){
     const n = tour==null ? Math.min(dn(x), x.sets.length-1) : tour, due = draft.exos.filter(e=>e.sets.length>n);
     ringSegs(o, "v", Math.max(1, due.length), due.map(e=>dn(e)>n ? 1 : 0), RG_MID, 2);
   } else if(x) ringSegs(o, "v", x.sets.length, dn(x), RG_MID, 2);
+  // en teinte légère, sous l'arc plein : ce que l'exercice en cours va remplir (en circuit : sa série de ce tour)
+  const done = x ? dn(x) : 0, left = x ? x.sets.length-done : 0;
+  if(tour==null && left>0){
+    const circ = circuitMode() && draft.exos.length>1, seg = o["v"+(circ ? draft.exos.filter(e=>e.sets.length>done).indexOf(x) : done)+"t"];
+    o.hs = ringA(RG_OUT, c.done/c.total, (c.done+(circ ? 1 : left))/c.total, "h1");
+    if(seg) o.hv = { ...seg, c:"h2" };
+  }
   if(rest!=null){ o.rt = ringA(RG_REST, 0, 1, "pn"); o.rf = ringA(RG_REST, 0, ringClamp(rest, 0, 1), "cn"); }
   return o;
 }
@@ -96,7 +103,7 @@ function liveScene(){
   const d = S.draft, i = Math.min(liveFocusIdx, d.exos.length-1);
   if(warmPending(d)){
     const W = d.warm, o = ringLive(d, 0, W.end ? (W.end-Date.now())/1000/W.moves[W.i][1] : 1);
-    for(const k in o) if(k[0]==="v") delete o[k];
+    for(const k in o) if(k[0]==="v" || k[0]==="h") delete o[k];
     return ringSegs(o, "v", W.moves.length, W.i, RG_MID, 2);
   }
   if(hold && hold.exi===i) return ringLive(d, i, hold.phase==="prep" ? 1 : 1-(Date.now()-hold.t0)/1000/hold.target);

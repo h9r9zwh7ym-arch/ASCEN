@@ -6,12 +6,17 @@
 
 // ---------- ce que la semaine compte ----------
 const MUSCLE_MIN = 3;   // séries depuis lundi pour qu'un muscle compte (moitié pour un muscle secondaire)
+// Les muscles que l'anneau attend : ceux que tu priorises (Mes préférences) ; sinon tous, sauf ceux à éviter
+function ringMuscles(){
+  const e = S.goals.emphasis||{}, all = VOL_GROUPS.map(([id])=>id), pick = all.filter(id=>e[id]==="prioriser"), rest = all.filter(id=>e[id]!=="eviter");
+  return pick.length ? { ids:pick, own:"pick" } : rest.length && rest.length<all.length ? { ids:rest, own:"rest" } : { ids:all, own:"" };
+}
 function weekStats(wk){
   const now = weekKey(todayISO()), key = wk || now;
   return memo("weekStats:"+key+todayISO(), ()=>{
     const ss = S.sessions.filter(s=>weekKey(s.date)===key), n = ss.length, goal = S.goals.daysPerWeek||3;
-    const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6));
-    return { key, n, goal, min, minGoal:weekMinGoal(), mus:zones.filter(z=>z.sets>=MUSCLE_MIN).length, zones, streak:streakInfo().n, sessions:ss };
+    const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6)), rm = ringMuscles(), mine = zones.filter(z=>rm.ids.includes(z.id));
+    return { key, n, goal, min, minGoal:weekMinGoal(), mus:mine.filter(z=>z.sets>=MUSCLE_MIN).length, musGoal:mine.length, musOwn:rm.own, mine, zones, streak:streakInfo().n, sessions:ss };
   });
 }
 // minutes d'une séance ; sans durée enregistrée (séance ajoutée à la main), 2 min 30 par série
@@ -49,7 +54,7 @@ function ringWeek(s, g){
   g = g || [RG_OUT, RG_MID, RG_IN];
   const o = ringSegs({}, "s", s.goal, s.n, g[0], 1, g[3]);
   o.vt = ringA(g[1], 0, 1, "p2"); o.vf = ringA(g[1], 0, ringClamp(s.min/s.minGoal, 0, 1), "c2");
-  o.mt = ringA(g[2], 0, 1, "p3"); o.mf = ringA(g[2], 0, ringClamp(s.mus/VOL_GROUPS.length, 0, 1), "c3");
+  o.mt = ringA(g[2], 0, 1, "p3"); o.mf = ringA(g[2], 0, ringClamp(s.mus/s.musGoal, 0, 1), "c3");
   return o;
 }
 // tracés fixes (petits anneaux) : les fonds d'abord, les remplissages par-dessus
@@ -70,7 +75,7 @@ class Ring {
     for(const k in this.el) if(!this.cur[k]){ this.el[k].remove(); delete this.el[k]; }
     for(const k in this.cur){
       const c = this.cur[k]; let e = this.el[k];
-      if(!e){ e = this.el[k] = document.createElementNS("http://www.w3.org/2000/svg", "path"); e.dataset.k = k; (k.endsWith("f") ? this.front : this.back).append(e); }
+      if(!e){ e = this.el[k] = document.createElementNS("http://www.w3.org/2000/svg", "path"); e.dataset.k = k; if(k[0]==="h") this.front.prepend(e); else (k.endsWith("f") ? this.front : this.back).append(e); }
       e.setAttribute("d", ringArc(c.r, c.a, Math.min(c.b, 1))); e.setAttribute("stroke-width", c.w.toFixed(2)); e.style.stroke = `var(--${c.c})`; e.style.opacity = c.o;
     }
   }

@@ -191,11 +191,12 @@ function wkClimb(el){
 let tplBack = false;
 function tplMark(){ tplBack = !!qs("#overlay .my-tpls"); }
 function tplLeave(ids){ if(!tplBack){ closeSheet(); return; } tplBack = false; ACT.openMyTpls({ ids }); }
+const tplWizHTML = ()=>appPicksOn() ? `<button class="row tap" data-a="weekWizard">${sfIcon("sparkles", "orange")}<span class="grow t">Programme de la semaine</span></button>` : "";
 function templatesHTML(){
-  const wiz = appPicksOn() ? `<button class="row tap" data-a="weekWizard">${sfIcon("sparkles", "orange")}<span class="grow t">Programme de la semaine</span></button>` : "";
   return `${S.templates.length ? `<div class="group">${S.templates.map(t=>`<button class="row tap tpl-row" data-a="tplOpenEditor" data-id="${t.id}">${tplIcon(t)}<span class="grow"><span class="t">${esc(t.n)}</span><span class="s">${tplMeta(t)}</span></span><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`
     : `<p class="tpl-none">Prépare une séance une fois, elle t'attendra à l'accueil.</p>`}
-    <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${wiz}</div>`;
+    <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${tplWizHTML()}</div>
+    <div class="group">${swRow("Séances créées par l'app", appPicksOn(), "toggleAppPicks")}</div>`;
 }
 
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?
@@ -237,7 +238,7 @@ renderPickerSheet.isPicker = true;
 function infoContext(){
   if(picker && sheetStack.some(f=>f && f.isPicker)) return "picker";
   if(S.draft && S.draft.startedAt) return "live";
-  if(S.settings.todayTab==="proposal" && S.draft && currentTab==="today") return "proposal";
+  if(homeMode()==="proposal" && S.draft && currentTab==="today") return "proposal";
   return "custom";
 }
 function infoAddButton(id, small){
@@ -532,9 +533,10 @@ Object.assign(ACT, {
     const row = (a, ic, t, sub, on, id)=>`<button class="row tap cs-row" data-a="${a}"${id ? ` data-id="${id}"` : ""}${on ? ' aria-current="true"' : ""}>${ic}<span class="grow"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ""}</span>${on ? `<span class="cs-on">${icon("check")}</span>` : ""}</button>`;
     const mine = S.templates.map(t=>row("csTemplate", tplIcon(t), esc(t.n), tplMeta(t), t.id===cur, t.id));
     if(own) mine.unshift(row("csMine", tplIcon(S.custom), esc(S.custom.name||"Ma séance"), tplMeta({ exos:S.custom.exos }), cur==="mine"));
-    const more = [row("csCompose", sfIcon("pencil", "blue"), "Composer une séance"), row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min, tout le corps"), row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Le type, la zone et la durée")];
+    const more = [row("csCompose", sfIcon("pencil", "blue"), "Composer une séance")];
+    if(appPicksOn()) more.push(row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min, tout le corps"), row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Le type, la zone et la durée"));
     if(prop && draft.source!=="imported") more.push(row("csRegen", sfIcon("sparkles", "orange"), draft.tailored ? "Autre séance sur mesure" : "Autre proposition", draft.tailored ? "Mêmes critères, d'autres exercices" : ""));
-    else if(appPicksOn() && !prop) more.push(row("csApp", sfIcon("sparkles", "orange"), "Laisse l'app choisir"));
+    else if(proposalOk() && !prop) more.push(row("csApp", sfIcon("sparkles", "orange"), appPicksOn() ? "Laisse l'app choisir" : "Programme importé"));
     openSheet(`<div class="sheet-hd"><span class="t" id="ovTitle">Choisir une séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body cs-body">${mine.length ? `<div class="group">${mine.join("")}</div><h2 class="sh">Une autre séance</h2>` : ""}<div class="group">${more.join("")}</div></div>`, { restore:()=>ACT.chooseSession() });
   },

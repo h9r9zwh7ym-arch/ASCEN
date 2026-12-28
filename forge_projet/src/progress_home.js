@@ -76,7 +76,7 @@ function pgWeekKeys(){
   const cur = weekKey(todayISO()), n = Math.min(PG_WEEKS, Math.floor(daysBetween(weekKey(firstSessionDate()), cur)/7)+1);
   return Array.from({ length:Math.max(1, n) }, (_, i, L=Math.max(1, n))=>addDaysISO(cur, -7*(L-1-i)));
 }
-const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${minTxt(s.min)}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}` : "Aucune séance";
+const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${minTxt(s.min)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}` : "Aucune séance";
 const pgWeekHTML = key=>`<b>${key===weekKey(todayISO()) ? "Cette semaine" : pgSpan(key)}</b> <span>${pgWeekSum(weekStats(key))}</span>`;
 function pgWeeksHTML(){
   const keys = pgWeekKeys(), now = keys[keys.length-1]; if(keys.length<2) return "";   // la première semaine est déjà sur l'accueil

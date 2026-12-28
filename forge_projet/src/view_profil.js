@@ -53,8 +53,7 @@ function sessionPrefsHTML(){
       <div class="row"><div class="grow"><div class="t">Vibrations</div></div>${hapticSwitch()}</div></div>
     <div class="group"><button class="row tap" data-a="deloadHow">
         <div class="grow"><div class="t">Semaine allégée</div><div class="s">${deloadActive() ? `En cours, jour ${Math.min(DELOAD.days, deloadDay())} sur ${DELOAD.days}` : S.settings.deloadTips===false ? "Pas de conseil automatique" : "Conseillée au bon moment"}</div></div>
-        <span class="chev">${icon("chev")}</span></button>
-      ${swRow("Suggestions de l'app", appPicksOn(), "toggleAppPicks", "Suggestions de l'app dans Ma séance")}</div>`;
+        <span class="chev">${icon("chev")}</span></button></div>`;
 }
 function motivHTML(){
   return `<div class="group"><button class="row tap" style="width:100%" data-a="editWhy" data-from="motiv">
@@ -670,7 +669,9 @@ Object.assign(ACT, {
     changed();   // le résumé du profil suit à la fermeture de la feuille
   },
   toggleAppPicks(d, el){
-    S.settings.appPicks = !appPicksOn(); el.classList.toggle("on", S.settings.appPicks); el.setAttribute("aria-pressed", S.settings.appPicks);
+    S.settings.appPicks = !appPicksOn(); el.classList.toggle("on", S.settings.appPicks); el.setAttribute("aria-checked", S.settings.appPicks);
+    const wiz = qs('.my-tpls [data-a="weekWizard"]'), add = qs('.my-tpls [data-a="tplNew"]');
+    if(wiz && !S.settings.appPicks) wiz.remove(); else if(!wiz && add) add.insertAdjacentHTML("afterend", tplWizHTML());
     changed(); renderView("today");
   },
   toggleWarmup(d, el){

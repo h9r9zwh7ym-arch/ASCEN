@@ -1,4 +1,4 @@
-APP_VERSION 2.24.0 · cache sw.js forge-v122 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.25.0 · cache sw.js forge-v123 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -17,6 +17,8 @@ App web de suivi de musculation à domicile pour iPhone, un seul fichier HTML, p
   - maquette (Artifact) avant code pour tout changement visuel important ; attendre la validation ;
   - reconstruire, lancer les tests concernés, ne jamais affirmer un rendu non vérifié ;
   - chaque livraison : incrémenter `APP_VERSION` et `CACHE` (sw.js racine), build, commit, push ;
+
+**2.25.0** : « Séances créées par l'app » (`settings.appPicks`, Profil, Mes séances ; avant « Suggestions de l'app » dans Pendant la séance) coupe tout ce que l'app compose : proposition, express, sur mesure, programme de la semaine, muscles oubliés (`proposalOk`, `home.js` ; un programme importé reste possible). L'anneau Muscles vise tes muscles « Prioriser », sinon tous sauf « À éviter » (`ringMuscles`, `rings.js` ; `weekStats` rend `musGoal`, `musOwn`, `mine`). Anneau de séance : arcs `hs`/`hv` (`--h1`, `--h2`), la part que l'exercice en cours va remplir (en circuit, sa série du tour).
 
 ## 2. Cap design de YaYa
 

@@ -62,7 +62,7 @@ function mmLevel(sets){ return sets>0 ? .4 + .6*Math.min(1, sets/STIM.high) : 0;
 function weekMuscleMapHTML(){
   const w = weekStats(), rows = w.zones.slice().sort((a, b)=>b.sets-a.sets), max = Math.max(STIM.high, ...rows.map(r=>r.sets)), lv = {}, tips = {}, n = v=>`${fmtDec(v)} série${v>=2 ? "s" : ""}`;
   rows.forEach(r=>{ lv[r.id] = mmLevel(r.sets); tips[r.id] = `${r.n} : ${n(r.sets)}`; });
-  return `<div class="pg-force"><div class="pg-v">${w.mus}<em>/${rows.length}</em></div><p class="pg-leg">muscles travaillés cette semaine</p></div>
+  return `<div class="pg-force"><div class="pg-v">${w.mus}<em>/${w.musGoal}</em></div><p class="pg-leg">${w.musOwn==="pick" ? "muscles prioritaires" : "muscles"} travaillés cette semaine</p></div>
     <div class="mm-card">${muscleMapSVG(lv, tips, { cls:"mm-week", mono:true, label:"Muscles travaillés cette semaine" })}</div>
     <div class="wv-list">${rows.map(r=>`<div class="wv-row${r.sets>=MUSCLE_MIN ? " ok" : ""}"><span class="wv-n">${esc(r.n)}</span><span class="wv-track"><i style="width:${(r.sets/max*100).toFixed(0)}%"></i></span><span class="wv-v">${r.sets ? n(r.sets) : "–"}</span></div>`).join("")}</div>
     ${stimLagging().length && appPicksOn() ? `<div class="btnrow"><button class="btn secondary" data-a="stimSession">Séance pour les muscles oubliés</button></div>` : ""}
