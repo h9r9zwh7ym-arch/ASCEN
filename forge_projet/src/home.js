@@ -86,7 +86,7 @@ function homeRingDraw(root){
     if(homeRing!==R || !svg.isConnected) return;
     if(!homeSeen()){ setTimeout(go, 250); return; }
     ringSeen = { sig, scene, n:s.n };
-    R.to(scene, { d:1100, r:k=>k[0]==="s" ? parseInt(k.slice(1), 10)*90 : k[0]==="v" ? 140 : 260 }).then(()=>{ if(closed && homeRing===R) R.burst(); });
+    R.to(scene, { d:1100, r:k=>k[0]==="s" ? parseInt(k.slice(1), 10)*90 : k[0]==="v" ? 140 : 260 }).then(end=>{ if(end && closed && homeRing===R){ R.hit(Object.keys(R.cur).filter(k=>/^s\d+f$/.test(k))); R.burst(); } });
   };
   go();
 }

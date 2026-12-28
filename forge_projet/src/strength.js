@@ -238,7 +238,7 @@ Object.assign(ACT, {
     openSheet(`<div class="sheet-hd"><span class="t">Comment c'est calculé</span></div><div class="sheet-body how-body">
       <div class="how-st st-${st.c}"><span class="tr-dot"></span><div><b>${st.n}</b><p>${st.d}</p></div></div>
       <h3>Ta force sur un exercice</h3>
-      <p>On part de ta meilleure série de la séance et on estime ton 1RM, la charge maximale que tu pourrais soulever une fois. Le calcul combine les formules d'Epley et de Brzycki, fiables jusqu'à 10 répétitions. Les répétitions que tu gardes en réserve sont prises en compte.</p>
+      <p>On part de ta meilleure série de la séance et on estime ton 1RM, la charge maximale que tu pourrais soulever une fois. Le calcul combine les formules d'Epley et de Brzycki, fiables jusqu'à 10 répétitions.</p>
       <p>Au poids du corps, seules les répétitions changent. Passer de 10 à 20 pompes représente donc +25 % de force, pas +100 %. Avec ton poids renseigné dans Profil, Objectif, les pompes sont comptées en kilos. En gainage, 3 secondes valent une répétition.</p>
       <h3>Ta progression</h3>
       <p>Pour chaque muscle, on compare ton niveau actuel à celui de tes deux premières séances. Ton niveau actuel correspond à ta meilleure performance des 12 dernières semaines.</p>

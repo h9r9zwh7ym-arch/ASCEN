@@ -98,7 +98,7 @@ Object.assign(ACT, {
     const rows = weekVolume(), under = rows.filter(r=>r.sets<STIM.min).map(r=>r.n), twice = rows.filter(r=>r.freq>=2).length;
     openSheet(`<div class="sheet-hd"><span class="t">Comment c'est compté</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body how-body">
       <h3>Ce qui est compté</h3>
-      <p>Chaque série terminée compte <b>1</b> pour le muscle principal et <b>½</b> pour les muscles secondaires, comme les triceps au développé couché. Une série facile, avec 3 répétitions ou plus en réserve, compte moitié moins. ${goalValueText()} Les étirements ne comptent pas.</p><p>Touche un muscle pour voir sa moyenne sur les 4 dernières semaines.</p>
+      <p>Chaque série terminée compte <b>1</b> pour le muscle principal et <b>½</b> pour les muscles secondaires, comme les triceps au développé couché. ${goalValueText()} Les étirements ne comptent pas.</p><p>Touche un muscle pour voir sa moyenne sur les 4 dernières semaines.</p>
       <h3>Les repères</h3>
       <p>Un muscle compte dans l'anneau à partir de <b>${MUSCLE_MIN} séries</b>. À partir de <b>${STIM.min} séries</b> par semaine, le gain de muscle devient mesurable. Au-delà de <b>${STIM.high} séries</b>, il continue mais ralentit. Pour la force seule, environ 3 séries par semaine suffisent.</p>
       <h3>Ta semaine</h3>

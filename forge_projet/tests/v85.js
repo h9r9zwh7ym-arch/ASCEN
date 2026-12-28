@@ -121,8 +121,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (!(rk.rf > .8 && rk.rf < 1)) fail('le repos se vide dans le même anneau');
     if (r.go !== '−15 Passer le repos +15' || r.solid) fail('au repos : −15, « Passer le repos », +15, sans bouton noir');
     if (r.over > 0 || r.small.length || r.bottom < 10) fail(`le repos tient sur un écran (${r.small})`);
-    const ef = await p.evaluate(() => { const b = [...document.querySelectorAll('.ef-opts button')]; b[1].click(); return { q: document.querySelector('.sx-line').innerText.trim(), l: b.map(x => x.innerText.trim()), on: b.map(x => x.getAttribute('aria-pressed')).join(), v: S.draft.exos[0].sets[0].effort }; });
-    log('Ressenti :', JSON.stringify(ef)); if (ef.q !== 'Tu aurais pu en faire encore' || ef.l.join('|') !== '0|1 ou 2|3 ou plus' || ef.on !== 'false,true,false' || ef.v !== 2) fail('« Tu aurais pu en faire encore » : 0, 1 ou 2, 3 ou plus');
+    if (r.line || r.steps) fail(`au repos : plus de question (${r.line} ${r.steps})`);
     const t0 = await p.evaluate(() => restState.endAt); await act(p, '.sx-go [data-d="15"]'); const t1 = await p.evaluate(() => restState.endAt); if (t1 - t0 !== 15000) fail('+15 : quinze secondes de plus');
     await act(p, '.sx-skip'); await wait(900); const n = await look(p), nk = await kids(p); log('Série suivante :', JSON.stringify([n.head, n.centre, n.go]), JSON.stringify(nk));
     if (!/Exercice 2 sur 4 Rowing/.test(n.head) || nk.rf || !/Valider/.test(n.go)) fail('repos passé : l\'exercice suivant, sans l\'anneau du repos');

@@ -808,7 +808,7 @@ Object.assign(ACT, {
       closeSheet(); changed();
     }});
   },
-  pickerSets(d){ if(!picker) return; picker.sets = Math.max(1, Math.min(8, (picker.sets||3) + (+d.d||0))); const sp = qs(".pk-sets .mini-step span"); if(sp) sp.textContent = picker.sets; sfx("step", +d.d>0); },
+  pickerSets(d){ if(!picker) return; picker.sets = Math.max(1, Math.min(8, (picker.sets||3) + (+d.d||0))); const sp = qs(".pk-sets .mini-step>span"); if(sp) sp.textContent = picker.sets; sfx("step", +d.d>0); },
   // nombre de séries d'un exercice en cours (menu « … ») : jamais moins que les séries déjà faites, ni que 1
   focusSets(d){
     const ex = S.draft && S.draft.exos[+d.exi]; if(!ex) return;
@@ -817,7 +817,7 @@ Object.assign(ACT, {
     else { if(ex.sets.length<=Math.max(1, done)) return; const k = ex.sets.map(s=>s.done).lastIndexOf(false); if(k<0) return; ex.sets.splice(k, 1); }
     ex.targetSets = ex.sets.length; completeShown = false;
     sfx("step", +d.d>0); haptic(6); save(); refreshFocusRegion();
-    const sp = qs('#overlay .fm-sets .mini-step span'); if(sp) sp.textContent = ex.sets.length;
+    const sp = qs('#overlay .fm-sets .mini-step>span'); if(sp) sp.textContent = ex.sets.length;
     qsa('#overlay .fm-sets [data-a="focusSets"]').forEach(b=>{ b.disabled = +b.dataset.d<0 ? ex.sets.length<=Math.max(1, done) : ex.sets.length>=12; });
   },
   swapExoOpen(d){
@@ -955,14 +955,6 @@ Object.assign(ACT, {
     if(hold.phase==="prep"){ clearInterval(holdTimer); hold = null; refreshFocusRegion(); return; }
     holdFinish((Date.now()-hold.t0)/1000);
   },
-  setEffort(d, el){
-    const src = restState && restState.src; if(!src) return;
-    const st = S.draft.exos[src.exi] && S.draft.exos[src.exi].sets[src.si]; if(!st) return;
-    const v = +d.v; st.effort = st.effort===v ? 0 : v;
-    const box = el && el.closest(".ef-opts");
-    if(box) qsa("button", box).forEach(b=>{ const on = +b.dataset.v===st.effort; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-    sfx("seg"); haptic(6); save();
-  },
   swapHarder(d){
     const i = +d.idx, ex = S.draft.exos[i]; if(!ex || !ex.harder || !EXO_MAP[ex.harder]) return;
     const h = EXO_MAP[ex.harder];
@@ -1079,8 +1071,8 @@ Object.assign(ACT, {
       startRestTimer(S.draft.express ? Math.min(45, restFor(def)) : restFor(def), def.n, over ? ni : exi, over, { exi, si });
     } else stopRestTimer();
     save();
-    refreshFocusRegion();
-    if(st.pr && liveRing) liveRing.burst();
+    // le segment prend son élan, l'anneau de la séance le suit ; à l'arrivée, l'impact (le gain apparaît au même instant)
+    refreshFocusRegion({ d:RING_HIT, e:ringPush, r:k=>k[0]==="s" ? 90 : 0, hit:{ over, rec:!!st.pr, all:ni<0 } });
     // dernière série : l'annonce passée, la séance se termine toute seule (pas de bouton de plus)
     if(ni<0) setTimeout(()=>{ if(S.draft && S.draft.startedAt && !liveCounts(S.draft).left) finalizeSession(); }, G.until-Date.now());
   },

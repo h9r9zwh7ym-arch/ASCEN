@@ -1,5 +1,5 @@
 // ================= INITIALISATION =================
-const APP_VERSION = "2.20.0";
+const APP_VERSION = "2.22.0";
 const COPYRIGHT = `© ${new Date().getFullYear()} Yannick Wahler. Tous droits réservés.`;
 
 // séance en sombre (réglage, actif par défaut) : pendant la séance, l'écran passe en sombre quel que
@@ -60,12 +60,16 @@ function syncStatusBarNow(nudge){
     // le bandeau n'a plus de couleur pleine : l'app passe sous la barre d'état (voile et flou en CSS)
     let m = document.querySelector('meta[name="theme-color"]:not([media])');
     if(!m){ document.querySelectorAll('meta[name="theme-color"]').forEach(x=>x.remove()); m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); }
-    // app installée avec barre fondue : la barre d'état ne prend plus cette couleur, mais iOS 26 s'en sert pour
-    // la bande qu'il laisse sous la page (au-dessus du trait d'accueil) : celle de la barre d'onglets, sauf
-    // sous une feuille ouverte (fond de la feuille)
+    // ancienne icône à barre fondue : la page passe dessous, theme-color ne sert qu'au bas de l'écran
     const inst = window.navigator.standalone===true && !(typeof legacyStatusBar==="function" && legacyStatusBar());
-    const tc = inst ? (statusDim ? base : under) : hex;
+    const tc = inst ? base : hex;
     if(m.content!==tc) m.content = tc;
+    // iOS 26 ignore theme-color : il prend la couleur du premier élément fixe touché tout en haut (à 4 px), et peut
+    // la garder. Le voile d'une feuille laissait ainsi une barre grise. #sbtop, toujours devant, de la couleur de
+    // la page, est ce qu'il lit à chaque fois (plus de 10 px de haut, sinon WebKit l'ignore). Pas sous une barre fondue.
+    let top = document.getElementById("sbtop");
+    if(!top){ top = document.createElement("div"); top.id = "sbtop"; top.setAttribute("aria-hidden","true"); document.body.appendChild(top); }
+    top.hidden = inst; if(top.style.backgroundColor!==hex) top.style.backgroundColor = hex;
   }catch(e){}
 }
 // iOS 26 (app installée, barre fondue) : la page peut s'arrêter avant le bas de l'écran. On mesure un

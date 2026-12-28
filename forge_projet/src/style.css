@@ -954,7 +954,6 @@ h2.sh button.more::after{content:none}
 .exo-stage{width:168px;height:168px;margin:0 auto 12px;border-radius:40px;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--rc,var(--tint)) 22%,var(--bg2)),var(--bg2) 72%);box-shadow:inset 0 0 0 .5px var(--sep);display:grid;place-items:center;animation:badgePop .5s cubic-bezier(.32,1.4,.4,1)}
 .exo-anim{width:142px;height:142px;overflow:visible}
 .exo-anim .ea-env{fill:none;stroke:var(--label3);stroke-width:1.1;stroke-linecap:round}
-.exo-anim .ea-body{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .exo-anim .ea-load{fill:var(--label)}
 .exo-anim .ea-plate{fill:none;stroke:var(--label);stroke-width:1.05}
 .exo-anim .ea-handle{fill:none;stroke:var(--label);stroke-width:.85}
@@ -1056,7 +1055,7 @@ h2.sh button.more::after{content:none}
 /* exercice favori */
 .rw-stage{width:190px;height:190px;border-radius:48px;background:rgba(255,255,255,.14);display:grid;place-items:center;margin:6px 0 4px;--rc:#fff}
 .rw-stage .exo-anim{width:160px;height:160px}
-.rw-stage .exo-anim .ea-body{stroke:#fff}.rw-stage .exo-anim .ea-head{fill:#fff}.rw-stage .exo-anim .ea-env{stroke:rgba(255,255,255,.45)}.rw-stage .exo-anim .ea-load{fill:#1b1b1b}.rw-stage .exo-anim .ea-plate,.rw-stage .exo-anim .ea-handle,.rw-stage .exo-anim .ea-db,.rw-stage .exo-anim .ea-wheel,.rw-stage .exo-anim .ea-spokes{stroke:#1b1b1b}.rw-stage .exo-anim .ea-shadow{fill:#fff}.rw-stage .exo-anim .ea-band{stroke:#fff}
+.rw-stage .exo-anim .ea-body{fill:#fff}.rw-stage .exo-anim .ea-head{fill:#fff}.rw-stage .exo-anim .ea-env{stroke:rgba(255,255,255,.45)}.rw-stage .exo-anim .ea-load{fill:#1b1b1b}.rw-stage .exo-anim .ea-plate,.rw-stage .exo-anim .ea-handle,.rw-stage .exo-anim .ea-db,.rw-stage .exo-anim .ea-wheel,.rw-stage .exo-anim .ea-spokes{stroke:#1b1b1b}.rw-stage .exo-anim .ea-shadow{fill:#fff}.rw-stage .exo-anim .ea-band{stroke:#fff}
 .rw-list{width:100%;max-width:340px;margin-top:18px;display:flex;flex-direction:column;gap:8px}
 .rw-list div{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.14);font-weight:600;text-align:left;animation:rwUp .5s calc(.9s + var(--k)*.12s) both}
 .rw-list b{width:22px;opacity:.7}
@@ -1473,6 +1472,9 @@ body.live-focus #restbar{bottom:calc(14px + var(--sab))}
    Sombre et séance : seulement le flou. Hauteur nulle hors iPhone (pas de zone de barre d'état). */
 /* limité à la hauteur de la barre d'état : plus haut, il floutait les titres juste dessous (« Aujourd'hui »,
    nom de la séance) ; flou léger, le voile sombre suffit à garder l'heure lisible */
+/* repère lu par iOS 26 pour colorer la barre d'état : 5 px visibles, de la couleur de la barre (init.js) */
+#sbtop{position:fixed;top:-9px;left:0;right:0;height:14px;z-index:3000;pointer-events:none}
+#sbtop[hidden]{display:none}
 #sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);z-index:45;pointer-events:none;
   background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,.2) 45%,rgba(0,0,0,.06) 80%,rgba(0,0,0,0));
   -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
@@ -2050,10 +2052,6 @@ button.sx-pic:active{transform:scale(.96)}
 .sx-pm svg{width:18px;height:18px}
 .sx-pm:active{background:var(--bg3)}
 .sx-durrow{flex:1;min-width:0;display:flex;flex-direction:column}
-.ef-opts{flex:1;display:flex;gap:8px}
-.ef-opts button{flex:1;height:52px;border-radius:26px;background:var(--bg2);color:var(--label);font-size:var(--fs-body);font-weight:600;transition:background .2s,color .2s,transform .18s}
-.ef-opts button:active{transform:scale(.96)}
-.ef-opts button.on{background:var(--tint);color:var(--on-tint)}
 .sx-steps>.btn{height:52px;border-radius:26px}
 .sx-go{flex:none}
 .sx-go .btn.big{width:100%;height:58px;border-radius:29px;font-size:calc(18rem/17);font-weight:650;letter-spacing:-.01em}
@@ -2070,16 +2068,19 @@ button.sx-pic:active{transform:scale(.96)}
 @keyframes sxL{from{opacity:0;transform:translateX(-32px)}}
 @keyframes sxBeat{0%{transform:scale(1.07)}60%{transform:none}}
 .sx-ex.anim-r{animation:sxR .32s cubic-bezier(.22,.9,.3,1)} .sx-ex.anim-l{animation:sxL .32s cubic-bezier(.22,.9,.3,1)}
-.sx-gain>*{animation:sxPop .34s cubic-bezier(.22,.9,.3,1) backwards} .sx-gain span{animation-delay:.05s}
+@keyframes sxHit{0%{opacity:0;transform:scale(.72)}45%{opacity:1;transform:scale(1.07)}100%{transform:none}}
+.sx-gain>*{animation:sxHit .42s .3s cubic-bezier(.22,.9,.3,1) backwards} .sx-gain span{animation:sxPop .34s .42s cubic-bezier(.22,.9,.3,1) backwards}
+/* au repos, l'anneau garde exactement la taille qu'il a pendant la série */
+.sx-rest .sx-steps:empty{min-height:52px;margin:8px 0 14px}
 .sx-ring.ending .sx-n.t{animation:sxBeat 1s ease-out infinite} .sx-n.tick{animation:sxBeat .6s ease-out}
 .validate.ready{animation:sxPop .3s cubic-bezier(.22,.9,.3,1)}
 .enter .sx :is(.sx-top,.sx-ex,.sx-c,.sx-line,.sx-steps,.sx-go){animation:sxIn .45s .18s ease-out backwards}
-@media (max-height:700px){.sx-ex{gap:12px} .sx-name{font-size:var(--fs-t3)} .sx-note{-webkit-line-clamp:3;font-size:var(--fs-foot)} .sx-ann{margin:4px 0} .sx-steps{margin:4px 0 10px} .content.sx{padding-bottom:calc(var(--sab) + 12px)}}
+@media (max-height:700px){.sx-ex{gap:12px} .sx-name{font-size:var(--fs-t3)} .sx-note{-webkit-line-clamp:3;font-size:var(--fs-foot)} .sx-ann{margin:4px 0} .sx-steps,.sx-rest .sx-steps:empty{margin:4px 0 10px} .content.sx{padding-bottom:calc(var(--sab) + 12px)}}
 @media (max-height:600px){.sx-top{height:44px} .sx-note{-webkit-line-clamp:2} .sx-go .btn.big,.sx-adj button{height:54px} .sx-ann{min-height:150px}}
-@media (max-width:350px){.content.sx{padding-left:16px;padding-right:16px} .sx-steps{gap:8px} .sx-pm{width:46px} .cap span{font-size:var(--fs-foot)} .sx-line{font-size:var(--fs-sub)} .puce{margin-left:7px;padding:3px 8px;font-size:var(--fs-foot)} .ef-opts button{font-size:var(--fs-sub)} .sx-adj{gap:8px} .sx-adj button{width:60px} .sx-adj .btn.big{padding:0 8px;font-size:var(--fs-body)}}
+@media (max-width:350px){.content.sx{padding-left:16px;padding-right:16px} .sx-steps{gap:8px} .sx-pm{width:46px} .cap span{font-size:var(--fs-foot)} .sx-line{font-size:var(--fs-sub)} .puce{margin-left:7px;padding:3px 8px;font-size:var(--fs-foot)} .sx-adj{gap:8px} .sx-adj button{width:60px} .sx-adj .btn.big{padding:0 8px;font-size:var(--fs-body)}}
 @media (prefers-reduced-motion:reduce){.sx-ex,.sx-gain>*,.sx-n,.puce,.validate,.enter .sx *{animation:none!important}}
 /* le mouvement : une seule couleur, sans zone de muscle plus foncée */
-.exo-anim .ea-body{stroke:var(--tint-ink)}
+.exo-anim .ea-body{fill:var(--tint-ink)}
 .exo-anim .ea-head{fill:var(--tint-ink)}
 
 /* feuille d'actions (Terminer la séance) */
@@ -2156,6 +2157,12 @@ button.sx-pic:active{transform:scale(.96)}
 .ring{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}
 .ring text{fill:var(--label);stroke:none;font:700 80px/1 var(--num);letter-spacing:-.03em;text-anchor:middle}
 .ring-burst path{stroke-width:4;stroke-dasharray:14;animation:ringBurst .95s cubic-bezier(.2,.8,.2,1) both}
+.ring-flash{stroke:#fff;opacity:0;animation:ringFlash .5s ease-out backwards}
+.ring-wave{stroke-width:5;opacity:0;animation:ringWave .6s cubic-bezier(.15,.7,.3,1) backwards}
+.ring-shock{stroke:var(--label);stroke-width:3;opacity:0;animation:ringShock .8s cubic-bezier(.15,.7,.3,1) backwards}
+@keyframes ringFlash{0%{opacity:0}18%{opacity:var(--fl,.75)}100%{opacity:0}}
+@keyframes ringWave{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes ringShock{0%{opacity:.5;transform:none}100%{opacity:0;transform:scale(1.24)}}
 @keyframes ringBurst{0%{stroke-dashoffset:14}45%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-14;opacity:0}}
 .pt{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
 .pt.c1{background:var(--c1)} .pt.c2{background:var(--c2)} .pt.c3{background:var(--c3)}
@@ -2716,6 +2723,8 @@ body.live-focus #restbar.island{bottom:auto}
 /* séries par exercice (feuille d'ajout en séance) et nombre de séries dans le menu « … » de l'exercice */
 .pk-sets{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:var(--fs-sub);color:var(--label2)}
 .menu-list .fm-sets{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:48px}
+.menu-list .fm-sets .mini-step button{display:grid;place-items:center;width:44px;height:38px;padding:0;border:0;font-size:20px;color:var(--label)}
+.menu-list .fm-sets .mini-step>span{min-width:30px;font-size:var(--fs-body)}
 .menu-list .fm-sets>svg{width:19px;height:19px;color:var(--tint-ink);flex:none}
 .menu-list .fm-sets>span{flex:1;font-size:var(--fs-sub);text-align:left;font-weight:600}
 .menu-list button+.fm-sets,.menu-list .fm-sets+button{border-top:.5px solid var(--sep)}
@@ -2728,9 +2737,7 @@ body.live-focus #restbar.island{bottom:auto}
 .av-opt.av-ini span{font-family:var(--display);font-weight:700;font-size:20px;color:var(--tint-ink)}
 .av-opt.av-ini{background:var(--tint-bg)}
 /* silhouette : côté éloigné estompé (profondeur) */
-.exo-anim .ea-far{opacity:.6}
-.exo-anim .ea-torso{fill:var(--tint-ink)}
-.rw-stage .exo-anim .ea-torso{fill:#fff}
+.exo-anim .ea-far{opacity:.42}
 
 /* ---------- séance sur mesure ---------- */
 

@@ -3,7 +3,7 @@ let restState = null; // {endAt, totalSec, label, exoIdx}
 let restInterval = null;
 
 // arrived : le repos s'affiche déjà sur l'exercice qui vient ensuite (pas de nouveau saut à la fin)
-// src : la série qui vient d'être validée (pour noter son ressenti pendant le repos)
+// src : la série qui vient d'être validée (annoncée au centre de l'anneau pendant le repos)
 function startRestTimer(sec, label, exoIdx, arrived, src){
   restState = { endAt: Date.now()+sec*1000, totalSec:sec, label:label||"Repos", exoIdx, arrived:!!arrived, src:src||null };
   renderRestBar();

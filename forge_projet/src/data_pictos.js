@@ -88,7 +88,7 @@ const loadHands = (def, two, rig)=>{
 };
 // roue abdominale : jante, et deux rayons qui tournent quand elle roule (rayon 1,15 : WR dans data_rigs.js)
 const WHEEL_R = 1.15, WHEEL_SPOKES = "M0 0V-1.05M0 0L.91 .52M0 0L-.91 .52";
-const DB_SHAPE = "M-1.45 -1.25V1.25M1.45 -1.25V1.25M-1.45 0H1.45", KB_SHAPE = "M-.95 .85C-.95 -.75 .95 -.75 .95 .85";
+const DB_SHAPE = "M-1.3 -1.05V1.05M1.3 -1.05V1.05M-1.3 0H1.3", KB_SHAPE = "M-.95 .85C-.95 -.75 .95 -.75 .95 .85";
 // angle de l'haltère : perpendiculaire à l'avant-bras (prise marteau : dans son axe)
 function dbAngle(f, w, e, grip){ if(w==="M"){ w = "W"; e = "E"; } const a = Math.atan2(f[w][1]-f[e][1], f[w][0]-f[e][0])/RAD; return grip==="v" ? a : a+90; }
 function bandAnchor(def, f, A, k){
@@ -112,7 +112,7 @@ function loadStatic(def, rig, f, two, sw){
   const r = v=>v.toFixed(2), hands = loadHands(def, two, rig);
   if(kind==="bands"){ out.back = hands.map(k=>{ const a = bandAnchor(def, f, rig.A, k); return a ? `<path d="M${r(f[k][0])} ${r(f[k][1])}L${r(a[0])} ${r(a[1])}" stroke="currentColor" stroke-width="${sw*.42}" stroke-linecap="round" opacity=".7"/>` : ""; }).join(""); return out; }
   if(kind==="barbell"){
-    if(two && !ONE_LOAD.has(def.id)){ const d = barPath(f); out.front = `<path class="pk" d="${d}" stroke-width="${sw*.9+1.4}"/><path d="${d}" stroke="currentColor" stroke-width="${sw*.6}" stroke-linecap="round"/>`; }
+    if(two && !ONE_LOAD.has(def.id)){ const d = barPath(f); out.front = `<path class="pk" d="${d}" stroke-width="${(sw*.5+.7).toFixed(2)}"/><path d="${d}" stroke="currentColor" stroke-width="${(sw*.5).toFixed(2)}" stroke-linecap="round"/>`; }
     else {
       // barre sur le dos (squat) : le disque se décale vers l'arrière pour ne pas disparaître sous la tête
       const dh = Math.hypot(f.W[0]-f.H[0], f.W[1]-f.H[1]), k = dh<3.6 ? (3.6-dh)/(dh||1) : 0, c = [f.W[0]+(f.W[0]-f.H[0])*k, f.W[1]+(f.W[1]-f.H[1])*k];
@@ -121,11 +121,29 @@ function loadStatic(def, rig, f, two, sw){
     return out;
   }
   out.front = hands.map(k=>{ const e = k==="W2" ? "E2" : "E", p = handAt(f, k), x = r(p[0]), y = r(p[1]);
-    if(kind==="kettlebell") return `<g transform="translate(${x} ${y})"><circle class="pkf" cy="1.9" r="2.15"/><path d="${KB_SHAPE}" fill="none" stroke="currentColor" stroke-width="${sw*.4}"/><circle cy="1.9" r="1.4" fill="currentColor"/></g>`;
+    if(kind==="kettlebell") return `<g transform="translate(${x} ${y})"><circle class="pkf" cy="1.9" r="1.85"/><path d="${KB_SHAPE}" fill="none" stroke="currentColor" stroke-width="${sw*.4}"/><circle cy="1.9" r="1.5" fill="currentColor"/></g>`;
     const t = `translate(${x} ${y}) rotate(${dbAngle(f, k, e, rig.grip).toFixed(1)})`;
-    return `<path class="pk" transform="${t}" d="${DB_SHAPE}" stroke-width="${sw*.58+1.4}"/><path transform="${t}" d="${DB_SHAPE}" stroke="currentColor" stroke-width="${sw*.58}" stroke-linecap="round"/>`;
+    return `<path class="pk" transform="${t}" d="${DB_SHAPE}" stroke-width="${(sw*.5+.7).toFixed(2)}"/><path transform="${t}" d="${DB_SHAPE}" stroke="currentColor" stroke-width="${(sw*.5).toFixed(2)}" stroke-linecap="round"/>`;
   }).join("");
   return out;
+}
+// cadre d'un pictogramme : carré serré autour du corps, de la charge et du décor, pour rester lisible en petit
+function envBox(d, add){
+  let x = 0, y = 0; (d.match(/[a-zA-Z][^a-zA-Z]*/g) || []).forEach(t=>{ const c = t[0], n = (t.slice(1).match(/-?\d*\.?\d+/g) || []).map(Number), rel = c===c.toLowerCase();
+    if(/h/i.test(c)) n.forEach(v=>{ x = rel ? x+v : v; add(x, y, .55); });
+    else if(/v/i.test(c)) n.forEach(v=>{ y = rel ? y+v : v; add(x, y, .55); });
+    else if(!/z/i.test(c)) for(let i=0;i+1<n.length;i+=2){ x = rel ? x+n[i] : n[i]; y = rel ? y+n[i+1] : n[i+1]; add(x, y, .55); } });
+}
+function pictoBox(def, rig, f, two, env){
+  const b = [99, 99, -99, -99], add = (x, y, m)=>{ b[0] = Math.min(b[0], x-m); b[1] = Math.min(b[1], y-m); b[2] = Math.max(b[2], x+m); b[3] = Math.max(b[3], y+m); };
+  ["N","P","K","F","E","W","K2","F2","E2","W2","T","T2"].forEach(k=>{ if(f[k]) add(f[k][0], f[k][1], k==="N" || k==="P" ? 1.45 : .95); });
+  add(f.H[0], f.H[1], HEAD_R); envBox(env, add);
+  const kind = loadKind(def);
+  if(kind && kind!=="bands") loadHands(def, two, rig).forEach(k=>{ const p = handAt(f, k); if(kind==="kettlebell") add(p[0], p[1]+1.9, 2); else add(p[0], p[1], kind==="barbell" ? (two ? 3.6 : 3.4) : 2.5); });
+  if(kind==="bands") loadHands(def, two, rig).forEach(k=>{ const q = bandAnchor(def, f, rig.A, k); if(q) add(q[0], q[1], .5); });
+  if(rig.wheel) add(f.W[0], f.W[1], WHEEL_R);
+  const s = Math.max(15, b[2]-b[0]+.8, b[3]-b[1]+.8);
+  return [(b[0]+b[2]-s)/2, (b[1]+b[3]-s)/2, s, s].map(v=>v.toFixed(2)).join(" ");
 }
 const PICTO_CACHE = new Map();
 function exoPicto(def){
@@ -135,9 +153,10 @@ function exoPicto(def){
   try{
     if(typeof RIGS==="undefined" || !RIGS[def.id]) throw 0;
     const rig = animRig(def), rd = RIGS[def.id], f = rd.icon==="A" ? rig.A : rd.icon==="mid" ? rig.frames[rig.frames.length>>1] : rig.B;
-    const ld = loadStatic(def, rig, f, Math.hypot(f.W[0]-f.W2[0], f.W[1]-f.W2[1])>.6, 2.3);
-    if(rig.wheel) ld.front += `<circle class="pkf" cx="${f.W[0].toFixed(2)}" cy="${f.W[1].toFixed(2)}" r="${WHEEL_R+.9}"/><circle cx="${f.W[0].toFixed(2)}" cy="${f.W[1].toFixed(2)}" r="${WHEEL_R}" fill="currentColor"/>`;
-    svg = `<svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><path d="${rig.env||FLOOR}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".38"/>${ld.back}${bodyStatic(f, 2.15, 1.95, rig.flat, rig.headFront)}${ld.front}</svg>`;
+    // le sol n'apprend rien à cette taille : seul le matériel (banc, barre, mur…) reste
+    const env = (rig.env||FLOOR).split(FLOOR).join(""), two = Math.hypot(f.W[0]-f.W2[0], f.W[1]-f.W2[1])>.6, ld = loadStatic(def, rig, f, two, 2.3);
+    if(rig.wheel) ld.front += `<circle class="pkf" cx="${f.W[0].toFixed(2)}" cy="${f.W[1].toFixed(2)}" r="${WHEEL_R+.5}"/><circle cx="${f.W[0].toFixed(2)}" cy="${f.W[1].toFixed(2)}" r="${WHEEL_R}" fill="currentColor"/>`;
+    svg = `<svg class="picto" viewBox="${pictoBox(def, rig, f, two, env)}" aria-hidden="true">${env ? `<path d="${env}" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".34"/>` : ""}${ld.back}${bodyStatic(f, rig.flat, ld.front)}</svg>`;
   }catch(e){ svg = pictoSVG(pictoKey(def)); }
   PICTO_CACHE.set(def.id, svg);
   return svg;
@@ -345,8 +364,6 @@ const ANIM_VARIANT = {
   montees_genoux:  { base:"cardio", dur:.9, A:{ ...STAND, K:[14.8,12.8], F:[14,17], K2:[12,16.8], F2:[12,20.8], E:[13.8,9.6], W:[15.2,7.6], E2:[10.4,10], W2:[9.6,12.6] }, B:{ ...STAND, K:[12,16.8], F:[12,20.8], K2:[14.8,12.8], F2:[14,17], E:[10.4,10], W:[9.6,12.6], E2:[13.8,9.6], W2:[15.2,7.6] } },
   corde_a_sauter:  { base:"cardio", dur:.7, A:{ ...STAND, K2:[12,16.8], F2:[12,20.8], E:[10.2,10.4], W:[8.8,13.2], E2:[13.8,10.4], W2:[15.2,13.2] }, B:{ H:[12,2.8], N:[12,5.6], P:[12,11.2], K:[12.2,15.4], F:[12.4,19.2], K2:[12.2,15.4], F2:[12.4,19.2], E:[10.2,9], W:[8.8,11.8], E2:[13.8,9], W2:[15.2,11.8] } },
 };
-// muscle principal surligné sur le segment qui travaille (bras pour les triceps, cuisse pour les quadriceps…)
-const FOCUS_SEG = { pect:["N","P",0,.38], dos:["N","P",.05,.7], abdos:["N","P",.4,1], epaules:["N","E",0,.55], triceps:["N","E",.1,1], biceps:["N","E",.1,1], avantbras:["E","W",0,1], quadriceps:["P","K",0,1], ischios:["P","K",0,1], fessiers:["P","K",0,.45], mollets:["K","F",0,.8] };
 function animPose(def){
   let v = ANIM_VARIANT[def.id];
   // like : reprend une autre variante (même mouvement, autre prise ou charge) et la complète
@@ -359,63 +376,47 @@ function animPose(def){
   // envOnly : le décor de la variante remplace celui de la base (banc incliné, au sol…)
   return { env:v.envOnly ? v.env : [base.env||FLOOR, v.env].filter(Boolean).join(""), A, B, dur:v.dur, grip:v.grip };
 }
-// ---------- silhouette (v6) : des calques séparés par un liseré ----------
-// Comme les pictogrammes de signalétique : chaque partie du corps qui passe devant une autre la
-// découpe d'un fin liseré (bras devant le buste ou la tête, jambe devant l'autre), tout est plein,
-// rien n'est transparent. De profil : bras et jambe du fond (teinte atténuée), puis buste, jambe et
-// tête, puis bras du premier plan et charge. Un membre du fond confondu avec celui de devant est
-// retiré (bras) ou légèrement décalé (jambes : on lit deux jambes).
-const BODY_W = { torso:1.5, thigh:1.26, shin:1.0, uarm:1.0, farm:.84, foot:.72 };
-const HEAD_R = 1.8;
-function bodyLayers(F, flat){
-  const f0 = F[0] || F;
-  if(f0.S) return { far:[], base:[["N","P","torso"],["Q","K","thigh"],["K","F","shin"],["Q2","K2","thigh"],["K2","F2","shin"]], top:[["S","E","uarm"],["E","W","farm"],["S2","E2","uarm"],["E2","W2","farm"]], legOff:0, arm2:true };
-  const fr = Array.isArray(F) ? F : [F], same = (a, b)=>fr.every(f=>!f[b] || Math.hypot(f[a][0]-f[b][0], f[a][1]-f[b][1])<.35);
-  const legs2 = !(same("K","K2") && same("F","F2")), arms2 = !(same("E","E2") && same("W","W2"));
-  const ft = !!f0.T;
+// ---------- silhouette (v7) : un corps d'un seul tenant ----------
+// Chaque membre est une capsule qui s'affine (hanche → cheville, épaule → poignet) ; deux segments voisins partagent le
+// même cercle à l'articulation : aucun angle ni trou possible. Trois calques : membres du fond (atténués), corps (tronc,
+// cou, jambe, tête), bras de devant. Le liseré du bras part de zéro à l'épaule et s'ouvre vers le coude : le bras se lit
+// devant le buste sans jamais s'en détacher.
+const BODY_R = { hip:1.2, knee:.9, ankle:.64, toe:.5, sho:.88, elb:.7, wri:.56, chest:1.42, waist:1.14, neck:.64, hipF:1.02, shoF:.95 };
+const HEAD_R = 1.68;
+const mixP = (a, b, t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+// contour d'un segment entre deux cercles ; toujours la même suite de commandes, pour que l'animation puisse l'interpoler
+function capD(a, b, ra, rb){
+  const dx = b[0]-a[0], dy = b[1]-a[1], d = Math.max(Math.hypot(dx, dy), Math.abs(ra-rb)+.02), t = Math.atan2(dy, dx), q = Math.acos((ra-rb)/d);
+  const at = (c, r, s)=>`${(c[0]+Math.cos(t+s*q)*r).toFixed(2)} ${(c[1]+Math.sin(t+s*q)*r).toFixed(2)}`, A = ra.toFixed(2), B = rb.toFixed(2);
+  return `M${at(a, ra, 1)}A${A} ${A} 0 ${ra>rb ? 1 : 0} 1 ${at(a, ra, -1)}L${at(b, rb, -1)}A${B} ${B} 0 ${rb>ra ? 1 : 0} 1 ${at(b, rb, 1)}Z`;
+}
+// quels membres du fond dessiner (un membre confondu avec celui de devant sur tout le mouvement est retiré)
+function bodyLimbs(F, flat){
+  const fr = Array.isArray(F) ? F : [F], front = !!fr[0].S, off = (a, b)=>fr.some(f=>Math.hypot(f[a][0]-f[b][0], f[a][1]-f[b][1])>.35);
+  return { front, flat:!!flat, legs2:!front && (off("K", "K2") || off("F", "F2")), arms2:!front && (off("E", "E2") || off("W", "W2")) };
+}
+const legD = (p, r, m, e, t, hip)=>{ const an = p[e==="F" ? "a" : "a2"] || p[e], R = BODY_R; return capD(r, p[m], hip, R.knee)+capD(p[m], an, R.knee, R.ankle)+(p[t] ? capD(an, p[t], R.ankle, R.toe) : ""); };
+const armD = (r, e, w)=>capD(r, e, BODY_R.sho, BODY_R.elb)+capD(e, w, BODY_R.elb, BODY_R.wri);
+const armHaloD = (r, e, w, g)=>capD(r, e, BODY_R.sho-.12, BODY_R.elb+g)+capD(e, w, BODY_R.elb+g, BODY_R.wri+g);
+// point d'attache du bras, un peu sous la base du cou (dans la poitrine)
+const shoulderAt = (p, second)=>p.S ? mixP(second ? p.S2 : p.S, p.P, .1) : mixP(p.N, p.P, .13);
+// contours des calques (neck : le cou, redessiné par-dessus le liseré de la tête) ; g : largeur du liseré
+function bodyD(p, L, g){
+  const R = BODY_R, sh = shoulderAt(p), sh2 = shoulderAt(p, true), neck = capD(p.N, p.H, R.neck, R.neck);
+  if(L.front) return { neck, far:"", body:capD(sh, mixP(p.Q, p.Q2, .1), R.shoF, R.hipF)+capD(sh2, mixP(p.Q2, p.Q, .1), R.shoF, R.hipF)+capD(sh, sh2, R.shoF, R.shoF)+capD(p.N, p.P, 1.2, 1.2)+neck+legD(p, p.Q, "K", "F", "T", R.hipF)+legD(p, p.Q2, "K2", "F2", "T2", R.hipF),
+    arm:armD(sh, p.E, p.W)+armD(sh2, p.E2, p.W2), halo:armHaloD(sh, p.E, p.W, g)+armHaloD(sh2, p.E2, p.W2, g) };
+  const waist = mixP(p.N, p.P, .62), leg2 = L.legs2 ? legD(p, p.P, "K2", "F2", "T2", R.hip) : "", arm2 = L.arms2 ? armD(sh, p.E2, p.W2) : "";
+  const body = capD(sh, waist, R.chest, R.waist)+capD(waist, p.P, R.waist, R.hip)+neck+legD(p, p.P, "K", "F", "T", R.hip);
   // flat : les deux côtés du corps sont à la même distance (planche latérale vue de face) → même teinte
-  if(flat) return { far:[], base:[...(legs2 ? [["P","K2","thigh"],["K2","F2","shin"]] : []), ["N","P","torso"],["P","K","thigh"],["K","F","shin"], ...(ft ? [["F","T","foot"]] : [])], top:[["N","E","uarm"],["E","W","farm"],["N","E2","uarm"],["E2","W2","farm"]], legOff:0, arm2:true };
-  return { far:[...(legs2 ? [["P","K2","thigh"],["K2","F2","shin"], ...(ft ? [["F2","T2","foot"]] : [])] : []), ...(arms2 ? [["N","E2","uarm"],["E2","W2","farm"]] : [])], base:[["N","P","torso"],["P","K","thigh"],["K","F","shin"], ...(ft ? [["F","T","foot"]] : [])], top:[["N","E","uarm"],["E","W","farm"]], legOff:0, arm2:arms2 };
+  return L.flat ? { neck, far:"", body:body+leg2, arm:arm2+armD(sh, p.E, p.W), halo:armHaloD(sh, p.E, p.W, g)+(L.arms2 ? armHaloD(sh, p.E2, p.W2, g) : "") }
+    : { neck, far:leg2+arm2, body, arm:armD(sh, p.E, p.W), halo:armHaloD(sh, p.E, p.W, g) };
 }
-// point d'un os ; la jambe du fond confondue est décalée vers l'arrière (sens opposé au regard)
-function bonePt(p, k, off){
-  const v = p[k] || p[k.replace("2","")]; if(!v) return null;
-  if(!off || !/2$/.test(k) || !/^[KF]/.test(k)) return v;
-  const face = (p.W[0]-p.N[0]) + (p.F[0]-p.P[0])*.5 >= 0 ? 1 : -1;
-  return [v[0]-face*off, v[1]];
-}
-function boneD(p, a, b, x, off){
-  const A = a==="P" && off ? (()=>{ const q = bonePt(p, "K2", off), P = p.P, k = p.K2||p.K; return [P[0]+(q[0]-k[0]), P[1]]; })() : bonePt(p, a, off), B = bonePt(p, b, off); if(!A || !B) return "";
-  let x1 = A[0], y1 = A[1], x2 = B[0], y2 = B[1];
-  if(a==="N" && b==="P"){ const L = Math.hypot(x2-x1, y2-y1) || 1, ux = (x2-x1)/L, uy = (y2-y1)/L; x1 += ux*1.05; y1 += uy*1.05; x2 -= ux*.55; y2 -= uy*.55; }
-  return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
-}
-// liseré d'un bras : il ne commence qu'à mi-bras, sinon il entaillerait l'épaule d'où il part
-function haloD(p, a, b, x, off){
-  const d = boneD(p, a, b, x, off); if(x!=="uarm") return d;
-  const m = /M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/.exec(d); if(!m) return d;
-  const [x1, y1, x2, y2] = m.slice(1).map(Number), t = .5;
-  return `M${(x1+(x2-x1)*t).toFixed(2)} ${(y1+(y2-y1)*t).toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
-}
-// le tronc en forme : plus large à la poitrine qu'à la taille
-function torsoD(p, sw){
-  const N = p.N, P = p.P; if(!N || !P) return "";
-  const L = Math.hypot(P[0]-N[0], P[1]-N[1]) || 1, ux = (P[0]-N[0])/L, uy = (P[1]-N[1])/L, nx = -uy, ny = ux;
-  // de face : épaules et bassin pleine largeur (les bras partent des bords) ; de profil : poitrine
-  // plus épaisse que la taille
-  const fr = !!p.S, a = [N[0]+ux*(fr ? .75 : 1.1), N[1]+uy*(fr ? .75 : 1.1)], b = [P[0]-ux*(fr ? .1 : .5), P[1]-uy*(fr ? .1 : .5)];
-  const hN = fr ? SHOULDER_W-.3 : sw*.74, hP = fr ? HIP_W+.15 : sw*.5;
-  const pt = (c, h)=>`${(c[0]+nx*h).toFixed(2)} ${(c[1]+ny*h).toFixed(2)}`;
-  return `M${pt(a, hN)}L${pt(b, hP)}L${pt(b, -hP)}L${pt(a, -hN)}Z`;
-}
-// pose figée (petites tuiles) : le liseré est un trait de la couleur de la tuile (--tile)
-function bodyStatic(p, sw, headR, flat, hf){
-  const L = bodyLayers(p, flat), g = .62, w = x=>(sw*BODY_W[x]).toFixed(2);
-  const one = (halo)=>([a, b, x])=>x==="torso"
-    ? `<path d="${torsoD(p, sw)}" ${halo ? `class="pkf pkb" stroke="var(--tile,transparent)" stroke-width="${(sw*.7+g*2).toFixed(2)}"` : `fill="currentColor" stroke="currentColor" stroke-width="${(sw*.7).toFixed(2)}"`} stroke-linejoin="round"/>`
-    : `<path d="${(halo ? haloD : boneD)(p, a, b, x, L.legOff)}" ${halo ? `class="pk pkb" stroke-width="${(+w(x)+g*2).toFixed(2)}"` : `stroke="currentColor" stroke-width="${w(x)}"`}/>`;
-  const head = halo=>`<circle cx="${p.H[0].toFixed(2)}" cy="${p.H[1].toFixed(2)}" r="${(headR+(halo ? g : 0)).toFixed(2)}" ${halo ? `class="pkf pkb"` : `fill="currentColor"`}/>`;
-  return `<g fill="none" stroke-linecap="round">${L.far.length ? `<g opacity=".5">${L.far.map(one(false)).join("")}</g>` : ""}${L.base.map(one(true)).join("")}${L.base.map(one(false)).join("")}${hf ? head(true) : ""}${head(false)}${L.top.map(one(true)).join("")}${L.top.map(one(false)).join("")}</g>`;
+// pose figée (petites tuiles) : liseré de la couleur de la tuile (--tile) ; la charge passe sous la main qui la tient
+const PIC_GAP = .4;
+function bodyStatic(p, flat, load){
+  const D = bodyD(p, bodyLimbs(p, flat), PIC_GAP), c = r=>`cx="${p.H[0].toFixed(2)}" cy="${p.H[1].toFixed(2)}" r="${r.toFixed(2)}"`;
+  // la tête passe devant les bras et la charge : jamais cachée ; son liseré n'entaille pas le cou (redessiné dessus)
+  return `${D.far ? `<path d="${D.far}" fill="currentColor" opacity=".42"/>` : ""}<path d="${D.body}" fill="currentColor"/><path class="pkf" d="${D.halo}"/>${load||""}<path d="${D.arm}" fill="currentColor"/><circle class="pkf pkh" ${c(HEAD_R+PIC_GAP)}/><path d="${D.neck}" fill="currentColor"/><circle ${c(HEAD_R)} fill="currentColor"/>`;
 }
 // ---------- squelette (v3.5) ----------
 // Les poses A et B décrivent des positions d'articulations ; les animer en faisant glisser ces
@@ -452,6 +453,12 @@ function ik2(R, T, L1, L2, hint){
   const ea = Math.atan2(T[1]-pick[1], T[0]-pick[0]);
   return [pick, [pick[0]+Math.cos(ea)*L2, pick[1]+Math.sin(ea)*L2]];
 }
+// jambe en appui : le genou plie toujours vers l'avant du corps, quel que soit l'angle écrit dans la pose
+const kneeBend = (P, K, F)=>((K[0]-P[0])*(F[1]-K[1])-(K[1]-P[1])*(F[0]-K[0]))/(BONE_L.thigh*BONE_L.shin);
+function ikLeg(R, T, hint, side){
+  const s = ik2(R, T, BONE_L.thigh, BONE_L.shin, hint); if(kneeBend(R, s[0], s[1])*side>=0) return s;
+  return ik2(R, T, BONE_L.thigh, BONE_L.shin, [R[0]+s[1][0]-s[0][0], R[1]+s[1][1]-s[0][1]]);
+}
 const ANIM_FRAMES = 8, ANIM_CACHE = new Map();
 let EA_UID = 0;
 // pose écrite en angles (data_rigs.js) → positions ; extrémités posées résolues en cinématique inverse
@@ -482,37 +489,41 @@ function rigSolve(p){
     if(pin[e]){
       // genou vers l'avant, coude vers l'arrière, sauf angle donné
       const hint = ang[m]!==undefined ? o[m] : add(root, (leg ? (face>0 ? 30 : 150) : (face>0 ? 150 : 30))*R, BONE_L[l1]);
-      const s = ik2(root, pin[e], BONE_L[l1], BONE_L[l2], hint); o[m] = s[0]; o[e] = s[1];
+      o[m] = (leg && !p.front ? ikLeg(root, pin[e], hint, legSide(p)) : ik2(root, pin[e], BONE_L[l1], BONE_L[l2], hint)); o[e] = o[m][1]; o[m] = o[m][0];
     }
   });
   o.pin = pin;
   return o;
 }
-// le pied : perpendiculaire au tibia, du côté du devant de la jambe (opposé au pli du genou) ;
-// jambe tendue : vers le devant du corps, ou vers le haut si l'on est allongé sur le dos (sup)
-const FOOT_L = 1.35;
-function footAt(f, r, m, e, A, forced){
-  const R = f[r], K = f[m], F = f[e]; if(!R || !K || !F) return null;
-  const t = [K[0]-R[0], K[1]-R[1]], sl = Math.hypot(F[0]-K[0], F[1]-K[1]) || 1, sv = [(F[0]-K[0])/sl, (F[1]-K[1])/sl];
-  const cr = t[0]*sv[1]-t[1]*sv[0], tl = Math.hypot(t[0], t[1]) || 1;
-  let side = forced;
-  if(!side && Math.abs(cr)/tl > .2) side = cr>0 ? 1 : -1;
-  else if(!side){
-    const face = A.face || 1, tr = [f.N[0]-f.P[0], f.N[1]-f.P[1]];
-    const fr = A.sup ? [0, -1] : [-tr[1]*face, tr[0]*face];
-    side = (sv[1]*fr[0] - sv[0]*fr[1]) >= 0 ? 1 : -1;
+// ---------- pieds ----------
+// Vu d'un côté donné, le devant de la jambe est toujours du même côté du tibia, quelle que soit la pose : « side » vaut +1
+// (corps qui regarde vers la droite) ou -1, pour les deux jambes et tout le mouvement.
+const FOOT_L = 1.4;
+const legSide = p=>(p.sup ? -1 : 1)*(p.face||1);
+const smooth01 = x=>{ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); };
+// pointe (T) et cheville dessinée (a). En l'air : cheville détendue. Au sol : à plat si le tibia est dressé, sur la pointe,
+// talon levé, si la jambe est couchée face au sol, dessus du pied posé si le genou l'est aussi. grounds : hauteurs d'appui.
+function footAt(K, F, side, grounds, kneel, heel){
+  const l = Math.hypot(F[0]-K[0], F[1]-K[1]) || 1, sv = [(F[0]-K[0])/l, (F[1]-K[1])/l], d = [side*sv[1], -side*sv[0]], at = (q, v, k)=>[q[0]+v[0]*k, q[1]+v[1]*k];
+  // jambe couchée face au sol : pointe tendue, sinon le pied traverserait le sol
+  const pt = smooth01((d[1]-.1)/.5)*(.55+.45*smooth01((F[1]-14)/5)), u = [d[0]*(.86-.7*pt)+sv[0]*(.5+.5*pt), d[1]*(.86-.7*pt)+sv[1]*(.5+.5*pt)], n = Math.hypot(u[0], u[1]) || 1;
+  const air = at(F, [u[0]/n, u[1]/n], FOOT_L); let T = air, a = F;
+  const gy = grounds.length ? grounds.reduce((b, y)=>Math.abs(y-F[1])<Math.abs(b-F[1]) ? y : b) : null;
+  if(gy!==null){
+    const h = Math.max(0, gy-F[1]), w = heel ? 1 : 1-smooth01(h/3.4), steep = smooth01((sv[1]-.3)/.4), dy = Math.min(h, FOOT_L*.95);
+    const flat = [F[0]+side*Math.sqrt(FOOT_L*FOOT_L-dy*dy), F[1]+dy];
+    const low = d[1]<=0 ? air : kneel ? [F[0]+(sv[0]<0 ? -1 : 1)*FOOT_L, gy] : at(F, sv, -.3), lowA = d[1]>0 && !kneel ? at(F, d, -.95) : F;
+    T = lerpP(air, lerpP(low, flat, steep), w); a = lerpP(F, lerpP(lowA, F, steep), w);
   }
-  const d = side>0 ? [sv[1], -sv[0]] : [-sv[1], sv[0]];
-  // pointe légèrement vers le bas (cheville détendue)
-  const x = d[0]*.94+sv[0]*.34, y = d[1]*.94+sv[1]*.34, n = Math.hypot(x, y) || 1;
-  return [F[0]+x/n*FOOT_L, F[1]+y/n*FOOT_L];
+  if(T[1]>21) T = [T[0], 21];
+  return [T, a];
 }
 function rigFromData(def, rd){
   const base = animPose(def), A = rigSolve(rd.A), B = rigSolve(rd.B), front = !!(rd.A.front || rd.B.front);
   // angles de chaque os, membres mesurés depuis leur racine (épaule ou hanche en vue de face)
   const angles = o=>{ const g = { t:bAng(o.P, o.N, -Math.PI/2) }; g.h = bAng(o.N, o.H, g.t);
     LIMBS.forEach(([r,m,e])=>{ const root = rootOf(o, r, m.endsWith("2")); g[m] = bAng(root, o[m], Math.PI/2); g[e] = bAng(o[m], o[e], g[m]); }); return g; };
-  const gA = angles(A), gB = angles(B), both = LIMBS.filter(([,,e])=>A.pin[e] && B.pin[e]);
+  const side = front ? 0 : legSide(rd.A), gA = angles(A), gB = angles(B), both = LIMBS.filter(([,,e])=>A.pin[e] && B.pin[e]);
   // arc : le bassin tourne autour d'un point fixe (genou posé, pieds) au lieu d'aller en ligne droite : le membre
   // en appui garde sa longueur sans se plier au milieu du mouvement
   const arc = rd.arc, polar = q=>[Math.atan2(q[1]-arc[1], q[0]-arc[0]), Math.hypot(q[0]-arc[0], q[1]-arc[1])];
@@ -524,7 +535,7 @@ function rigFromData(def, rd){
     const f = { P:hipAt(t) }; f.N = add(f.P, g.t, A.tl+(B.tl-A.tl)*t); f.H = add(f.N, g.h, A.nk+(B.nk-A.nk)*t);
     if(front) frontRoots(f, g.t);
     LIMBS.forEach(([r,m,e,l1,l2])=>{ const root = rootOf(f, r, m.endsWith("2")); f[m] = add(root, g[m], BONE_L[l1]); f[e] = add(f[m], g[e], BONE_L[l2]); });
-    both.forEach(([r,m,e,l1,l2])=>{ const s = ik2(rootOf(f, r, m.endsWith("2")), lerpP(A.pin[e], B.pin[e], t), BONE_L[l1], BONE_L[l2], f[m]); f[m] = s[0]; f[e] = s[1]; });
+    both.forEach(([r,m,e,l1,l2])=>{ const root = rootOf(f, r, m.endsWith("2")), T = lerpP(A.pin[e], B.pin[e], t); const s = r==="P" && !front ? ikLeg(root, T, f[m], side) : ik2(root, T, BONE_L[l1], BONE_L[l2], f[m]); f[m] = s[0]; f[e] = s[1]; });
     // roue abdominale : bras tendus jusqu'à la poignée, la roue posée au sol devant les épaules
     if(rd.wheel){
       const L = BONE_L.uarm+BONE_L.farm-.06, y = A.pin.W[1], dy = y-f.N[1], dx = Math.sqrt(Math.max(0, L*L-dy*dy)), face = rd.A.face||1;
@@ -534,18 +545,15 @@ function rigFromData(def, rd){
   };
   const ease = x=>x*x*(3-2*x), frames = [];
   for(let i=0;i<=ANIM_FRAMES;i++) frames.push(frame(ease(i/ANIM_FRAMES)));
-  // pieds : le côté se décide sur l'image où le genou est le plus plié, puis reste le même partout
-  if(!front) [["K","F","T"],["K2","F2","T2"]].forEach(([m, e, tk])=>{
-    let best = 0, side = 0;
-    frames.forEach(f=>{ const R = f.P, K = f[m], F = f[e], t = [K[0]-R[0], K[1]-R[1]], sl = Math.hypot(F[0]-K[0], F[1]-K[1]) || 1;
-      const cr = (t[0]*(F[1]-K[1])-t[1]*(F[0]-K[0]))/sl/(Math.hypot(t[0], t[1]) || 1); if(Math.abs(cr)>best){ best = Math.abs(cr); side = cr>0 ? 1 : -1; } });
-    frames.forEach(f=>{ f[tk] = footAt(f, "P", m, e, rd.A, best>.2 ? side : 0); });
-    if(best<=.2){ const s0 = frames[0][tk], F0 = frames[0][e]; const v = [s0[0]-F0[0], s0[1]-F0[1]];
-      // jambe tendue : le côté de la première image vaut pour toutes
-      frames.forEach(f=>{ const K = f[m], F = f[e], sl = Math.hypot(F[0]-K[0], F[1]-K[1]) || 1, sv = [(F[0]-K[0])/sl, (F[1]-K[1])/sl];
-        const sd = (sv[0]*v[1]-sv[1]*v[0])>=0 ? 1 : -1; f[tk] = footAt(f, "P", m, e, rd.A, sd); }); }
+  // pieds : hauteurs d'appui = appuis donnés par les poses (heel : talons qui montent, la pointe reste au sol)
+  [["K","F","T","a"],["K2","F2","T2","a2"]].forEach(([m, e, tk, ak], i)=>{
+    const g = rd.heel ? [G] : [A, B].filter(o=>o.pin[e]).map(o=>o.pin[e][1]).concat(frames.some(f=>f[m][1]>19.2 && f[e][1]>19.8) ? [G] : []);
+    // de face : pieds légèrement ouverts, s'ils sont posés
+    if(front){ if(A.pin[e] && B.pin[e] && Math.abs(Math.sin(gA.t))>.7) frames.forEach(f=>{ f[tk] = [f[e][0]+(i ? .7 : -.7), Math.min(21, f[e][1]+.1)]; }); return; }
+    const kneel = A[m][1]>19.2 && A[e][1]>19.2;
+    frames.forEach(f=>{ const r = footAt(f[m], f[e], side, g, kneel, rd.heel); f[tk] = r[0]; f[ak] = r[1]; });
   });
-  return { env:rd.env || FLOOR, dur:rd.dur || base.dur, grip:rd.grip || base.grip, frames, A:frames[0], B:frames[ANIM_FRAMES], anchor:"P", contacts:both.map(c=>c[2]), two:true, wheel:!!rd.wheel, flat:!!rd.flat, headFront:!!rd.headFront };
+  return { env:rd.env || FLOOR, dur:rd.dur || base.dur, grip:rd.grip || base.grip, frames, A:frames[0], B:frames[ANIM_FRAMES], anchor:"P", contacts:both.map(c=>c[2]), two:true, wheel:!!rd.wheel, flat:!!rd.flat };
 }
 function animRig(def){
   if(ANIM_CACHE.has(def.id)) return ANIM_CACHE.get(def.id);
@@ -585,15 +593,12 @@ function exoAnimSVG(def){
   const animT = (type, fn)=> reduce ? "" : `<animateTransform attributeName="transform" type="${type}" values="${seq.map(fn).join(";")}" keyTimes="${kt}" dur="${dur}" repeatCount="indefinite"/>`;
   const r2 = v=>v.toFixed(2);
   const pose = animPose(def), two = rig.two ? Math.hypot(F[0].W[0]-F[0].W2[0], F[0].W[1]-F[0].W2[1])>.6 : !!(pose.A.W2 || pose.B.W2);
-  const seg = FOCUS_SEG[def.muscles[0]];
-  // (la zone travaillée n'est plus surlignée sur le corps : la carte des muscles de la fiche la montre)
-  const focus = "";
   // matériel : suit la main (translation) et l'avant-bras (rotation, angles déroulés sans saut de 360°)
   const kind = loadKind(def), hands = loadHands(def, two, rig);
   const unwrap = arr=>{ for(let i=1;i<arr.length;i++){ while(arr[i]-arr[i-1]>180) arr[i] -= 360; while(arr[i]-arr[i-1]<-180) arr[i] += 360; } return arr; };
   const follow = (k, inner)=>`<g transform="translate(${r2(handAt(F[0],k)[0])} ${r2(handAt(F[0],k)[1])})">${animT("translate", f=>r2(handAt(f,k)[0])+" "+r2(handAt(f,k)[1]))}${inner}</g>`;
   // halo : même forme, plus épaisse, pour découper le liseré dans les calques du dessous
-  const H = (w, halo)=>(w+(halo ? 1 : 0)).toFixed(2);
+  const H = (w, halo)=>(w+(halo ? .7 : 0)).toFixed(2);
   const loadSVG = halo=>!kind ? "" : kind==="bands"
     ? (halo ? "" : hands.map(k=>{ const pt = f=>bandAnchor(def, f, rig.A, k); if(!pt(F[0])) return ""; const d = f=>{ const a = pt(f); return `M${r2(f[k][0])} ${r2(f[k][1])}L${r2(a[0])} ${r2(a[1])}`; };
         return `<path class="ea-band" d="${d(F[0])}">${anim("d", d)}</path>`; }).join(""))
@@ -614,25 +619,19 @@ function exoAnimSVG(def){
   // calques : le fond (membres éloignés), le corps (buste, jambe, tête), le premier plan (bras, charge) ;
   // chaque calque est découpé par un liseré autour de ce qui passe devant lui (masques : marche sur
   // n'importe quel fond, dégradé de la fiche compris)
-  const L = bodyLayers(F, rig.flat), sw = 2, gap = .5, id = "ea"+(++EA_UID);
-  const bone = (cls, halo)=>([a, b, x])=>x==="torso"
-    ? `<path${cls ? ` class="ea-torso"` : ""} d="${torsoD(F[0], sw)}" stroke-width="${(sw*.7+(halo ? gap*2 : 0)).toFixed(2)}">${anim("d", f=>torsoD(f, sw))}</path>`
-    : `<path d="${(halo ? haloD : boneD)(F[0], a, b, x, L.legOff)}" stroke-width="${(sw*BODY_W[x]+(halo ? gap*2 : 0)).toFixed(2)}">${anim("d", f=>(halo ? haloD : boneD)(f, a, b, x, L.legOff))}</path>`;
+  const L = bodyLimbs(F, rig.flat), gap = .36, id = "ea"+(++EA_UID), D = new Map(F.map(f=>[f, bodyD(f, L, gap)]));
+  const layer = (k, cls)=>`<path${cls ? ` class="${cls}"` : ""} d="${D.get(F[0])[k]}">${anim("d", f=>D.get(f)[k])}</path>`;
   const head = halo=>`<circle${halo ? "" : ` class="ea-head"`} cx="${r2(F[0].H[0])}" cy="${r2(F[0].H[1])}" r="${(HEAD_R+(halo ? gap : 0)).toFixed(2)}">${anim("cx", f=>r2(f.H[0]))}${anim("cy", f=>r2(f.H[1]))}</circle>`;
-  const fx = /^[NE]/.test(seg ? seg[0] : "") && (seg[0]!=="N" || seg[1]==="E") ? "top" : "base";
-  const halos = list=>`<g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round">${list}</g>`;
-  const hf = !!rig.headFront, topHalo = L.top.map(bone(false, true)).join("") + loadSVG(true) + wheelSVG(true) + (hf ? head(true) : "");
-  const baseHalo = L.base.map(bone(false, true)).join("") + (rig.headFront ? "" : head(true));
   const box = `x="-12" y="-12" width="48" height="48"`;
-  const mask = (mid, list)=>`<mask id="${id}${mid}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/>${halos(list)}</mask>`;
+  const mask = (mid, list)=>`<mask id="${id}${mid}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/><g fill="#000" stroke="#000" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${list}</g></mask>`;
+  // la tête découpe les bras et la charge ; les bras et la charge découpent le corps
   return `<svg class="exo-anim" viewBox="0 0 24 24" aria-label="Animation du mouvement">
-    <defs>${mask("t", topHalo)}${L.far.length ? mask("f", baseHalo+topHalo) : ""}</defs>
+    <defs>${mask("t", layer("halo")+loadSVG(true)+wheelSVG(true))}${mask("h", head(true))}</defs>
     ${shadow}<path class="ea-env" d="${rig.env||FLOOR}"/>
-    ${L.far.length ? `<g class="ea-body ea-far" mask="url(#${id}f)">${L.far.map(bone(false)).join("")}</g>` : ""}
-    <g mask="url(#${id}t)"><g class="ea-body">${L.base.map(bone(true)).join("")}</g>${hf ? "" : head(false)}${fx==="base" ? focus : ""}</g>${hf ? head(false) : ""}
-    <g class="ea-body">${L.top.map(bone(false)).join("")}</g>${fx==="top" ? focus : ""}
-    ${wheelSVG(false)}
-    ${loadSVG(false)}
+    ${D.get(F[0]).far ? `<g class="ea-body ea-far">${layer("far")}</g>` : ""}
+    <g class="ea-body" mask="url(#${id}t)">${layer("body", "ea-torso")}</g>
+    <g mask="url(#${id}h)">${wheelSVG(false)}${loadSVG(false)}<g class="ea-body">${layer("arm")}</g></g>
+    <g class="ea-body">${layer("neck")}</g>${head(false)}
   </svg>`;
 }
 

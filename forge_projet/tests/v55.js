@@ -61,12 +61,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(350);
   log('Menu / fiche:', menu, info); if (!menu || !info) fail('« ••• » et fiche au toucher');
 
-  // 4. valider : la série annoncée, puis le repos (ce qui vient ensuite, décompte, ±15 s, ressenti, passer)
+  // 4. valider : la série annoncée, puis le repos (ce qui vient ensuite, décompte, ±15 s, passer)
   await page.click('[data-a="validateSet"]'); await wait(400); const said = await page.evaluate(() => (document.querySelector('.sx-gain b') || {}).textContent); await wait(1900);
   const rest = await page.evaluate(() => ({ ring: !!document.querySelector('.sx-ring'), sub: document.querySelector('#ringSub').textContent, up: (document.querySelector('.sx-x small') || {}).textContent, still: !!document.querySelector('.sx-c.gain'),
     adj: document.querySelectorAll('.sx-adj button:not(.sx-skip)').length, eff: document.querySelectorAll('.ef-opts button').length, skip: (document.querySelector('.sx-skip') || {}).textContent }));
   log('Rest screen:', said, JSON.stringify(rest)); await shot('02_rest');
-  if (!/Série faite|Record|\+/.test(said || '') || rest.still || !rest.ring || rest.sub !== 'Repos' || rest.adj !== 2 || rest.eff !== 3 || rest.up !== 'Ensuite' || rest.skip !== 'Passer le repos') fail('écran de repos');
+  if (!/Série faite|Record|\+/.test(said || '') || rest.still || !rest.ring || rest.sub !== 'Repos' || rest.adj !== 2 || rest.eff !== 0 || rest.up !== 'Ensuite' || rest.skip !== 'Passer le repos') fail('écran de repos');
 
   // 5. fin du repos : « C'est reparti » un court instant, puis la série suivante
   await page.evaluate(() => { restState.endAt = Date.now() + 300; }); await wait(700);

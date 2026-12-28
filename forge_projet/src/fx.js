@@ -30,7 +30,7 @@ const RIPPLE_SEL = ".btn,.hero-go,.type-chip,.spill,.tc-head,.sec-h,.navbtn,.val
 document.addEventListener("pointerdown", e=>{
   if(reducedMotion()) return;
   const b = e.target.closest && e.target.closest(RIPPLE_SEL);
-  if(!b || b.disabled) return;
+  if(!b || b.disabled || b.closest(".mini-step")) return;   // − et + : pas d'onde (le chiffre bouge déjà)
   const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height)*2.2;
   const w = document.createElement("span");
   w.className = "ripple";

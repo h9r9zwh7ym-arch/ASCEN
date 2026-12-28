@@ -68,11 +68,13 @@ const ringPaths = o=>Object.keys(o).sort((a, b)=>(a.endsWith("f") ? 1 : 0)-(b.en
 const RG_MINI = [[126, 30], [90, 17], [66, 17], 14];
 const ringMini = s=>`<svg class="ring" viewBox="-142 -142 284 284" aria-hidden="true">${ringPaths(ringWeek(s, RG_MINI))}</svg>`;
 
-const ringSoft = t=>1-Math.pow(1-t, 4), ringSpring = t=>t>=1 ? 1 : 1-Math.exp(-7.5*t)*(Math.cos(7*t)+7.5/7*Math.sin(7*t));
+// ringSoft : se pose en douceur ; ringPush : prend son élan et arrive franchement (la série validée, suivie d'un impact)
+const ringSoft = t=>1-Math.pow(1-t, 4), ringPush = t=>t*t*(3-2*t);
+const ringAt = (r, t)=>[r*Math.sin(t*TAU), -r*Math.cos(t*TAU)];
 class Ring {
   constructor(svg){
-    svg.setAttribute("viewBox", "-140 -140 280 280"); svg.innerHTML = "<g></g><g></g><g></g>";
-    [this.back, this.front, this.fete] = svg.children; this.svg = svg; this.cur = {}; this.el = {};
+    svg.setAttribute("viewBox", "-140 -140 280 280"); svg.innerHTML = "<g></g><g></g><g></g><g></g>";
+    [this.back, this.front, this.tips, this.fete] = svg.children; this.svg = svg; this.cur = {}; this.el = {}; this.grown = [];
   }
   draw(){
     for(const k in this.el) if(!this.cur[k]){ this.el[k].remove(); delete this.el[k]; }
@@ -82,34 +84,59 @@ class Ring {
       e.setAttribute("d", ringArc(c.r, c.a, Math.min(c.b, 1))); e.setAttribute("stroke-width", c.w.toFixed(2)); e.style.stroke = `var(--${c.c})`; e.style.opacity = c.o;
     }
   }
-  stop(){ cancelAnimationFrame(this.raf); const f = this.done; this.done = null; if(f) f(); }
+  // la promesse de « to » dit si le mouvement est allé au bout (true) ou s'il a été coupé
+  stop(end){ cancelAnimationFrame(this.raf); if(this.tips.firstChild) this.tips.textContent = ""; const f = this.done; this.done = null; if(f) f(!!end); }
+  // la tête lumineuse qui mène chaque arc en train d'avancer : une traînée claire, un halo, un cœur blanc
+  drawTips(list){
+    let h = "";
+    list.forEach(([c, e])=>{ if(e<=.02) return; const [x, y] = ringAt(c.r, c.b), p = `cx="${x.toFixed(2)}" cy="${y.toFixed(2)}"`;
+      [.06, .038, .018].forEach(l=>{ h += `<path d="${ringArc(c.r, Math.max(c.a, c.b-l), c.b)}" stroke-width="${c.w.toFixed(1)}" style="stroke:#fff" opacity="${(.14*e).toFixed(2)}"/>`; });
+      h += `<circle ${p} r="${(c.w*(.62+.34*e)).toFixed(1)}" style="fill:var(--${c.c})" opacity="${(.3*e).toFixed(2)}"/><circle ${p} r="${(c.w*.27).toFixed(1)}" fill="#fff" opacity="${(.95*e).toFixed(2)}"/>`; });
+    this.tips.innerHTML = h;
+  }
   set(scene){ this.stop(); this.cur = clone(scene); this.draw(); }
   // glisse vers une scène : o.d durée, o.e courbe, o.r(clé) retard d'un arc. Rend une promesse (toujours tenue).
   to(scene, o){
     o = o || {}; this.stop();
-    if(reducedMotion() || document.hidden){ this.set(scene); return Promise.resolve(); }
+    if(reducedMotion() || document.hidden){ this.set(scene); return Promise.resolve(false); }
     const from = this.cur, goal = clone(scene), d = o.d||800, ease = o.e||ringSoft;
     const list = [...new Set([...Object.keys(from), ...Object.keys(goal)])].map(k=>{ const x = from[k], y = goal[k];
       return !y ? [k, x, { ...x, o:0 }] : x ? [k, x, y] : [k, { ...y, o:0, ...(k.endsWith("f") ? { b:y.a } : {}) }, y]; });
+    // les arcs qui se remplissent (pas le décompte du repos) : ils ont une tête lumineuse, et l'impact les éclaire
+    this.grown = list.filter(([k, x, y])=>k.endsWith("f") && k!=="rf" && y.o && y.b-x.b>.004 && Math.abs(y.a-x.a)<.2).map(([k])=>k);
     const t0 = performance.now(), end = d+Math.max(0, ...list.map(([k])=>o.r ? o.r(k) : 0));
     return new Promise(ok=>{
       this.done = ok;
       const step = t=>{
-        const n = {};
+        const n = {}, tips = [];
         list.forEach(([k, x, y])=>{ const u = ringClamp((t-t0-(o.r ? o.r(k) : 0))/d, 0, 1), v = ease(u), m = (p, q)=>p+(q-p)*v;
-          n[k] = { r:m(x.r, y.r), w:m(x.w, y.w), a:m(x.a, y.a), b:m(x.b, y.b), c:y.c, o:ringClamp(x.o+(y.o-x.o)*Math.min(1, u*1.6), 0, 1) }; });
-        this.cur = n; this.draw();
-        if(t-t0<end && this.svg.isConnected) this.raf = requestAnimationFrame(step); else { this.cur = goal; this.draw(); this.stop(); }
+          n[k] = { r:m(x.r, y.r), w:m(x.w, y.w), a:m(x.a, y.a), b:m(x.b, y.b), c:y.c, o:ringClamp(x.o+(y.o-x.o)*Math.min(1, u*1.6), 0, 1) };
+          if(this.grown.includes(k) && n[k].b-n[k].a>.002) tips.push([n[k], Math.min(1, u*6)*Math.min(1, (1-v)*7)]); });
+        this.cur = n; this.draw(); this.drawTips(tips);
+        if(t-t0<end && this.svg.isConnected) this.raf = requestAnimationFrame(step); else { this.cur = goal; this.draw(); this.stop(true); }
       };
       this.raf = requestAnimationFrame(step);
     });
   }
-  // un anneau se ferme, un record : des graduations s'ouvrent tout autour
+  // ce qui se joue par-dessus l'anneau, le temps d'un mouvement (ms), puis disparaît
+  play(html, ms){
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.innerHTML = html; this.fete.append(g); setTimeout(()=>g.remove(), ms);
+  }
+  // l'impact : les arcs donnés s'éclairent l'un après l'autre, une onde part de leur tête, l'anneau encaisse
+  hit(keys){
+    if(reducedMotion() || !this.svg.isConnected) return;
+    const arcs = keys.map(k=>this.cur[k]).filter(c=>c && c.b-c.a>.002); if(!arcs.length) return;
+    this.play(arcs.map((c, i)=>{ const [x, y] = ringAt(c.r, c.b), d = `animation-delay:${i*55}ms`;
+      return `<path class="ring-flash" d="${ringArc(c.r, c.a, Math.min(c.b, 1))}" stroke-width="${c.w}" style="--fl:${c.w>15 ? .42 : .75};${d}"/>`
+        + (i===arcs.length-1 && c.b-c.a<.999 ? `<circle class="ring-wave" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(c.w*.8).toFixed(1)}" style="stroke:var(--${c.c});transform-origin:${x.toFixed(2)}px ${y.toFixed(2)}px;${d}"/>` : ""); }).join(""), 700+arcs.length*55);
+    if(this.svg.animate) try{ this.svg.animate([{ transform:"none" }, { transform:"scale(1.028)", offset:.28 }, { transform:"scale(.995)", offset:.64 }, { transform:"none" }], { duration:420, easing:"ease-out" }); }catch(e){}
+  }
+  // un anneau se ferme, un record : une onde et des graduations s'ouvrent tout autour
   burst(){
-    if(reducedMotion()) return;
+    if(reducedMotion() || !this.svg.isConnected) return;
     let h = "";
-    for(let i = 0; i<60; i++){ const s = Math.sin(i/60*TAU), c = -Math.cos(i/60*TAU), l = 144+(i%5 ? 6 : 12);
-      h += `<path d="M${(144*s).toFixed(1)} ${(144*c).toFixed(1)}L${(l*s).toFixed(1)} ${(l*c).toFixed(1)}" style="stroke:var(--${i%5 ? "label" : "c"+(i/5%3+1)})"/>`; }
-    this.fete.innerHTML = `<g class="ring-burst">${h}</g>`; clearTimeout(this.tf); this.tf = setTimeout(()=>{ this.fete.innerHTML = ""; }, 1100);
+    for(let i = 0; i<60; i++){ const [x, y] = ringAt(144, i/60), [u, v] = ringAt(144+(i%5 ? 7 : 15), i/60);
+      h += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${u.toFixed(1)} ${v.toFixed(1)}" style="stroke:var(--${i%5 ? "label" : "c"+(i/5%3+1)});animation-delay:${i%5 ? 40 : 0}ms"/>`; }
+    this.play(`<circle class="ring-shock" r="128"/><g class="ring-burst">${h}</g>`, 1200);
   }
 }

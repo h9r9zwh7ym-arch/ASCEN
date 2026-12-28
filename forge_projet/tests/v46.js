@@ -52,8 +52,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 3. pictogrammes : le matériel se voit (et rien pour une barre fixe)
   const pic = await page.evaluate(() => { const p = id => exoPicto(EXO_MAP[id]);
-    return { db: (p('curl_biceps').match(/M-1.45 -1.25V1.25/g) || []).length / 2, bar: /r="2.1"/.test(p('dc_barre')), front: /stroke-linecap="round"/.test(p('militaire_barre')) && (p('militaire_barre').match(/class="pk"/g) || []).length,
-      kb: /class="pkf"/.test(p('kb_fermier')), band: /opacity=".7"/.test(p('curl_biceps_elastique')), fixed: /r="2.1"|class="pk"/.test(p('rowing_inverse_barre')), one: (p('woodchopper_haltere').match(/M-1.45 -1.25V1.25/g) || []).length / 2,
+    return { db: (p('curl_biceps').match(/M-1.3 -1.05V1.05/g) || []).length / 2, bar: /r="2.1"/.test(p('dc_barre')), front: /stroke-linecap="round"/.test(p('militaire_barre')) && (p('militaire_barre').match(/class="pk"/g) || []).length,
+      kb: /class="pkf"/.test(p('kb_fermier')), band: /opacity=".7"/.test(p('curl_biceps_elastique')), fixed: /r="2.1"|class="pk"/.test(p('rowing_inverse_barre')), one: (p('woodchopper_haltere').match(/M-1.3 -1.05V1.05/g) || []).length / 2,
       nan: EXOS.filter(e => /NaN|undefined/.test(exoPicto(e))).map(e => e.id) }; });
   log('Pictos:', JSON.stringify(pic));
   if (pic.db < 1 || !pic.bar || pic.front !== 1 || !pic.kb || !pic.band || pic.fixed || pic.one !== 1 || pic.nan.length) fail('matériel dans les pictogrammes');

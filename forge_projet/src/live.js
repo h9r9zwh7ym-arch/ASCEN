@@ -78,7 +78,7 @@ setInterval(()=>{
 let liveRing = null;    // l'anneau à l'écran ; un nouvel affichage reprend là où il en était
 let liveFrom = null;    // { scene, rect } : l'anneau de l'accueil, d'où part la séance
 let liveGain = null;    // la série qui vient d'être validée : { t, s, rec, dit, src, until }
-const RG_PREP = 3;
+const RG_PREP = 3, RING_HIT = 340;   // RING_HIT : de la validation à l'impact (style.css, .sx-gain)
 // idx : l'exercice affiché ; rest : part du temps qui reste (repos, chrono), ou null ; tour : tour affiché, en circuit
 function ringLive(draft, idx, rest, tour){
   const o = {}, k = "s"+ringDay(), c = liveCounts(draft), x = draft.exos[idx], dn = e=>e.sets.filter(s=>s.done).length;
@@ -115,7 +115,14 @@ function liveRingDraw(o){
     if(liveFrom && liveFrom.rect) ringFly(svg, liveFrom.rect);
     if(liveFrom){ liveFrom = null; o = { d:900 }; }
   }
-  liveRing.to(scene, o || { d:650 });
+  const R = liveRing, H = o && o.hit;
+  R.to(scene, o || { d:650 }).then(end=>{
+    if(!H || !end || liveRing!==R) return;
+    // série validée : son segment ; exercice fini : tous ses segments, l'un après l'autre ; record ou séance finie : la grande fête
+    const v = Object.keys(R.cur).filter(k=>/^v\d+f$/.test(k)), got = R.grown.filter(k=>k[0]==="v");
+    R.hit(H.all ? [...v, ...Object.keys(R.cur).filter(k=>/^s\d+f$/.test(k))] : H.over && !circuitMode() ? v : got);
+    if(H.rec || H.all) R.burst();
+  });
 }
 // un anneau posé sur un nouvel écran arrive depuis la place de l'ancien
 function ringFly(el, from, ms){
@@ -151,7 +158,7 @@ function gainShow(def, st, src, ref, kind, over){
   const rec = kind==="pr", mine = sxDose(def, st);
   const t = rec ? "Record" : kind==="beat" ? gainTxt(def, st, ref) : kind==="tired" ? "Mieux" : over ? "Exercice fini" : "Série faite";
   const s = rec ? mine : kind==="beat" ? "que la dernière fois" : kind==="tired" ? "fatigue comprise" : mine;
-  const ms = reducedMotion() ? 900 : rec ? 1700 : 1100, G = liveGain = { t, s, rec, src, dit:rec ? "Record battu" : t, until:Date.now()+ms };
+  const ms = reducedMotion() ? 900 : rec ? 1900 : 1300, G = liveGain = { t, s, rec, src, dit:rec ? "Record battu" : t, until:Date.now()+ms };
   // l'annonce passée, le repos prend sa place : seuls l'exercice du haut et le centre changent, les boutons restent
   setTimeout(()=>{ if(liveGain!==G) return; G.until = 0;
     const c = qs("#focusRegion .sx-c.gain"); if(!c || !S.draft) return; c.classList.remove("gain");
@@ -265,19 +272,12 @@ function sxLineHTML(ex, def, si, st){
 }
 
 // ---------- le repos ----------
-// ressenti de la série (répétitions en réserve), facultatif
-function effortHTML(){
-  const src = restState && restState.src, st = src && S.draft.exos[src.exi] && S.draft.exos[src.exi].sets[src.si]; if(!st) return ["", ""];
-  const timed = isTimed(EXO_MAP[S.draft.exos[src.exi].exoId]), q = timed ? "Comment c'était ?" : "Tu aurais pu en faire encore";
-  const opts = timed ? [[3,"Difficile"],[2,"Moyen"],[1,"Facile"]] : [[3,"0"],[2,"1 ou 2"],[1,"3 ou plus"]];
-  return [q, `<div class="effort ef-opts" role="group" aria-label="${timed ? q : "Répétitions en réserve"}">${opts.map(([v,l])=>`<button class="${st.effort===v?"on":""}" data-a="setEffort" data-v="${v}" aria-pressed="${st.effort===v}">${l}</button>`).join("")}</div>`];
-}
 function restCardHTML(){
-  const [q, opts] = effortHTML(), G = liveGainOn(), src = restState.src, cur = src && S.draft.exos[src.exi], remain = Math.max(0, Math.ceil((restState.endAt-Date.now())/1000));
+  const G = liveGainOn(), src = restState.src, cur = src && S.draft.exos[src.exi], remain = Math.max(0, Math.ceil((restState.endAt-Date.now())/1000));
   // pendant l'annonce, l'exercice qui vient d'être fait reste en haut
   const head = G && cur ? sxHead(EXO_MAP[cur.exoId], `Exercice ${src.exi+1} sur ${S.draft.exos.length}`) : sxRestHead();
   return sxScreen({ cls:"resting sx-rest", head, centre:sxTime("Repos", fmtMMSS(remain), liveGain && src && liveGain.src.exi===src.exi && liveGain.src.si===src.si ? esc(liveGain.dit) : "&nbsp;"),
-    line:q, steps:opts, go:`<div class="sx-adj ring-adjust"><button data-a="restAdjust" data-d="-15" aria-label="Retirer 15 secondes">−15</button><button class="btn big sx-skip skip" data-a="restSkip">Passer le repos</button><button data-a="restAdjust" data-d="15" aria-label="Ajouter 15 secondes">+15</button></div>` });
+    go:`<div class="sx-adj ring-adjust"><button data-a="restAdjust" data-d="-15" aria-label="Retirer 15 secondes">−15</button><button class="btn big sx-skip skip" data-a="restSkip">Passer le repos</button><button data-a="restAdjust" data-d="15" aria-label="Ajouter 15 secondes">+15</button></div>` });
 }
 
 // ---------- exercice fini, séance finie ----------
