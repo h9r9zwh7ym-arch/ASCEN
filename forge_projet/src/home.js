@@ -65,11 +65,11 @@ function weekTitle(s){
 const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Minutes", s.min, s.minGoal, 2], ["Muscles", s.mus, s.musGoal, 3]]
   .map(([n, v, of, c])=>`<span class="hm-f"><span><i class="pt c${c}"></i>${n}</span><b>${v}<em>/${of}</em></b></span>`).join("");
 function homeWeekHTML(){
-  const s = weekStats(), [t, sub] = weekTitle(s), k = s.streak;
-  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}${k>=2 ? `, ${k} semaines d'affilée` : ""}. Voir ma semaine">
+  const s = weekStats(), [t, sub] = weekTitle(s), n = S.sessions.length;
+  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}${n ? `, ${nb(n, "séance")} en tout` : ""}. Voir ma semaine">
       <span class="hm-hd"><span class="hm-tt"><span class="hm-t">${t}</span><span class="hm-s">${sub}</span></span><span class="chev">${icon("chev")}</span></span>
       <span class="hm-a"><span class="hm-r"><svg id="homeRing" class="ring" aria-hidden="true"></svg>
-        <span class="hm-c">${k>=2 ? `<b>${k}</b><span>semaines<br>d'affilée</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
+        <span class="hm-c">${n ? `<b>${n}</b><span>${n>1 ? "séances" : "séance"}<br>en tout</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
       <span class="hm-m">${weekFigsHTML(s)}</span>
     </button>`;
 }

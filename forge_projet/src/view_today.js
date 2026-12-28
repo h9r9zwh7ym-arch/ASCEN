@@ -782,12 +782,12 @@ Object.assign(ACT, {
     if(picker){ const l = qs("#pickerList"); if(l) l.innerHTML = pickerListHTML(); }
   },
   // « ••• » : ce qui sert rarement ; l'exercice affiché, ou celui qui vient d'être fait pendant le repos
-  focusMenu(){
+  focusMenu(d, el){
     if(!S.draft || !S.draft.exos.length) return;
     const src = restState && restState.src, i = Math.min(src && S.draft.exos[src.exi] ? src.exi : liveFocusIdx, S.draft.exos.length-1), ex = S.draft.exos[i], def = EXO_MAP[ex.exoId];
     // « Corriger » : l'exercice affiché s'il a des séries faites, sinon celui de la dernière série validée
     const dn = ex.sets.filter(s=>s.done).length, fix = dn ? i : lastDoneExo(), left = ex.sets.some(s=>!s.done);
-    openModal(`<div class="tm-head">${exoIcon(def,"sm")}<div class="tm-n">${esc(def.n)}</div></div>
+    openPop(`<div class="tm-head">${exoIcon(def,"sm")}<div class="tm-n">${esc(def.n)}</div></div>
       <div class="menu-list">
         <button data-a="showExoInfo" data-id="${def.id}">${icon("search")}<span>Fiche et technique</span></button>
         ${left ? `<button data-a="swapExoOpen" data-idx="${i}">${icon("swap")}<span>Remplacer l'exercice</span></button>` : ""}
@@ -796,8 +796,7 @@ Object.assign(ACT, {
         ${fix>=0 ? `<button data-a="editDoneSets" data-exi="${fix}">${icon("edit")}<span>Corriger ${dn ? "les séries faites" : `« ${esc(EXO_MAP[S.draft.exos[fix].exoId].n)} »`}</span></button>` : ""}
         <button data-a="openOverview">${icon("list")}<span>Exercices de la séance</span></button>
         <button data-a="toggleFlow">${icon("repeat")}<span>${circuitMode() ? "Enchaîner : un exercice après l'autre" : "Enchaîner : toutes les séries d'abord"}</span></button>
-      </div>
-      <button class="btn ghost" style="height:40px;margin-top:6px" data-a="closesheet">Fermer</button>`);
+      </div>`, el || qs(".sx-menu"));
   },
   openOverview(){ openSheet(`<div class="sheet-hd"><span class="t">Exercices de la séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body">${overviewBodyHTML()}</div>`); },
   removeExoOverview(d){

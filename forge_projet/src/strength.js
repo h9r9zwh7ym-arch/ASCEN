@@ -10,9 +10,9 @@
 //    Sans pesée, et pour les autres exercices au poids du corps, la même formule s'applique à charge
 //    constante (1RM relatif = 1 + reps/30, moyenné avec Brzycki) : la charge s'annule dans le rapport
 //    actuel / départ. Passer de 10 à 20 répétitions compte donc +25 %, pas +100 %. Exercices tenus :
-//    1 répétition ≈ 3 s sous tension (tempo classique), puis la même formule.
-// 3. Indice = moyenne, muscle par muscle, du rapport entre la force actuelle et celle de tes 2 premières
-//    séances de l'exercice (100 = ton départ). Le muscle compte, pas l'exercice : 5 curls ne pèsent
+//    hors de l'indice ; 1 répétition ≈ 3 s (convention, pas une mesure) sert seulement à la forme du jour.
+// 3. Indice = moyenne, muscle par muscle, du rapport entre la force actuelle et celle de tes 3 premières
+//    séances de l'exercice (100 = ton départ ; la meilleure des trois : on tâtonne sur la charge au début). Le muscle compte, pas l'exercice : 5 curls ne pèsent
 //    pas plus que les jambes (même logique que les scores par muscle de Fitbod).
 // 4. Désentraînement, muscle par muscle : rien pendant 21 jours sans le travailler (Bosquet 2013 :
 //    force max quasi intacte jusqu'à 28 jours ; McMaster 2013 : maintenue jusqu'à 3 semaines ;
@@ -117,18 +117,23 @@ function detrainFactor(days){
   return Math.max(1-DETRAIN.maxLoss, 1 - rate*(days-DETRAIN.grace)/7);
 }
 // état du modèle à une date : indice, muscles (rapport, jours sans travail, perte estimée)
-function strengthAt(iso){ return memoHist("strengthAt"+iso+(S.goals.senior?1:0), ()=>strengthAt_raw(iso)); }
-function strengthAt_raw(iso){
+// old : le calcul d'avant la 2.29.0 (départ sur 2 séances, gainage compris), gardé pour l'ascension seule :
+// l'altitude déjà gagnée ne bouge pas quand l'historique est relu
+const BASE_N = 3;
+function strengthAt(iso, old){ return memoHist("strengthAt"+iso+(S.goals.senior?1:0)+(old?"o":""), ()=>strengthAt_raw(iso, old)); }
+function strengthAt_raw(iso, old){
   const { exos, muscleDays } = strengthData(), byMuscle = {};
   Object.keys(exos).forEach(id=>{
     // historique trié : on remonte depuis la fin (les dates demandées sont récentes), sans copie
     const all = exos[id]; let k = all.length; while(k>0 && all[k-1].date>iso) k--;
     if(k<3) return;
     const def = EXO_MAP[id], m = def.muscles[0], h = all;
+    // tenir plus longtemps mesure l'endurance : aucune étude ne le convertit en force maximale
+    if(!old && isTimed(def)) return;
     // forme actuelle : la meilleure performance des 12 dernières semaines, mais un record que les séances
     // suivantes ne retrouvent pas s'estompe (peakFade). Un jour sans ne fait rien bouger ; une baisse
     // qui dure finit par se voir.
-    const base = Math.max(h[0].v, h[1].v), lastE = h[k-1], from = addDaysISO(lastE.date, -84);
+    const base = Math.max(...h.slice(0, old ? 2 : BASE_N).map(x=>x.v)), lastE = h[k-1], from = addDaysISO(lastE.date, -84);
     let best = 0;
     for(let j=k-1; j>=0 && h[j].date>from; j--){
       let miss = 0; for(let q=j+1; q<k; q++) if(h[q].v<.97*h[j].v) miss++;
@@ -239,9 +244,9 @@ Object.assign(ACT, {
       <div class="how-st st-${st.c}"><span class="tr-dot"></span><div><b>${st.n}</b><p>${st.d}</p></div></div>
       <h3>Ta force sur un exercice</h3>
       <p>On part de ta meilleure série de la séance et on estime ton 1RM, la charge maximale que tu pourrais soulever une fois. Le calcul combine les formules d'Epley et de Brzycki, fiables jusqu'à 10 répétitions.</p>
-      <p>Au poids du corps, seules les répétitions changent. Passer de 10 à 20 pompes représente donc +25 % de force, pas +100 %. Avec ton poids renseigné dans Profil, Objectif, les pompes sont comptées en kilos. En gainage, 3 secondes valent une répétition.</p>
+      <p>Au poids du corps, seules les répétitions changent. Passer de 10 à 20 pompes représente donc +25 % de force, pas +100 %. Avec ton poids renseigné dans Profil, Objectif, les pompes sont comptées en kilos. Le gainage ne compte pas : tenir plus longtemps, c'est de l'endurance.</p>
       <h3>Ta progression</h3>
-      <p>Pour chaque muscle, on compare ton niveau actuel à celui de tes deux premières séances. Ton niveau actuel correspond à ta meilleure performance des 12 dernières semaines.</p>
+      <p>Pour chaque muscle, on compare ton niveau actuel à la meilleure de tes trois premières séances. Ton niveau actuel correspond à ta meilleure performance des 12 dernières semaines.</p>
       <p>Une mauvaise séance ne fait pas baisser la courbe. En revanche, un record que tu ne retrouves plus perd 1,5 % par séance à partir de la troisième. Le résultat final est la moyenne de tous tes muscles : 0 % correspond à ton niveau de départ.</p>
       <h3>Quand tu fais une pause</h3>
       <p>La force se maintient environ 3 semaines sans entraînement. Au-delà, l'estimation baisse de ${S.goals.senior ? "4,5" : "3"}&nbsp;% par semaine, jusqu'à −30&nbsp;% au maximum. Dès que tu retravailles le muscle, la baisse s'arrête et tes nouvelles performances prennent le relais.</p>

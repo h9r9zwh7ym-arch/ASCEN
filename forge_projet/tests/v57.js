@@ -54,7 +54,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       links: [...v.querySelectorAll('.pg-more .row')].map(r => r.querySelector('.t').textContent + (r.querySelector('.val') ? '=' + r.querySelector('.val').textContent : '')),
       kpi: !!v.querySelector('.kpi-grid,.kpi'), heat: !!v.querySelector('.heatmap,.hm-grid'), habits: !!v.querySelector('.habits'), txt: v.textContent }; });
   log('Progrès:', JSON.stringify(Object.assign({}, ov, { txt: undefined }))); await shot('02_resume');
-  if (!/^[+−]?\d+\s?%$/.test(ov.fs || '') || !/^de force (en plus )?depuis le /.test(ov.fsS || '')) fail('le gain de force en tête');
+  if (!/^[+−]?\d+\s?%$/.test(ov.fs || '') || !/^de force (en plus|estimée) depuis tes débuts$/.test(ov.fsS || '')) fail('le gain de force en tête');
   if (ov.wk < 2 || ov.wk > 12 || ov.zones < 1 || ov.rec || ov.tn || !/^Toutes les séances=\d+\|Tes exercices\|Trophées=\d+ sur \d+\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs de Progrès');
   if (ov.kpi || ov.heat || ov.habits || ov.txt.split(ascName).length !== 2) fail('Progrès ne répète ni chiffres clés, ni habitudes ; l\'ascension y tient en une ligne');
   await page.click('.pg-zones'); await wait(700);

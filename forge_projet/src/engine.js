@@ -310,7 +310,7 @@ function suggestForExo(exo, setsN, deload, pre){
       note = timed ? `Dernière fois il y a ${gap} jours : même durée.` : `Dernière fois il y a ${gap} jours : même objectif.`;
     } else if(hitTop && effort!==3){
       const h = harderVariant(exo);
-      if(h){ harder = h.id; note = `Exercice maîtrisé : passe à « ${h.n} » pour continuer à progresser.`; }
+      if(h){ harder = h.id; note = `Exercice maîtrisé : passe à «\u00a0${h.n}\u00a0» pour continuer à progresser.`; }
       else if(add) note = timed ? `Objectif : ${step} secondes de plus par série.` : "Objectif : une répétition de plus par série.";
     } else if(add){
       note = timed ? `Objectif : ${add} s de plus par série.` : `Objectif : ${nb(add, "répétition")} de plus par série.`;

@@ -43,7 +43,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 3. justesse : 1RM relatif au poids du corps, muscle secondaire, séries faciles
   const calc = await page.evaluate(() => {
     const iso = k => addDaysISO(todayISO(), -k), saved = S.sessions;
-    S.sessions = [10, 10, 20].map((r, i) => ({ id: 'p' + i, date: iso(30 - i * 7), exos: [{ exoId: 'pompes', sets: [{ reps: r, done: true }] }] })); DATA_VER++;
+    S.sessions = [10, 10, 10, 20].map((r, i) => ({ id: 'p' + i, date: iso(30 - i * 7), exos: [{ exoId: 'pompes', sets: [{ reps: r, done: true }] }] })); DATA_VER++;
     const pushIdx = strengthAt(todayISO()).index;
     // triceps : exercice principal il y a 40 jours, puis seulement des développés (triceps secondaire)
     S.sessions = [44, 42, 40].map((k, i) => ({ id: 't' + i, date: iso(k), exos: [{ exoId: 'extension_triceps_nuque', sets: [{ reps: 10, weight: 8, done: true }] }] }))

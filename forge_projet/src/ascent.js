@@ -161,7 +161,7 @@ function ascent_raw(){
   const forceFor = wi=>{
     const b = Math.floor(wi/4); if(b===blockN) return force;
     blockN = b;
-    const sAt = typeof strengthAt==="function" ? strengthAt(addDaysISO(firstWeek, 28*b - 1)) : null;
+    const sAt = typeof strengthAt==="function" ? strengthAt(addDaysISO(firstWeek, 28*b - 1), true) : null;
     if(!sAt){ force = { mult:1, form:1, index:null }; return force; }
     blocks.push({ b, v:sAt.index });
     const best = Math.max(...blocks.filter(x=>b-x.b<=6).map(x=>x.v));

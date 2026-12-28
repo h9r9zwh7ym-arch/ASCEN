@@ -109,6 +109,8 @@ Variables utiles :
 | `v98.js` | 2.27.0 : images de profil, Mes préférences et Muscles, dépliage et glisser-déposer animés, verre dépoli, plus de « Ton pourquoi » ; clair, sombre, 320 px, mouvement réduit |
 | `v99.js` | 2.28.0 : déplacer un exercice ne tire plus la feuille ; en séance, l'exercice suivant suit le doigt ; lancement continu ; au doigt (tactile), clair, sombre, 320 px, mouvement réduit |
 | `v100.js` | 2.28.0 : sons enregistrés embarqués : justes, immédiats, sans réseau, synthèse en secours |
+| `v101.js` | 2.29.0 : verre liquide : boutons, goutte et sélecteurs qui se déforment, menu qui sort de son bouton, feuilles flottantes ; clair, sombre, 320 px, mouvement réduit |
+| `v102.js` | 2.29.0 : chiffres justes : total de séances au centre des anneaux, gain de force sans faux départ ni gainage, altitude inchangée, « 45 s » |
 | `monkey.js` | Test du singe (aussi dans `run.sh`) : touchers aléatoires pondérés vers les boutons peu essayés, avec changement d'onglet régulier. Toute erreur ou écran en échec est signalé. `SEED`, `N`, `ENGINE=webkit` |
 
 Les tests partent d'un état vierge. Ils passent le premier lancement avec `ACT.obSkip()` ou injectent leurs données avec `addInitScript`.

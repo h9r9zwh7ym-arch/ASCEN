@@ -16,20 +16,20 @@ function pgSeries(){
   const weeks = Math.floor(daysBetween(weekKey(firstSessionDate()), todayISO())/7)+1;
   return strengthSeries(Math.max(2, Math.min(52, weeks)));
 }
-const pgLeg = v=>`de force${Math.round(v-100)===0 ? " en plus" : ""} depuis le ${pgDay(firstSessionDate())}`;
+const pgLeg = v=>`de force ${Math.round(v-100)===0 ? "en plus" : "estimée"} depuis tes débuts`;
 function pgForceHTML(){
   if(S.settings.trend===false) return "";
   const pts = pgSeries();
   if(pts.length<2){
     // il faut 3 séances d'un même exercice, et deux semaines pour tracer une ligne
-    const cnt = {}; S.sessions.forEach(s=>new Set(s.exos.filter(e=>e.sets.some(x=>x.done)).map(e=>e.exoId)).forEach(id=>cnt[id] = (cnt[id]||0)+1));
+    const cnt = {}; S.sessions.forEach(s=>new Set(s.exos.filter(e=>e.sets.some(x=>x.done) && !(EXO_MAP[e.exoId] && isTimed(EXO_MAP[e.exoId]))).map(e=>e.exoId)).forEach(id=>cnt[id] = (cnt[id]||0)+1));
     const n = Math.min(3, Math.max(0, ...Object.values(cnt)));
     return `<div class="pg-start"><span class="tr-dots" aria-hidden="true">${[0, 1, 2].map(i=>`<i class="${i<n ? "on" : ""}" style="--k:${i}"></i>`).join("")}</span>
       <p class="pg-wait">${n>=3 ? "Ta courbe de force apparaît la semaine prochaine." : n ? `Encore ${nb(3-n, "séance")} avec un même exercice, et ta courbe de force apparaît.` : "Fais 3 séances avec un même exercice, et ta courbe de force apparaît."}</p></div>`;
   }
   const v = pts[pts.length-1].v, p = Math.round(v-100);
   return `<div class="pg-force"><div class="pg-v" data-count="${Math.abs(p)}" data-pre="${p>0 ? "+" : p<0 ? "−" : ""}" data-unit="%" data-thin="1">${uHTML(pctTxt(v))}</div><p class="pg-leg">${pgLeg(v)}</p></div>
-    <div id="pgCurve" class="pg-curve" role="img" aria-label="Force : ${pctTxt(v)} depuis le ${pgDay(firstSessionDate())}"></div>
+    <div id="pgCurve" class="pg-curve" role="img" aria-label="Force estimée : ${pctTxt(v)} depuis tes débuts"></div>
     <div class="pg-ax" aria-hidden="true"><span>${pgDay(pts[0].wk)}</span><span>cette semaine</span></div>`;
 }
 // La courbe : lissée sans dépasser les points (cubique monotone). Le doigt posé dessus lit chaque point (show(i)) ;

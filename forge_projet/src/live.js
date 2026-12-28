@@ -280,7 +280,7 @@ function lastTimeHTML(exoId, hasNote){
   if(!last) return hasNote ? "" : `<span class="fc-last">Première fois : prends tes repères</span>`;
   const done = last.exo.sets.filter(s=>s.done);
   const w = done[0] && done[0].weight;
-  return `<span class="fc-last">La dernière fois : <b>${done.map(s=>s.reps).join(", ")}${loadSuffix(EXO_MAP[exoId], w)}</b></span>`;
+  return `<span class="fc-last">La dernière fois : <b>${done.map(s=>s.reps).join(", ")}${isTimed(EXO_MAP[exoId]) ? "\u00a0s" : ""}${loadSuffix(EXO_MAP[exoId], w)}</b></span>`;
 }
 
 // un toucher dans un menu (modale centrée) le referme ; l'étoile d'une fiche, non

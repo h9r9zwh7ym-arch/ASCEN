@@ -48,7 +48,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
         recs: v.querySelectorAll('.pg-recs').length + /Derniers records/.test(v.innerText), rows: [...v.querySelectorAll('.pg-more .row')].map(t), chev: new Set([...v.querySelectorAll('.pg-more .chev')].map(e => Math.round(box(e).right))).size, wide: document.documentElement.scrollWidth - innerWidth, curveTop: Math.round(box(v.querySelector('#pgCurve')).bottom) }; });
     log('Progrès :', JSON.stringify(r));
     if (r.val.replace(/\s/g, '') !== r.want.replace(/\s/g, '') || !/^\+\d+/.test(r.val) || r.size < 60) fail('le gain de force en très grand');
-    if (r.leg !== 'de force depuis le 24 août') fail('depuis quand : la première séance');
+    if (r.leg !== 'de force estimée depuis tes débuts') fail('depuis tes débuts, et c\'est une estimation');
     if (r.seg) fail('plus d\'onglets Résumé | Historique');
     if (r.h2.join('|') !== 'Tes 12 dernières semaines|Où tu progresses') fail('deux sections, dans cet ordre');
     if (r.weeks !== 12 || r.tops !== 2 || r.small || r.rings !== 12) fail('12 semaines en petits anneaux, 6 par ligne, 44 px au moins');
@@ -84,7 +84,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     await p.mouse.up(); await wait(120); const d = await see();
     log('Courbe :', JSON.stringify(box), JSON.stringify([a, b, c, d]));
     const n = s => parseInt(s.replace('−', '-'), 10);
-    if (box.role !== 'img' || !/^Force : \+\d+\s?% depuis le 24 août$/.test(box.lab)) fail('la courbe se lit en une phrase');
+    if (box.role !== 'img' || !/^Force estimée : \+\d+\s?% depuis tes débuts$/.test(box.lab)) fail('la courbe se lit en une phrase');
     if (box.ta !== 'pan-y') fail('la page défile encore quand le doigt part de la courbe');
     if (box.axis !== '24 août cette semaine') fail('l\'axe : le début et cette semaine');
     if (a.cur || !b.cur || !/^semaine du \d+/.test(b.leg) || n(b.v) >= n(a.v)) fail('le doigt sur la courbe : la valeur de cette semaine-là');
@@ -92,7 +92,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (d.cur || d.v !== a.v || d.leg !== a.leg) fail('le doigt levé : retour au gain total');
     // une force en baisse garde son signe ; stable : pas de signe
     const low = await p.evaluate(() => { const o = strengthSeries, out = []; for (const v of [92, 100]) { window.strengthSeries = n => o(n).map((x, i, l) => Object.assign({}, x, { v: 100 + (v - 100) * i / (l.length - 1) })); renderView('progress'); out.push(document.querySelector('.pg-v').innerText.replace(/\s/g, '') + ' ' + document.querySelector('.pg-leg').innerText.trim()); } window.strengthSeries = o; renderView('progress'); return out; });
-    log('Baisse, stable :', JSON.stringify(low)); if (low[0] !== '−8% de force depuis le 24 août' || low[1] !== '0% de force en plus depuis le 24 août') fail('force en baisse ou stable');
+    log('Baisse, stable :', JSON.stringify(low)); if (low[0] !== '−8% de force estimée depuis tes débuts' || low[1] !== '0% de force en plus depuis tes débuts') fail('force en baisse ou stable');
     await p.context().close();
     // mouvement réduit : tout est là tout de suite
     const q = await open({}, { reducedMotion: 'reduce' }); await q.evaluate(() => switchTab('progress')); await wait(60); const still = await q.evaluate(() => ({ v: document.querySelector('.pg-v').innerText.replace(/\s/g, ''), an: document.querySelector('#v-progress').getAnimations({ subtree: true }).filter(a => a.playState === 'running').length }));

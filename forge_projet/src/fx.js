@@ -34,22 +34,6 @@ function hxBtn(cls, attrs, html){
   return hapticOn() ? `<label class="${cls}" role="button" tabindex="0" ${attrs}>${html}${HX_INPUT}</label>` : `<button class="${cls}" ${attrs}>${html}</button>`;
 }
 
-// ---------- onde au toucher ----------
-const RIPPLE_SEL = ".btn,.hero-go,.type-chip,.spill,.tc-head,.sec-h,.navbtn,.validate,.menu-list button,.show-more";
-document.addEventListener("pointerdown", e=>{
-  if(reducedMotion()) return;
-  const b = e.target.closest && e.target.closest(RIPPLE_SEL);
-  if(!b || b.disabled || b.closest(".mini-step")) return;   // − et + : pas d'onde (le chiffre bouge déjà)
-  const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height)*2.2;
-  const w = document.createElement("span");
-  w.className = "ripple";
-  w.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-r.left-size/2}px;top:${e.clientY-r.top-size/2}px`;
-  if(getComputedStyle(b).position==="static") b.style.position = "relative";
-  b.classList.add("has-ripple");
-  b.appendChild(w);
-  setTimeout(()=>w.remove(), 650);
-}, { passive:true });
-
 // ---------- hauteur animée ----------
 // mutate() modifie le contenu ; la hauteur passe en douceur de l'ancienne à la nouvelle.
 function morphHeight(el, mutate, done){

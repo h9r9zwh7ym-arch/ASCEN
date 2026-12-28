@@ -1,4 +1,4 @@
-APP_VERSION 2.28.0 · cache sw.js forge-v126 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.29.0 · cache sw.js forge-v127 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -25,6 +25,10 @@ App web de suivi de musculation à domicile pour iPhone, un seul fichier HTML, p
 **2.28.0** : en séance, `pager` (`live.js`) mène le passage d'un exercice à l'autre : `pagerDrag` (le doigt), `pagerRun` (ressort), `pagerIn` (tout changement par `focusAnimDir`). L'exercice, la ligne et les réglages glissent ; l'anneau (`Ring.mix`) et le bouton restent en place. Le nouvel écran est réel dès le lâcher, l'ancien n'est qu'une copie (`.sx-peek`). Lancement : `launchVeil` fige l'accueil dans une copie qui s'efface, `ringOpen` ouvre l'anneau. Une ligne soulevée (`sortDrag.on`) coupe le geste qui ferme les feuilles.
 
 **Sons (2.28.0)** : `data_sounds.js` embarque trois prises ElevenLabs (offre gratuite : pas d'usage commercial) : une note de marimba qui sert d'instrument (`mallet`), l'arpège d'exercice terminé, le clic. Le reste est synthétisé et prend le relais si elles manquent.
+
+**2.29.0, chiffres justes** : départ de l'indice de force = meilleure des 3 premières séances d'un exercice (2 avant : +33 % pour deux débuts trop légers), gainage exclu ; l'ascension garde l'ancien calcul (`strengthAt(iso, true)`). `v102`.
+
+**2.29.0, verre liquide** (`glass.js`) : `glPress/glStep` déforment les commandes (`GL_SEL`) par `scale` et `translate`, jamais `transform` ; `segDrag` glisse la pastille de `.seg` et `.sg` ; `openPop` ouvre un menu depuis son bouton. Verre pour les commandes seulement, pas pour le contenu. Safari ne permet pas la réfraction.
 
 ## 2. Cap design de YaYa
 
@@ -136,7 +140,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 **Barre d'onglets (2.19.0)** : une capsule de verre dépoli qui flotte, reprise de Zeste 2.6 à la demande de l'utilisateur. `.tab-l`, la goutte, se place par `--i` (`placeDrop`) et se traîne du doigt (`tabDrop`, ui_shell.js) : relâcher ouvre l'onglet dessous. Voile (`--verre`) à 52 % en clair et 70 % en sombre, flou de 9 px : c'est la limite, plus transparent les onglets passent sous 4,5:1 (`v87.js`). Fond uni si l'iPhone réduit la transparence. Chromium sans carte graphique laisse le texte presque net sur 18 px au bas du verre, même sur une page vide : défaut du navigateur de test, pas de l'app. Pour retirer le flou : `backdrop-filter` de `.tabbar`.
 
 **Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, cinq zones à toucher au plus :
-- **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, minutes sur le temps voulu, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
+- **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, minutes sur le temps voulu, muscles à 3 séries ou plus sur 10), au centre le nombre de séances depuis le début (le joker faussait « semaines d'affilée », retiré en 2.29.0 ; il ne sert plus qu'au trophée Régularité), les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
 - **La séance** (`heroCardHTML`, `heroKind` : `custom` composée, `planned` prévue aujourd'hui, `next` la prochaine, `compose` rien, `proposal` celle de l'app) : nom, durée, mouvements en images. Sur la carte : « Changer » (`chooseSession` : toutes mes séances, celle du jour cochée, puis les autres façons) et « Commencer ». Toucher ouvre sa feuille (`openHero`) : exercices et « Modifier » ou « Ajuster ». Une action n'est jamais à deux endroits.
 - **Un conseil au plus** (`homeTip`, une ligne dans la carte, sa feuille par `openTip`) : semaine allégée, séance manquée, Rewind, force en baisse.
 - **« Commencer »**, seul bouton plein (gris si la séance du jour est faite ou prévue un autre jour).

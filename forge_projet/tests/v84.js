@@ -43,14 +43,14 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
 
   // ---------- 1. ce que la semaine compte ----------
   const calcul = async () => {
-    const stats = async o => { const p = await open(o, null), r = await p.evaluate(() => { const w = weekStats(); return { n: w.n, goal: w.goal, min: w.min, but: w.minGoal, mus: w.mus, streak: w.streak, zones: w.zones.filter(z => z.sets).map(z => z.id + ':' + z.sets).join(' ') }; }); await p.context().close(); return r; };
+    const stats = async o => { const p = await open(o, null), r = await p.evaluate(() => { const w = weekStats(); return { n: w.n, goal: w.goal, min: w.min, but: w.minGoal, mus: w.mus, zones: w.zones.filter(z => z.sets).map(z => z.id + ':' + z.sets).join(' ') }; }); await p.context().close(); return r; };
     const [base, short, closed, more, first, noplan] = await Promise.all([stats({}), stats({ extra: [[3, 11, 'B']] }), stats({ extra: [[3, 11, 'B'], [5, 17, 'C']] }), stats({ extra: [[1, 12], [2, 12], [3, 12]] }), stats({ history: 'none' }), stats({ templates: false })]);
     log('Semaine :', JSON.stringify(base)); log('Séance écourtée :', JSON.stringify(short), '· finie :', JSON.stringify(closed)); log('Au-delà :', JSON.stringify(more)); log('Première fois :', JSON.stringify(first)); log('Sans jours prévus :', JSON.stringify(noplan));
-    if (base.n !== 1 || base.goal !== 3 || base.min !== 40 || base.but !== 120 || base.streak !== 7) fail('semaine : 1 séance sur 3, 40 minutes sur 120, 7 semaines');
+    if (base.n !== 1 || base.goal !== 3 || base.min !== 40 || base.but !== 120) fail('semaine : 1 séance sur 3, 40 minutes sur 120');
     if (short.min !== 80 || short.but !== 120) fail('deux séances : 80 minutes sur 120');
     if (closed.n !== 3 || closed.min !== closed.but) fail('objectif atteint : 120 minutes sur 120');
     if (more.n !== 4 || more.min !== 160 || more.but !== 120) fail('au-delà de l\'objectif : le temps continue, le but ne bouge pas');
-    if (first.n !== 0 || first.min !== 0 || first.but !== 120 || first.streak !== 0) fail('première fois : rien de fait, un but quand même');
+    if (first.n !== 0 || first.min !== 0 || first.but !== 120) fail('première fois : rien de fait, un but quand même');
     if (noplan.but !== 120) fail('sans jours prévus : même but');
     // 3 séries pour qu'un muscle compte : 8 de développé, 5 de rowing, 4 de squat depuis lundi (le secondaire compte à moitié)
     const p = await open({}); const m = await p.evaluate(() => { const w = weekStats(), all = muscleSets(weekKey(todayISO()), addDaysISO(weekKey(todayISO()), 6)); return { mus: w.mus, by: w.zones.filter(z => z.sets >= 3).length, same: JSON.stringify(all.map(z => z.sets)) === JSON.stringify(w.zones.map(z => z.sets)), pect: w.zones.find(z => z.id === 'pect').sets, seven: muscleVolume(7).find(z => z.id === 'pect').sets }; });
@@ -83,7 +83,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const pages = await Promise.all([open({}), open({ extra: [[3, 20, 'B']] }), open({ extra: [[3, 20, 'B'], [5, 17, 'C']] }), open({ history: 'none', templates: false }), open({ templates: false }), open({ goal: 1, week: 'empty' }), open({ week: 'empty' })]);
     const [base, done, closed, first, noplan, one, fresh] = await Promise.all(pages.map(look));
     log('Accueil :', JSON.stringify(base)); log('Séance faite :', JSON.stringify(done)); log('Bouclée :', JSON.stringify(closed)); log('Première fois :', JSON.stringify(first)); log('Sans jours :', JSON.stringify(noplan)); log('Une par semaine :', JSON.stringify(one)); log('Lundi :', JSON.stringify(fresh));
-    if (base.title !== 'Encore 2 séances' || base.sub !== "Aujourd'hui et samedi" || base.centre !== "7 semaines d'affilée" || base.nums !== `Séances 1/3 Minutes 40/120 Muscles ${(base.nums.match(/Muscles (\d+)/) || [])[1]}/10`) fail('accueil : ce qui reste, les jours, les semaines d\'affilée, trois chiffres');
+    if (base.title !== 'Encore 2 séances' || base.sub !== "Aujourd'hui et samedi" || !/^\d+ séances en tout$/.test(base.centre) || base.nums !== `Séances 1/3 Minutes 40/120 Muscles ${(base.nums.match(/Muscles (\d+)/) || [])[1]}/10`) fail('accueil : ce qui reste, les jours, toutes les séances, trois chiffres');
     if (base.hero !== 'Bas du corps' || !/^4 exercices, environ \d+ min$/.test(base.meta) || base.go !== 'Commencer' || !base.solid) fail('accueil : la séance du jour et « Commencer »');
     if (base.zones !== 4 || base.small) fail(`accueil : quatre zones à toucher d'au moins 44 px (${base.zones}, ${base.small} trop petites)`);
     if (base.over > 0 || base.words > 32 || base.goBottom < 8) fail('accueil : un seul écran, peu de mots, le bouton au-dessus des onglets');

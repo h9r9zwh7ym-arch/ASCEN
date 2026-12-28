@@ -178,15 +178,20 @@ function renderTabbar(){
 }
 // La goutte de la barre (.tab-l) se tient sous l'onglet ouvert (--i). On peut la traîner du doigt : un ressort la
 // ramène vers lui, et relâcher ouvre l'onglet dessous. Un toucher simple passe par l'action « tab », comme avant.
-function placeDrop(){ qs(".tabbar").style.setProperty("--i", BAR_TABS.indexOf(tabOf(currentTab))); }
+function placeDrop(){
+  const bar = qs(".tabbar"), i = BAR_TABS.indexOf(tabOf(currentTab)), d = qs(".tab-l", bar), was = bar.style.getPropertyValue("--i"); bar.style.setProperty("--i", i);
+  // un toucher : la goutte s'étire en partant et se ramasse en arrivant
+  if(d && was!=="" && +was!==i && !reducedMotion()){ d.classList.remove("hop"); requestAnimationFrame(()=>{ d.classList.add("hop"); clearTimeout(d._h); d._h = setTimeout(()=>d.classList.remove("hop"), 520); }); }
+}
 (function tabDrop(){
   const bar = qs(".tabbar"); if(!bar) return;
   let g = null, swallow = false;
   const drop = ()=>qs(".tab-l", bar);
-  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; };
+  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; drop().style.removeProperty("--st"); qsa(".tabbtn", bar).forEach(b=>b.style.removeProperty("--m")); };
   const step = t=>{ if(!g) return;
     if(reducedMotion()) g.p = g.i;
     else for(let n = 4, h = Math.min(34, Math.max(0, t-g.t))/4000; n--;){ g.v += (1600*(g.i-g.p)-76*g.v)*h; g.p += g.v*h; }
+    if(!reducedMotion()){ drop().style.setProperty("--st", (1+Math.min(.3, Math.abs(g.v)*.05)).toFixed(3)); qsa(".tabbtn", bar).forEach((b, k)=>b.style.setProperty("--m", Math.max(0, 1-Math.abs(k-g.p)).toFixed(3))); }
     g.t = t; drop().style.transform = `translateX(${(g.p*100).toFixed(2)}%)`; g.raf = requestAnimationFrame(step); };
   bar.addEventListener("pointerdown", e=>{
     if(e.pointerType==="mouse" && e.button || !drop()) return;
@@ -705,12 +710,12 @@ function dismissSheet(){ if(sheetBack()) return; if(!sheetDismissGuard()) closeS
     g.sheet.style.transition = "transform .26s cubic-bezier(.32,.72,0,1)";
     if(far && sheetCanGoBack()){
       // feuille empilée : elle s'en va, la précédente revient à sa place
-      g.sheet.style.transform = "translateY(100%)";
+      g.sheet.style.transform = "translateY(calc(100% + 20px))";
       if(sc) sc.style.opacity = "";
       suppressSheetClick = Date.now()+350;
       setTimeout(()=>{ if(g.sheet.isConnected){ navQuiet = true; try{ sheetBack(); } finally{ navQuiet = false; } } }, 200);
     } else if(far && !sheetDismissGuard()){
-      g.sheet.style.transform = "translateY(100%)";
+      g.sheet.style.transform = "translateY(calc(100% + 20px))";
       if(sc) sc.style.opacity = "";
       suppressSheetClick = Date.now()+350;
       closeSheet();

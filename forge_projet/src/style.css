@@ -543,9 +543,6 @@ button.sec-h:active{background:var(--fill2)}
 .clp-out>*{transition:opacity .2s;opacity:0}
 
 /* --- onde au toucher --- */
-.has-ripple{overflow:hidden}
-.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.18;pointer-events:none;transform:scale(0);animation:ripple .6s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes ripple{to{transform:scale(1);opacity:0}}
 
 /* --- textes flottants --- */
 /* 2,2 s : apparaît vite, reste lisible presque 1,5 s en montant à peine, puis s'efface en douceur */
@@ -3000,3 +2997,71 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .launching .sx .sx-steps{--ly:18px;animation-delay:.5s}
 .launching .sx .sx-go{animation:none}
 @keyframes lgIn{from{opacity:0;transform:translate(var(--lx,0px),var(--ly,0px)) scale(var(--ls,1))}}
+
+/* ===== 2.29.0 : verre liquide (glass.js) =====
+   --bord : le reflet du bord, plus clair en haut ; --verre-b : le verre d'une commande posée sur la page */
+:root{--bord:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(0,0,0,.07),inset 0 -8px 14px -10px rgba(0,0,0,.08);--verre-b:rgba(255,255,255,.74);--verre-s:0 1px 2px rgba(0,0,0,.05),0 6px 18px -4px rgba(0,0,0,.13);--lum:rgba(255,255,255,.9);--poser:cubic-bezier(.3,1.35,.5,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--poser:linear(0,.066,.219,.402,.577,.724,.837,.918,.971,1.003,1.02,1.027,1.028,1.025,1.02,1.015,1.01,1.007,1.004,1.002,1)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bord:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 -8px 14px -10px rgba(255,255,255,.08);--verre-b:rgba(255,255,255,.1);--verre-s:0 6px 18px -4px rgba(0,0,0,.5);--lum:rgba(255,255,255,.3)}}
+:root[data-theme="dark"]{--bord:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 -8px 14px -10px rgba(255,255,255,.08);--verre-b:rgba(255,255,255,.1);--verre-s:0 6px 18px -4px rgba(0,0,0,.5);--lum:rgba(255,255,255,.3)}
+/* sous le doigt : la goutte (scale et translate posés par glass.js) et la lumière */
+.gl-on,.gl-on:active{transform:none;opacity:1;z-index:2;isolation:isolate}
+.gl-lum{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;mix-blend-mode:normal;opacity:1;background:radial-gradient(circle 74px at var(--gx) var(--gy),var(--lum),transparent);animation:glIn .16s ease-out;transition:opacity .3s}
+:is(.btn:not(.secondary):not(.tertiary):not(.ghost),.hero-go:not(.sec),.hero-mod)>.gl-lum{background:radial-gradient(circle 90px at var(--gx) var(--gy),color-mix(in srgb,var(--on-tint) 34%,transparent),transparent)}
+:is(.icon-btn,.sx-menu,.sx-end,.te-cancel,.te-save,.nb-done,.btn.ghost)>.gl-lum{background:radial-gradient(circle 60px at var(--gx) var(--gy),var(--fill),transparent);border-radius:22px}
+.gl-lum.bye{opacity:0}
+@keyframes glIn{from{opacity:0}}
+/* les commandes neutres sont en verre */
+.hero-ch,.hero-go.sec,.cap,.sx-adj>button,.sx-adj .btn.big,.sx-go .btn.big.secondary,.sx-steps>.btn.secondary,.sheet-hd .icon-btn[data-a="closesheet"]{background:var(--verre-b);box-shadow:var(--bord),var(--verre-s)}
+.sx-pm:active,.sx-adj button:active{background:none}.sx-adj>button:active{background:var(--verre-b)}
+.sheet-hd .icon-btn[data-a="closesheet"]{width:36px;height:36px;border-radius:18px}
+.btn.big:not(.secondary):not(.tertiary):not(.ghost),.hero-go:not(.sec){box-shadow:inset 0 1px 0 color-mix(in srgb,var(--on-tint) 30%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--on-tint) 12%,transparent),0 8px 22px -8px rgba(0,0,0,.35)}
+.sx-adj .btn.big.sx-skip{box-shadow:var(--bord),var(--verre-s)}
+/* la barre et sa goutte : tenue, la goutte devient une lentille qui grossit ce qu'elle survole */
+.tabbar{box-shadow:var(--bord),var(--verre-o);transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s,scale .45s var(--poser)}
+.tabbar.held{scale:1.018}
+.tabbar.held .tab-l::before{transform:scale(calc(1.06*var(--st,1)),calc(1.14*(1.5 - var(--st,1)*.5)));background:var(--verre-b);box-shadow:var(--bord),var(--verre-s)}
+.tabbar.drag .tab-l::before{transition:background .2s,box-shadow .2s}
+.tabbar.drag .tabbtn svg{transform:scale(calc(1 + .16*var(--m,0)));transition:none}
+.tabbar.drag .tabbtn:active svg{animation:none}
+.tab-l.hop::before{animation:glHop .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes glHop{0%{transform:none}32%{transform:scale(1.24,.86)}66%{transform:scale(.96,1.05)}100%{transform:none}}
+/* sélecteurs */
+.sg,.seg{touch-action:pan-y}
+.sg{border-radius:25px}.sg::before{border-radius:22px}
+.seg{border-radius:20px}.seg button,.seg-ind,.seg.sm button,.seg.sm .seg-ind{border-radius:18px}
+/* le doigt peut tirer un bouton de côté ; de haut en bas, la page défile toujours */
+:is(.btn,.hero-go,.hero-ch,.hero-mod,.icon-btn,.sx-adj>button,.sx-menu,.sx-end,.as-cancel,.mini-step,.mini-step button,.cap,.cap button){touch-action:pan-y}
+.sg::before{scale:1;transition:transform .38s cubic-bezier(.3,1.25,.4,1),scale .4s var(--poser);transform-origin:center}
+.sg.held::before,.seg.held .seg-ind{scale:calc(1.05*var(--str,1)) 1.1;box-shadow:var(--verre-s)}
+.sg.drag::before{transition:scale .2s}
+.seg-ind{transition:transform .32s cubic-bezier(.32,.72,0,1),scale .4s var(--poser)}
+.seg.drag .seg-ind{transition:scale .2s!important}
+/* interrupteur : pastille allongée, qui devient goutte sous le doigt */
+.switch{width:58px;height:30px}
+.switch::after{width:34px;height:26px;border-radius:13px;box-shadow:0 1px 4px rgba(0,0,0,.22);transition:transform .38s var(--poser),scale .38s var(--poser),background .2s,box-shadow .2s}
+.switch.on::after{transform:translateX(20px)}
+.switch:active::after{width:34px;scale:1.16 1.3;background:rgba(255,255,255,.72);box-shadow:var(--bord),0 3px 10px rgba(0,0,0,.2)}
+.switch.on:active::after{transform:translateX(20px)}
+/* menu qui sort de son bouton */
+.center-modal.pop-menu{left:auto;top:8px;transform:scale(var(--mx,.2),var(--my,.2));transform-origin:var(--ox,100%) var(--oy,0);width:min(318px,calc(100vw - 24px));padding:8px;opacity:0;border-radius:30px;transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .2s .06s}
+#overlay.show .center-modal.pop-menu{transform:none;transition:transform .5s var(--poser),opacity .12s}
+.pop-menu>*{opacity:0;transition:opacity .1s}
+#overlay.show .pop-menu>*{opacity:1;transition:opacity .24s .1s}
+#overlay:has(.pop-menu) .scrim{background:rgba(0,0,0,.14)}
+.pop-menu .menu-list{background:none;border-radius:22px}
+.pop-menu .menu-list button+button,.pop-menu .menu-list button+.fm-sets,.pop-menu .menu-list .fm-sets+button{border-top:0}
+.pop-menu .menu-list>button,.pop-menu .menu-list .fm-sets{min-height:50px;border-radius:18px}
+.pop-menu .tm-head{margin:0;padding:8px 12px 10px}
+.pop-src{opacity:0!important;transition:opacity .1s}
+.pop-x{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* une feuille qui ne prend pas tout l'écran flotte, arrondie comme le téléphone */
+.sheet:not(.tall){left:8px;right:8px;bottom:8px;border-radius:34px;transform:translateY(calc(100% + 20px));max-height:calc(100% - var(--sat) - 18px);box-shadow:inset 0 0 0 .5px var(--verre-l),0 20px 60px rgba(0,0,0,.22)}
+.sheet:not(.tall)>.sheet-ft{border-radius:0 0 34px 34px}
+.as-group,.as-btn.as-cancel{border-radius:28px;box-shadow:var(--bord),0 20px 60px rgba(0,0,0,.18)}
+.center-modal:not(.action-sheet):not(.cel-page),#toast,#updbar{box-shadow:var(--bord),0 20px 60px -8px rgba(0,0,0,.24)}
+@media (prefers-reduced-motion:reduce){
+  .tab-l.hop::before,.gl-lum{animation:none!important} .tabbar.held,.sg.held::before,.seg.held .seg-ind,.switch:active::after{scale:1} .tabbar.drag .tabbtn svg,.tabbar.held .tab-l::before{transform:none}
+  .center-modal.pop,#overlay.show .center-modal.pop-menu{transform:none;transition:opacity .15s}
+}
+@media (prefers-reduced-transparency:reduce){.hero-ch,.hero-go.sec,.cap,.sx-adj>button,.sx-adj .btn.big,.sheet-hd .icon-btn[data-a="closesheet"]{background:var(--verre-p)}}

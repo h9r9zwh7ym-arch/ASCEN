@@ -19,7 +19,7 @@ function weekStats(wk){
   return memo("weekStats:"+key+todayISO(), ()=>{
     const ss = S.sessions.filter(s=>weekKey(s.date)===key), n = ss.length, goal = S.goals.daysPerWeek||3;
     const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6)), rm = ringMuscles(), mine = Object.keys(rm.need).map(id=>({ ...zones.find(z=>z.id===id), need:rm.need[id] }));
-    return { key, n, goal, min, minGoal:weekMinGoal(), mus:mine.filter(z=>z.sets>=z.need).length, musGoal:mine.length, musTop:rm.top, mine, zones, streak:streakInfo().n, sessions:ss };
+    return { key, n, goal, min, minGoal:weekMinGoal(), mus:mine.filter(z=>z.sets>=z.need).length, musGoal:mine.length, musTop:rm.top, mine, zones, sessions:ss };
   });
 }
 // minutes d'une séance ; sans durée enregistrée (séance ajoutée à la main), 2 min 30 par série
