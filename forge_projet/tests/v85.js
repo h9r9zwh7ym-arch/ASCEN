@@ -161,7 +161,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const p = await live({}); await finish(p); const e = await end(p); log('Fin :', JSON.stringify(e)); await p.shot('fin');
     if (!e) return fail('la dernière série ouvre l\'écran de fin');
     if (e.title !== 'Séance terminée' || !/^Bas du corps, 38 min, .*kg soulevés$/.test(e.sub)) fail('le titre, puis la séance, la durée et les kilos sur une ligne');
-    if (!/2\/3/.test(e.centre) || e.figs !== 'Séances 2/3 Séries 27/44 Muscles 7/10' && !/Séances 2\/3 Séries 27\/44 Muscles \d+\/10/.test(e.figs)) fail('les anneaux de la semaine ont avancé : 2 séances sur 3, 27 séries sur 44');
+    if (!/2\/3/.test(e.centre) || e.figs !== 'Séances 2/3 Minutes 78/120 Muscles 7/10' && !/Séances 2\/3 Minutes 78\/120 Muscles \d+\/10/.test(e.figs)) fail('les anneaux de la semaine ont avancé : 2 séances sur 3, 78 minutes sur 120');
     if (!/^Mieux que la dernière fois/.test(e.gains) || !/Rowing.*\+6 rép\./.test(e.gains)) fail('les gains : +6 rép. au rowing');
     if (!/^Ascension \+/.test(e.asc)) fail('discrète : une ligne pour l\'ascension');
     if (e.btns.join('|') !== 'Terminé' || e.bottom < 10 || e.ring < 180 || e.wide > 0) fail(`une seule action, « Terminé » (${e.btns.join(', ')})`);

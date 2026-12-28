@@ -38,7 +38,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (labels.join('|') !== 'history|exos|openTrophies|openAscent') fail('Progrès : quatre lignes');
   if (!ov.fs || ov.trend || ov.kpi || ov.habits || ov.heat || ov.level || ov.mm || ov.titles.some(t => /Séances par semaine|Tonnage par semaine|Mes objectifs|Défis/.test(t))) fail('Progrès recentré');
   if (!mu.mm || !mu.stim || mu.trend) fail('onglet Muscles');
-  if (!ex.exos || ex.titles.length < 1) fail('onglet Exercices');
+  if (!ex.exos) fail('onglet Exercices');
   if (go.level || go.medals || !go.titles.includes('Mes objectifs') || !go.titles.includes('Défis')) fail('Objectifs et défis (sans ascension ni trophées)');
 
   // 2. progression de force en % (0 au départ) ; stimulus : séries pondérées et zones

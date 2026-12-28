@@ -31,29 +31,27 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return { k: (h.querySelector('.hero-eyebrow, .hero-tag') || {}).textContent || '', t: h.querySelector('.hero-title').textContent, meta: h.querySelector('.hero-meta').textContent, pics: h.querySelectorAll('.hero-pics > *').length,
       rows: h.querySelectorAll('.hl-row').length, btns: h.querySelectorAll('button:not(.hero-tip)').length, go: h.querySelector('.hero-go').textContent.trim(), pills: !!document.querySelector('#v-today .stat-pills') }; });
   log('Hero:', JSON.stringify(hero)); await shot('01_home');
-  if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, environ \d+ min$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 2 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
+  if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, environ \d+ min$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 3 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
   await page.click('.hero .hero-hd'); await wait(600);
   const all = await page.evaluate(() => ({ rows: document.querySelectorAll('#overlay .hl-row').length, acts: [...document.querySelectorAll('#overlay .hs-act button')].map(b => b.textContent.trim()).join() }));
-  if (all.rows !== 5 || all.acts !== 'Commencer,Choisir une autre séance,Modifier') fail('la feuille de la séance : ' + JSON.stringify(all));
+  if (all.rows !== 5 || all.acts !== 'Modifier') fail('la feuille de la séance : ' + JSON.stringify(all));
   await page.click('#overlay .hl-row >> nth=0'); await wait(600);
   if (!/Fiche exercice/.test(await page.evaluate(() => (document.querySelector('#overlay .sheet-hd') || {}).textContent || ''))) fail('un exercice de la carte ouvre sa fiche');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 2. « Modifier » : la liste éditable (séries, retrait, ajout, enregistrement) ; « OK » la referme
-  await page.click('.hero .hero-hd'); await wait(600); await page.click('#overlay [data-a^="heroEdit"]'); await wait(800);
-  const ed = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-pics'), builder: document.querySelectorAll('.group.builder .row').length, sets: document.querySelectorAll('[data-a="customSets"]').length, save: !!document.querySelector('.save-row'), go: !!document.querySelector('.hero .hero-go'), ok: document.querySelector('.hero .hero-mod').textContent }));
-  await shot('02_edit');
-  await page.click('.hero .hero-mod'); await wait(600);
-  const ed2 = await page.evaluate(() => ({ list: !!document.querySelector('.hero .hero-pics'), builder: document.querySelectorAll('.group.builder .row').length, go: !!document.querySelector('.hero .hero-go') }));
+  // 2. « Modifier » : l'éditeur (séries, charge, retrait, ajout) ; sans changement, « Enregistrer » le referme
+  await page.click('.hero .hero-hd'); await wait(600); await page.click('#overlay [data-a="heroEdit"]'); await wait(800);
+  const ed = await page.evaluate(() => ({ rows: document.querySelectorAll('.te-list > .row').length, ctl: document.querySelectorAll('.pl-ctl').length, nom: !!document.querySelector('#tplEdName'), ok: document.querySelector('#tplEdSaveBtn').textContent }));
+  await shot('02_edit'); await page.click('#tplEdSaveBtn'); await wait(700);
+  const ed2 = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open'), go: !!document.querySelector('.hero .hero-go') }));
   log('Edit:', JSON.stringify(ed), '→', JSON.stringify(ed2));
-  // en édition : ni « Commencer » ni ligne d'enregistrement (la séance vient de Mes séances : le choix se fait à « OK », sans changement rien n'est demandé)
-  if (ed.list || ed.builder !== 5 || ed.sets !== 10 || ed.save || ed.go || ed.ok !== 'OK' || !ed2.list || ed2.builder || !ed2.go) fail('« Modifier » puis « OK »');
+  if (ed.rows !== 5 || ed.ctl || ed.nom || ed.ok !== 'Enregistrer' || ed2.sheet || !ed2.go) fail('« Modifier » puis « Enregistrer »');
 
   // 3. « Choisir une autre séance » : tes séances, l'app, l'express, composer ; charger une séance enregistrée
-  await page.click('.hero .hero-hd'); await wait(600); await page.click('#overlay [data-a="chooseSession"]'); await wait(600);
-  const acts = await page.evaluate(() => [...document.querySelectorAll('.cs-body .sh')].map(h => h.textContent + ':' + [...h.nextElementSibling.querySelectorAll('.cs-row .t')].map(t => t.textContent).join(',')));
+  await page.click('.hero [data-a="chooseSession"]'); await wait(600);
+  const acts = await page.evaluate(() => [...document.querySelectorAll('.cs-body .group')].map(g => [...g.querySelectorAll('.cs-row')].map(r => r.querySelector('.t').textContent + (r.getAttribute('aria-current') ? '*' : '')).join(',')));
   log('Choose:', JSON.stringify(acts)); await shot('03_choose');
-  if (acts.join('|') !== "Mes séances:Jambes|Composée par l'app:Laisse l'app choisir,Séance sur mesure|Sur le moment:Séance express,Composer moi-même") fail('« Choisir une autre séance » : trois familles');
+  if (acts.join('|') !== "Haut du corps*,Jambes|Composer une séance,Séance express,Séance sur mesure,Laisse l'app choisir") fail('« Choisir une séance » : les miennes, celle du jour cochée, puis les autres façons');
   await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), 'Jambes'); await wait(800);
   const loaded = await page.evaluate(() => ({ t: document.querySelector('.hero .hero-title').textContent, n: document.querySelectorAll('.hero .hero-pics > *').length, tab: S.settings.todayTab }));
   log('Loaded:', JSON.stringify(loaded)); if (loaded.t !== 'Jambes' || loaded.n !== 1 || loaded.tab !== 'custom') fail('séance enregistrée chargée dans la carte du jour');

@@ -43,15 +43,15 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
 
   // ---------- 1. ce que la semaine compte ----------
   const calcul = async () => {
-    const stats = async o => { const p = await open(o, null), r = await p.evaluate(() => { const w = weekStats(); return { n: w.n, goal: w.goal, sets: w.sets, planned: w.planned, mus: w.mus, streak: w.streak, zones: w.zones.filter(z => z.sets).map(z => z.id + ':' + z.sets).join(' ') }; }); await p.context().close(); return r; };
+    const stats = async o => { const p = await open(o, null), r = await p.evaluate(() => { const w = weekStats(); return { n: w.n, goal: w.goal, min: w.min, but: w.minGoal, mus: w.mus, streak: w.streak, zones: w.zones.filter(z => z.sets).map(z => z.id + ':' + z.sets).join(' ') }; }); await p.context().close(); return r; };
     const [base, short, closed, more, first, noplan] = await Promise.all([stats({}), stats({ extra: [[3, 11, 'B']] }), stats({ extra: [[3, 11, 'B'], [5, 17, 'C']] }), stats({ extra: [[1, 12], [2, 12], [3, 12]] }), stats({ history: 'none' }), stats({ templates: false })]);
     log('Semaine :', JSON.stringify(base)); log('Séance écourtée :', JSON.stringify(short), '· finie :', JSON.stringify(closed)); log('Au-delà :', JSON.stringify(more)); log('Première fois :', JSON.stringify(first)); log('Sans jours prévus :', JSON.stringify(noplan));
-    if (base.n !== 1 || base.goal !== 3 || base.sets !== 17 || base.planned !== 54 || base.streak !== 7) fail('semaine : 1 séance sur 3, 17 séries sur 54 (20 jeudi, 17 samedi), 7 semaines');
-    if (short.sets !== 28 || short.planned !== 45) fail('séance écourtée (11 séries au lieu de 20) : 28 sur 45, l\'anneau reste possible à fermer');
-    if (closed.n !== 3 || closed.sets !== closed.planned) fail('objectif atteint : toutes les séries prévues sont faites');
-    if (more.n !== 4 || more.sets !== more.planned) fail('au-delà de l\'objectif : 4 séances, anneau plein');
-    if (first.n !== 0 || first.sets !== 0 || !(first.planned >= 30) || first.streak !== 0) fail('première fois : rien de fait, des séries prévues quand même');
-    if (!(noplan.planned >= 17 + 2 * 12 && noplan.planned <= 17 + 2 * 25)) fail('sans jours prévus : les séances qui restent comptent comme les dernières');
+    if (base.n !== 1 || base.goal !== 3 || base.min !== 40 || base.but !== 120 || base.streak !== 7) fail('semaine : 1 séance sur 3, 40 minutes sur 120, 7 semaines');
+    if (short.min !== 80 || short.but !== 120) fail('deux séances : 80 minutes sur 120');
+    if (closed.n !== 3 || closed.min !== closed.but) fail('objectif atteint : 120 minutes sur 120');
+    if (more.n !== 4 || more.min !== 160 || more.but !== 120) fail('au-delà de l\'objectif : le temps continue, le but ne bouge pas');
+    if (first.n !== 0 || first.min !== 0 || first.but !== 120 || first.streak !== 0) fail('première fois : rien de fait, un but quand même');
+    if (noplan.but !== 120) fail('sans jours prévus : même but');
     // 3 séries pour qu'un muscle compte : 8 de développé, 5 de rowing, 4 de squat depuis lundi (le secondaire compte à moitié)
     const p = await open({}); const m = await p.evaluate(() => { const w = weekStats(), all = muscleSets(weekKey(todayISO()), addDaysISO(weekKey(todayISO()), 6)); return { mus: w.mus, by: w.zones.filter(z => z.sets >= 3).length, same: JSON.stringify(all.map(z => z.sets)) === JSON.stringify(w.zones.map(z => z.sets)), pect: w.zones.find(z => z.id === 'pect').sets, seven: muscleVolume(7).find(z => z.id === 'pect').sets }; });
     log('Muscles :', JSON.stringify(m)); if (m.mus !== m.by || !m.same || !(m.pect >= 4) || !(m.seven >= m.pect)) fail('muscles : comptés depuis lundi, à partir de 3 séries, comme « Muscles »');
@@ -64,9 +64,9 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
       return { tracks: [...v.querySelectorAll('[data-k]')].filter(e => /^s\d+t$/.test(e.dataset.k)).length, full: [...v.querySelectorAll('[data-k]')].filter(e => /^s\d+f$/.test(e.dataset.k) && e.getAttribute('d')).length, sets: len('vf') / len('vt'), mus: len('mf') / len('mt'), any: k(''), size: Math.round(v.getBoundingClientRect().width), b: Math.round(document.querySelector('.hm-c b').getBoundingClientRect().height), square: Math.abs(v.getBoundingClientRect().width - v.getBoundingClientRect().height) < 1 }; });
     const [a, b, c, one] = await Promise.all([open({}), open({ extra: [[3, 11, 'B'], [5, 17, 'C']] }), open({}, { reducedMotion: 'reduce' }), open({ goal: 1, week: 'empty' })]);
     const A = await seg(a), B = await seg(b), C = await seg(c), O = await seg(one); log('Anneaux :', JSON.stringify(A), '· bouclée :', JSON.stringify(B), '· sans animation :', JSON.stringify(C), '· objectif 1 :', JSON.stringify(O));
-    if (A.tracks !== 3 || A.full !== 1 || Math.abs(A.sets - 17 / 54) > .03) fail('trois segments, un plein, 17 séries sur 54');
+    if (A.tracks !== 3 || A.full !== 1 || Math.abs(A.sets - 40 / 120) > .03) fail('trois segments, un plein, 40 minutes sur 120');
     if ([A, B, C, O].some(x => x.size < 240 || !x.square || x.b < 40)) fail(`les anneaux se voient : au moins 240 px à 390 de large (${A.size}), un grand chiffre au centre (${A.b})`);
-    if (B.full !== 3 || B.sets < .99) fail('semaine bouclée : tous les segments pleins, l\'anneau des séries fermé');
+    if (B.full !== 3 || B.sets < .99) fail('semaine bouclée : tous les segments pleins, l\'anneau du temps fermé');
     if (C.tracks !== 3 || C.full !== 1) fail('« Réduire les animations » : les anneaux sont posés directement');
     if (O.tracks !== 1 || O.full !== 0) fail('objectif d\'une séance : un seul segment, vide');
     // au retour d'une séance, l'anneau part de là où on l'avait laissé
@@ -83,13 +83,13 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const pages = await Promise.all([open({}), open({ extra: [[3, 20, 'B']] }), open({ extra: [[3, 20, 'B'], [5, 17, 'C']] }), open({ history: 'none', templates: false }), open({ templates: false }), open({ goal: 1, week: 'empty' }), open({ week: 'empty' })]);
     const [base, done, closed, first, noplan, one, fresh] = await Promise.all(pages.map(look));
     log('Accueil :', JSON.stringify(base)); log('Séance faite :', JSON.stringify(done)); log('Bouclée :', JSON.stringify(closed)); log('Première fois :', JSON.stringify(first)); log('Sans jours :', JSON.stringify(noplan)); log('Une par semaine :', JSON.stringify(one)); log('Lundi :', JSON.stringify(fresh));
-    if (base.title !== 'Encore 2 séances' || base.sub !== "Aujourd'hui et samedi" || base.centre !== "7 semaines d'affilée" || base.nums !== `Séances 1/3 Séries 17/54 Muscles ${(base.nums.match(/Muscles (\d+)/) || [])[1]}/10`) fail('accueil : ce qui reste, les jours, les semaines d\'affilée, trois chiffres');
+    if (base.title !== 'Encore 2 séances' || base.sub !== "Aujourd'hui et samedi" || base.centre !== "7 semaines d'affilée" || base.nums !== `Séances 1/3 Minutes 40/120 Muscles ${(base.nums.match(/Muscles (\d+)/) || [])[1]}/10`) fail('accueil : ce qui reste, les jours, les semaines d\'affilée, trois chiffres');
     if (base.hero !== 'Bas du corps' || !/^4 exercices, environ \d+ min$/.test(base.meta) || base.go !== 'Commencer' || !base.solid) fail('accueil : la séance du jour et « Commencer »');
-    if (base.zones !== 3 || base.small) fail(`accueil : trois zones à toucher d'au moins 44 px (${base.zones}, ${base.small} trop petites)`);
+    if (base.zones !== 4 || base.small) fail(`accueil : quatre zones à toucher d'au moins 44 px (${base.zones}, ${base.small} trop petites)`);
     if (base.over > 0 || base.words > 32 || base.goBottom < 8) fail('accueil : un seul écran, peu de mots, le bouton au-dessus des onglets');
     if (done.title !== "Plus qu'une séance" || done.sub !== 'Samedi' || done.hero !== 'Tout le corps' || !/^Samedi, 4 exercices/.test(done.meta) || done.go !== 'Commencer maintenant' || done.solid) fail('séance faite : la carte montre la suivante, bouton gris');
     if (closed.title !== 'Semaine bouclée' || closed.sub !== 'Prochaine séance lundi') fail('objectif atteint : « Semaine bouclée », prochaine séance lundi');
-    if (first.title !== 'Ta première séance' || first.centre !== 'Semaine 1' || first.zones > 3) fail('première fois : « Ta première séance », « Semaine 1 » plutôt qu\'un zéro');
+    if (first.title !== 'Ta première séance' || first.centre !== 'Semaine 1' || first.zones > 4) fail('première fois : « Ta première séance », « Semaine 1 » plutôt qu\'un zéro');
     if (noplan.title !== 'Encore 2 séances' || noplan.sub !== 'Il reste 4 jours') fail('sans jours prévus : combien de jours il reste');
     if (one.title !== 'Une séance cette semaine' || fresh.title !== '3 séances cette semaine') fail('semaine pas commencée : l\'objectif en toutes lettres');
     await pages[0].shot('accueil'); await pages[1].shot('accueil_faite'); await pages[3].shot('accueil_premiere');
@@ -108,7 +108,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     await page.click('#v-today [data-a="openWeek"]'); await wait(600);
     const w = await page.evaluate(s => { const e = document.querySelector(s); return { t: e.querySelector('.sheet-hd .t').textContent, days: [...e.querySelectorAll('.wk-day')].map(d => ['done', 'missed', 'plan'].find(c => d.classList.contains(c)) || '-').join(' '), mus: e.querySelectorAll('.wm').length, rows: [...e.querySelectorAll('.wd b')].map(x => x.textContent.replace(/\s/g, '')).join(' '), txt: e.innerText }; }, SHEET);
     log('Ma semaine :', JSON.stringify([w.t, w.days, w.mus, w.rows])); await page.shot('semaine');
-    if (w.t !== 'Ma semaine' || w.days !== 'done - - plan - plan -' || w.mus !== 10 || !/^1\/3 17\/54 \d+\/10$/.test(w.rows)) fail('Ma semaine : sept jours, trois comptes, dix muscles');
+    if (w.t !== 'Ma semaine' || w.days !== 'done - - plan - plan -' || w.mus !== 10 || !/^1\/3 40min\/2h \d+\/10$/.test(w.rows)) fail('Ma semaine : sept jours, trois comptes, dix muscles');
     await page.click(SHEET + ' .wk-day >> nth=1'); await wait(700);
     if (!/mardi/i.test(await txt(page, SHEET + ' .sheet-hd'))) fail('toucher un jour libre : y placer une séance'); await page.click(SHEET + ' [data-a="sheetBack"], ' + SHEET + ' [data-a="closesheet"]'); await wait(700);
     if (await txt(page, SHEET + ' .sheet-hd .t') !== 'Ma semaine') fail('retour à Ma semaine'); await page.click(SHEET + ' .wk-day >> nth=0'); await wait(700);
@@ -116,19 +116,18 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     // la feuille de la séance
     await page.click('#v-today [data-a="openHero"]'); await wait(600); await page.shot('seance');
     const h = await page.evaluate(s => { const e = document.querySelector(s); return { t: e.querySelector('.sheet-hd .t').textContent, rows: e.querySelectorAll('.hl-row').length, btns: [...e.querySelectorAll('.hs-act button')].map(b => b.innerText).join('|') }; }, SHEET);
-    log('La séance :', JSON.stringify(h)); if (h.t !== 'Bas du corps' || h.rows !== 4 || h.btns !== 'Commencer|Choisir une autre séance|Modifier') fail('feuille de la séance : la liste et trois actions');
+    log('La séance :', JSON.stringify(h)); if (h.t !== 'Bas du corps' || h.rows !== 4 || h.btns !== 'Modifier') fail('feuille de la séance : la liste et « Modifier », rien qui répète la carte');
     await page.click(SHEET + ' .hl-row >> nth=1'); await wait(700); await page.evaluate(() => sheetBack()); await wait(700); if (await txt(page, SHEET + ' .sheet-hd .t') !== 'Bas du corps') fail('retour de la fiche d\'un exercice à la séance');
-    await page.click(SHEET + ' [data-a="chooseSession"]'); await wait(700); if (!/Choisir une séance/.test(await txt(page, SHEET))) fail('choisir une autre séance'); await page.click(SHEET + ' [data-a="csTemplate"][data-id="C"]'); await wait(900);
+    await close(page); await page.click('#v-today [data-a="chooseSession"]'); await wait(700); if (!/Choisir une séance/.test(await txt(page, SHEET))) fail('choisir une autre séance'); await page.click(SHEET + ' [data-a="csTemplate"][data-id="C"]'); await wait(900);
     if (await txt(page, '#v-today .hero-title') !== 'Tout le corps' || await page.evaluate(() => document.querySelector('#overlay').classList.contains('show'))) fail('la séance choisie est sur l\'accueil');
-    // modifier : la liste prend l'écran, OK rend les anneaux
+    // modifier : l'éditeur par-dessus l'accueil, qui ne bouge pas
     await page.click('#v-today [data-a="openHero"]'); await wait(600); await page.click(SHEET + ' .hs-act [data-a="heroEdit"]'); await wait(800); await page.shot('modifier');
-    let ed = await page.evaluate(() => ({ list: document.querySelectorAll('#v-today .group.builder[data-sort="custom"] .row').length, ring: !!document.querySelector('#homeRing'), ok: (document.querySelector('#v-today .hero-mod.on') || {}).innerText })); log('Modifier :', JSON.stringify(ed));
-    if (ed.list !== 4 || ed.ring || ed.ok !== 'OK') fail('modifier : la liste éditable prend tout l\'écran'); await page.click('#v-today .hero-mod.on'); await wait(700);
-    if (!await page.evaluate(() => !!document.querySelector('#homeRing') && !document.querySelector('#v-today .builder'))) fail('OK : retour aux anneaux');
+    if (await page.evaluate(s => document.querySelectorAll(s + ' .te-list .te-row').length, SHEET) !== 4) fail('modifier : les exercices de la séance'); await page.click('#tplEdSaveBtn'); await wait(700);
+    if (!await page.evaluate(() => !!document.querySelector('#homeRing') && !document.querySelector('#overlay.open'))) fail('enregistrer : retour aux anneaux');
     // Mes séances : dans le Profil
     await page.evaluate(() => switchTab('profil')); await wait(500); await page.click('#v-profil [data-a="openMyTpls"]'); await wait(700); await page.shot('mes_seances');
-    if (await page.evaluate(s => document.querySelectorAll(s + ' .tpl-card2').length, SHEET) !== 3) fail('Mes séances : la liste, dans le Profil');
-    await page.click(SHEET + ' [data-a="toggleTpl"][data-id="B"]'); await wait(500); await page.click(SHEET + ' [data-a="templateMenu"][data-id="B"]'); await wait(600); await page.click('#overlay [data-a="duplicateTemplate"]'); await wait(700);
+    if (await page.evaluate(s => document.querySelectorAll(s + ' .tpl-row').length, SHEET) !== 3) fail('Mes séances : la liste, dans le Profil');
+    await page.click(SHEET + ' .tpl-row[data-id="B"]'); await wait(600); await page.click(SHEET + ' [data-a="tplEdDuplicate"]'); await wait(700);
     await page.evaluate(() => { if (document.querySelector('#overlay').classList.contains('show')) closeSheet(); }); await wait(400); if (await page.evaluate(() => S.templates.length) !== 4) fail('Mes séances : dupliquer');
     await page.evaluate(() => { closeSheet(); switchTab('today'); }); await wait(600); await page.click('#v-today .hero-go'); await wait(1500); if (!await page.evaluate(() => !!(S.draft && S.draft.startedAt))) fail('« Commencer » lance la séance'); await page.context().close();
   };

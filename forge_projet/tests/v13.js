@@ -35,13 +35,13 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Default tab is Ma séance:', await page.evaluate(() => S.settings.todayTab), !!(await page.$('.hero.compose')));
 
   // l'app choisit
-  await page.evaluate(() => ACT.customFill());   // « L'app choisit » ouvre maintenant sa séance ; le remplissage reste « Compléter »
+  await page.evaluate(() => { openTplEditor(null, { today: true, exos: [] }); ACT.tplEdFill(); });   // « L'app choisit » ouvre maintenant sa séance ; le remplissage reste « Compléter »
   await wait(500);
-  log('Rows after app fill:', await page.$$eval('#v-today .group .row', e => e.length), 'app badges:', await page.$$eval('.app-badge', e => e.length));
+  log('Rows after app fill:', await page.$$eval('.te-list .row', e => e.length), 'app badges:', await page.$$eval('.app-badge', e => e.length));
   await shot('05_filled');
 
   // sélecteur par matériel
-  await page.evaluate(() => ACT.customAddOpen());
+  await page.evaluate(() => ACT.tplEdAdd());
   await wait(450);
   log('Picker groups:', await page.$$eval('.pick-h', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim())));
   await page.click('[data-a="pickerCat"][data-v="dumbbells"]');
@@ -56,12 +56,12 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('#pickerDone');
   await wait(600);
   await shot('07_after_add_fresh');
-  await page.click('[data-a="customFill"]');
+  await page.click('[data-a="tplEdFill"]');
   await wait(400);
 
   // enregistrer avec le jour d'aujourd'hui
   const wd = await page.evaluate(() => weekdayIdx(todayISO()));
-  await page.click('[data-a="saveTemplateOpen"]');
+  await page.click('#tplEdSaveBtn'); await wait(500); await page.click('#overlay .as-btn >> nth=1');
   await wait(300);
   await page.fill('#tplEdName', 'Pecs & dos');
   await page.click(`[data-a="tplEdDay"][data-d="${wd}"]`);
@@ -79,7 +79,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
   await wait(300);
   log('Plan banner:', await page.$eval('.plan-banner', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => 'NONE'));
-  log('Loaded rows:', await page.$$eval('#v-today .group .row', e => e.length));
+  log('Loaded rows:', await page.$$eval('.te-list .row', e => e.length));
   await shot('10_open_planned');
 
   // séance en cours : barre + glisser
@@ -142,9 +142,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Medal families:', await page.$$eval('.medal-card', e => e.length));
   await shot('18_medals');
   await page.click('.medal-card >> nth=4');
-  await page.waitForSelector('.center-modal, .t3d-full.show', { timeout: 20000 }); await wait(500);
+  await page.waitForSelector('.medal-modal', { timeout: 20000 }); await wait(500);
   await shot('19_medal_ironyear');
-  await page.evaluate(() => { if (qs('.t3d-full')) t3dClose(); closeSheet(); }); await wait(600);
+  await page.evaluate(() => { closeSheet(); }); await wait(600);
   await wait(350);
 
   await page.emulateMedia({ colorScheme: 'dark' });

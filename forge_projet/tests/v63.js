@@ -1,7 +1,7 @@
 // Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Retours iPhone (2) : carte du jour sans « Prête à démarrer » (titre et « Modifier » sur la même ligne), « Annuler » en
-// édition, textes alignés ; « Choisir une séance » en trois familles ; maintenir une ligne pour changer l'ordre
+// édition, textes alignés ; « Choisir une séance » en deux groupes ; maintenir une ligne pour changer l'ordre
 // (éditeur et liste du jour) ; éditeur sans textes en trop ; Mon ascension en sous-écrans, pause.
 // Retours (3) : en édition, « OK » seul ; « Annuler les modifications » est dans la feuille d'actions de OK ; pause en boutons.
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
@@ -42,33 +42,25 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (hero.eyebrow || hero.tag || hero.week == null || hero.week !== hero.sub || hero.title !== hero.meta) fail('accueil : titres alignés, sans étiquette');
   await shot('01_home');
 
-  // 2. « Modifier » : « OK » à sa place ; glisser une ligne change l'ordre ; OK propose de garder ou d'annuler
+  // 2. « Modifier » : glisser une ligne change l'ordre ; on garde ou on ignore
   await edit(); await wait(800);
-  const bar = await page.evaluate(() => [...document.querySelectorAll('.hero button.hero-mod, .hero .hero-cancel')].map(b => b.textContent.trim()).join('|'));
   const before = await page.evaluate(() => S.custom.exos.map(e => e.exoId).join(','));
-  const hint0 = await page.evaluate(() => (document.querySelector('#v-today .sort-hint') || {}).textContent || '');   // le geste, dit une fois
-  await drag('.group.builder > .row', 3, 0);
-  const moved = await page.evaluate(() => ({ order: S.custom.exos.map(e => e.exoId).join(','), sheet: !!document.querySelector('#overlay.open'), arrows: document.querySelectorAll('[data-a="customMove"], [data-a="toggleReorder"]').length }));
-  await shot('02_dragged');
-  await tap('.hero [data-a="heroEdit"]'); await wait(600);
-  const ask = await page.evaluate(() => [...document.querySelectorAll('#overlay .as-btn')].map(b => b.textContent.trim()).join('|'));
-  await page.evaluate(() => document.querySelector('#overlay .as-cancel').click()); await wait(800);
-  const after = await page.evaluate(() => ({ order: S.custom.exos.map(e => e.exoId).join(','), edit: customEdit, go: !!document.querySelector('.hero .hero-go'), tpl: S.templates.find(t => t.id === 'tp').exos.map(e => e.exoId).join(',') }));
-  log('Edit:', bar, '| before', before, '→ dragged', JSON.stringify(moved), '| ask', ask, '→', JSON.stringify(after));
-  if (hint0) fail('pas d\'astuce à l\'écran pour le geste');
-  if (bar !== 'OK' || moved.order !== 'curl_biceps,dc_haltere,pompes,planche' || moved.sheet || moved.arrows) fail('glisser une ligne de la séance du jour');
-  if (ask !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Annuler les modifications" || after.order !== before || after.edit || !after.go || after.tpl !== before) fail('« Annuler les modifications » revient à la séance d\'avant');
-  // sans changement : OK referme sans rien demander
-  await edit(); await wait(800); await tap('.hero [data-a="heroEdit"]'); await wait(600);
-  const quiet = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open'), edit: customEdit }));
-  if (quiet.sheet || quiet.edit) fail('OK sans changement : pas de question');
+  await drag('.te-list > .row', 3, 0);
+  const moved = await page.evaluate(() => ({ order: tplEdit.exos.map(e => e.exoId).join(','), kept: S.custom.exos.map(e => e.exoId).join(','), hint: !!document.querySelector('.sort-hint') })); await shot('02_dragged');
+  await tap('#tplEdSaveBtn'); await wait(600); const ask = await page.evaluate(() => [...document.querySelectorAll('#overlay .as-btn')].map(b => b.textContent.trim()).join('|'));
+  await page.evaluate(() => document.querySelector('#overlay .as-cancel').click()); await wait(600); const still = await page.evaluate(() => !!document.querySelector('#tplEdBody') && tplEdit.exos.map(e => e.exoId).join(','));
+  await tap('[data-a="tplEdCancel"]'); await wait(500); await tap('[data-a="tplEdDiscard"]'); await wait(700);
+  const after = await page.evaluate(() => ({ order: S.custom.exos.map(e => e.exoId).join(','), sheet: !!document.querySelector('#overlay.open'), tpl: S.templates.find(t => t.id === 'tp').exos.map(e => e.exoId).join(',') }));
+  log('Edit:', before, '→', JSON.stringify(moved), ask, still, JSON.stringify(after));
+  if (moved.order !== 'curl_biceps,dc_haltere,pompes,planche' || moved.kept !== before || moved.hint) fail('glisser une ligne de la séance du jour');
+  if (ask !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Continuer à modifier" || still !== moved.order || after.order !== before || after.sheet || after.tpl !== before) fail('continuer, puis ignorer : la séance d\'avant');
 
   // 3. « Choisir une séance » : trois familles
-  await tap('.hero .hero-hd'); await wait(600); await tap('#overlay [data-a="chooseSession"]'); await wait(800);
-  const cs = await page.evaluate(() => [...document.querySelectorAll('.cs-body .sh')].map(h => h.textContent + ':' + [...h.nextElementSibling.querySelectorAll('.cs-row .t')].map(t => t.textContent).join(',')));
+  await tap('.hero [data-a="chooseSession"]'); await wait(800);
+  const cs = await page.evaluate(() => [...document.querySelectorAll('.cs-body .group')].map(g => [...g.querySelectorAll('.cs-row')].map(r => r.querySelector('.t').textContent + (r.getAttribute('aria-current') ? '*' : '')).join(',')));
   const sub = await page.evaluate(() => (document.querySelector('.cs-row .s') || {}).textContent);
   log('Choose:', JSON.stringify(cs), sub); await shot('03_choose');
-  if (cs.join('|') !== "Mes séances:Jambes|Composée par l'app:Laisse l'app choisir,Séance sur mesure|Sur le moment:Séance express,Composer moi-même" || !/exercices · ≈ \d+ min/.test(sub || '')) fail('« Choisir une séance » en trois familles');
+  if (cs.join('|') !== "Pectoraux*,Jambes|Composer une séance,Séance express,Séance sur mesure,Laisse l'app choisir" || !/exercices?, environ \d+ min/.test(sub || '')) fail('« Choisir une séance » en deux groupes');
   await page.evaluate(() => closeSheet()); await wait(500);
 
   // 4. éditeur de séance : plus de note de planning ni de répartition ; « Ordre » remplacé par le glissement ; l'avertissement de jour pris reste
@@ -80,7 +72,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await shot('04_editor');
   const taken = await page.evaluate(() => { const wd = (new Date().getDay() + 6) % 7; document.querySelector(`[data-a="tplEdDay"][data-d="${wd}"]`).click(); return (document.querySelector('#tplEdBody .te-hint') || {}).textContent || ''; });
   log('Editor:', JSON.stringify(ed), '→', JSON.stringify(edOrder), '| day taken:', taken);
-  if (ed.hint || ed.split || ed.order || !/^3 · 7 séries · ≈ \d+ min$/.test(ed.sum || '') || ed.sortHint) fail('éditeur : seulement le résumé, pas de textes en trop');
+  if (ed.hint || ed.split || ed.order || !/^environ \d+ min$/.test(ed.sum || '') || ed.sortHint) fail('éditeur : seulement le résumé, pas de textes en trop');
   if (edOrder.order !== 'fentes_avant,planche,squat_gobelet' || !edOrder.dirty) fail('éditeur : glisser pour changer l\'ordre');
   if (!/remplacera « Pectoraux »/.test(taken)) fail('éditeur : l\'avertissement d\'un jour déjà pris reste');
   await page.evaluate(() => { tplEdit = null; closeSheet(); }); await wait(500);

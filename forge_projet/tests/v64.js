@@ -25,34 +25,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
   const tap = sel => page.evaluate(sel => { const el = document.querySelector(sel); if (!el) throw new Error('absent : ' + sel); el.click(); }, sel);
 
-  // 1. « Modifier » : la carte et la liste ne font qu'un bloc ; « OK » seul, pas de titre « Exercices » entre les deux
-  const edit = async () => { await tap('.hero .hero-hd'); await page.waitForTimeout(600); await tap('#overlay [data-a^="heroEdit"]'); };   // « Modifier » est dans la feuille de la séance (2.16.0)
-  await edit(); await wait(800);
-  const blk = await page.evaluate(() => { const h = document.querySelector('.hero.editing'), g = h && h.nextElementSibling, hr = h.getBoundingClientRect(), gr = g.getBoundingClientRect(), cs = getComputedStyle(h), gs = getComputedStyle(g);
-    return { group: g.classList.contains('builder'), gap: Math.round(gr.top - hr.bottom), left: Math.round(gr.left - hr.left), right: Math.round(gr.right - hr.right),
-      radii: [cs.borderBottomLeftRadius, gs.borderTopLeftRadius].join(','), btns: [...h.querySelectorAll('button')].map(b => b.textContent.trim()).join('|'), title: [...document.querySelectorAll('#v-today .seg-pane .sh')].map(e => e.textContent).join('|') }; });
-  log('Bloc:', JSON.stringify(blk)); await shot('01_edit_block');
-  if (!blk.group || blk.gap !== 0 || blk.left || blk.right || blk.radii !== '0px,0px' || blk.btns !== 'OK' || /Exercices/.test(blk.title)) fail('carte et liste en un seul bloc, « OK » seul');
-  // une modification puis OK : la feuille d'actions, « Annuler les modifications » en bas (rouge)
-  await tap('.group.builder [data-a="customSets"][data-d="1"]'); await wait(300);
-  await tap('.hero [data-a="heroEdit"]'); await wait(600);
-  const as = await page.evaluate(() => { const c = document.querySelector('#overlay .as-cancel'); return { t: c && c.textContent, red: c && c.classList.contains('danger') }; });
-  await shot('02_ask');
-  await tap('#overlay .as-cancel'); await wait(700);
-  const rev = await page.evaluate(() => ({ sets: S.custom.exos[0].sets, edit: customEdit }));
-  log('OK → feuille:', JSON.stringify(as), '→', JSON.stringify(rev));
-  if (as.t !== 'Annuler les modifications' || !as.red || rev.sets !== 3 || rev.edit) fail('« Annuler les modifications » dans la feuille de OK');
-  // séance sans modèle : OK garde les changements, « Annuler » dans le toast les retire
-  await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }, { exoId: 'pompes', sets: 3 }] }; save(); renderView('today'); }); await wait(600);
-  await edit(); await wait(800);
-  await tap('.group.builder [data-a="customSets"][data-d="1"]'); await wait(300);
-  await tap('.hero [data-a="heroEdit"]'); await wait(600);
-  const kept = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open'), sets: S.custom.exos[0].sets, toast: document.querySelector('#toast.show') ? document.querySelector('#toast').textContent : '' }));
-  await tap('#toast .t-undo'); await wait(600);
-  const undone = await page.evaluate(() => S.custom.exos[0].sets);
-  log('Sans modèle:', JSON.stringify(kept), '→ annulé', undone);
-  if (kept.sheet || kept.sets !== 4 || !/Séance modifiée/.test(kept.toast) || undone !== 3) fail('sans modèle : OK garde, le toast annule');
-
   // 2. les phrases d'explication ont disparu (profil, réglages, apparence, mes exercices, motivation, données)
   const texts = {};
   for (const [k, f] of [['profil', null], ['prefs', 'openSessionPrefs'], ['appear', 'openAppearance'], ['exos', 'openExoPrefs'], ['motiv', 'openMotivation'], ['data', 'openData']]) {

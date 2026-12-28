@@ -72,15 +72,11 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : la semaine et Mes séances sont deux feuilles
   const wk7 = await page.evaluate(() => ({ days: document.querySelectorAll('.wk-body .wk-day').length, colored: document.querySelectorAll('.wk-body .wk-day.plan, .wk-body .wk-day.done, .wk-body .wk-day.missed').length }));
   await page.evaluate(() => closeSheet()); await wait(500); await page.evaluate(() => ACT.openMyTpls()); await wait(600);
-  const list = await page.evaluate(() => ({ toggle: !!document.querySelector('[data-a="toggleSection"]'), cards: document.querySelectorAll('.tpl-card2').length,
-    rows: [...document.querySelectorAll('.tpl-card2')].map(c => c.querySelector('.tc-name').firstChild.textContent.trim() + ':' + c.querySelector('.tc-days').textContent.trim()),
-    showMore: !!document.querySelector('[data-a="tplShowAll"]') }));
+  const list = await page.evaluate(() => ({ cards: document.querySelectorAll('.tpl-row').length, rows: [...document.querySelectorAll('.tpl-row')].map(c => c.innerText.replace(/\s+/g, ' ').trim()) }));
   Object.assign(list, wk7); log('Mes séances:', JSON.stringify(list));
-  if (list.toggle || list.cards !== 5 || list.rows[0] !== 'Haut du corps:Lun' || list.rows[4] !== 'Bras:pas de jour fixe' || list.days !== 7 || list.colored < 1 || list.showMore) fail('Mes séances détaillée, sans faux repli');
+  if (list.cards !== 5 || !/^Haut du corps Lun\., \d+ exercices?, environ/.test(list.rows[0]) || !/^Bras \d+ exercices?, environ/.test(list.rows[4]) || list.days !== 7 || list.colored < 1) fail('Mes séances : une ligne par séance');
   await shot('06_home_sessions');
-  await page.click('.tpl-card2[data-id="t5"] .tc-head'); await wait(800);
-  const re = await page.evaluate(() => ({ t5: !!document.querySelector('.tpl-card2.open[data-id="t5"] .tc-list') }));
-  log('Open a session:', JSON.stringify(re)); if (!re.t5) fail('toucher une séance déplie ses exercices');
+  await page.click('.tpl-row[data-id="t5"]'); await wait(800); if (!(await page.$('.te-list .te-row'))) fail('toucher une séance ouvre ses exercices');
   await page.evaluate(() => closeSheet()); await wait(500);
 
 
@@ -88,7 +84,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // (2.16.0 : dans « Mes séances », « Choisir une séance » et la liste éditable)
   const suggested = () => page.evaluate(() => { let n = 0; const count = s => { n += document.querySelectorAll(s).length; };
     ACT.openMyTpls(); count('#overlay [data-a="weekWizard"]'); ACT.chooseSession(); n += [...document.querySelectorAll('#overlay .cs-row')].filter(r => /Laisse l'app choisir/.test(r.textContent)).length; closeSheet();
-    S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; customEdit = true; renderView('today'); count('#v-today [data-a="customFill"]'); S.custom = { exos: [] }; customEdit = false; renderView('today'); return n; });
+    S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; renderView('today'); ACT.heroEdit(); count('#overlay [data-a="tplEdFill"]'); tplEdit = null; closeSheet(); S.custom = { exos: [] }; renderView('today'); return n; });
   const before = await suggested(); await wait(500);
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
   await page.click('[data-a="openSessionPrefs"]'); await wait(500);   // Profil › Pendant la séance

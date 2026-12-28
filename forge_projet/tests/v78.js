@@ -26,7 +26,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await hist([3, 5, 8, 10], ['pompes', 'squat_pdc'], false);
   await page.evaluate(async () => { S.draft = await tailorGenerate({ kind: 'renfo', zone: 'full', equip: 'none', len: 'court' }, null, { fast: true }); S.settings.todayTab = 'proposal'; save(); renderView('today'); });
   await page.waitForTimeout(400);
-  await page.click('#v-today .hero-hd'); await page.waitForTimeout(700); await page.click('#overlay [data-a="chooseSession"]'); await page.waitForTimeout(700);
+  await page.click('#v-today .hero [data-a="chooseSession"]'); await page.waitForTimeout(700);
   await page.click('#overlay [data-a="csRegen"]'); await page.waitForTimeout(900);
   const veil = await page.evaluate(() => { const b = document.querySelector('.tl-host .tl-bg'); return b ? +getComputedStyle(b).opacity : -1; });
   await page.screenshot({ path: path.join(OUT, 'regen.png') });

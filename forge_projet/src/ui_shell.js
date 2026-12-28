@@ -84,6 +84,7 @@ const GLYPHS = {
   scale:`<rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.2" ${S_}/><path d="M8.6 10a4.6 4.6 0 0 1 6.8 0" ${S_}/><path d="m12 12 1.3-2.2" ${S_}/>`,
   target:`<circle cx="12" cy="12" r="8" ${S_}/><circle cx="12" cy="12" r="4.4" ${S_}/><circle cx="12" cy="12" r="1.4" fill="#fff"/>`,
   list:`<path d="M9.5 7h10M9.5 12h10M9.5 17h10" ${S_}/><circle cx="5.2" cy="7" r="1.3" fill="#fff"/><circle cx="5.2" cy="12" r="1.3" fill="#fff"/><circle cx="5.2" cy="17" r="1.3" fill="#fff"/>`,
+  plus:'<path d="M12 5.5v13M5.5 12h13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
   sparkles:'<path d="m10.5 3 1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9Z" fill="#fff"/><path d="m18 13.5.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z" fill="#fff"/>',
   contrast:`<circle cx="12" cy="12" r="8" ${S_}/><path d="M12 4a8 8 0 0 1 0 16Z" fill="#fff"/>`,
   speaker:`<path d="M4 9.3h3.6L12 5.3v13.4l-4.4-4H4Z" fill="#fff"/><path d="M15.3 9a4.2 4.2 0 0 1 0 6M17.8 6.6a7.6 7.6 0 0 1 0 10.8" ${S_}/>`,
@@ -517,7 +518,7 @@ function sheetActive(){ return qs("#overlay .sheet:not(.nav-ghost):not(.sheet-ke
 function sheetKeep(r, el){
   const cur = el || sheetActive(), bd = cur && cur.querySelector(".sheet-body");
   r._st = bd ? bd.scrollTop : 0;
-  // un écran avec un canvas (trophées 3D) se reconstruit : son rendu ne doit pas tourner caché
+  // un écran avec un canvas se reconstruit : son rendu ne doit pas tourner caché
   r._el = cur && !cur.querySelector("canvas") ? cur : null; r._ver = DATA_VER; r._back = sheetOnBack; r._refresh = sheetRefresh;
   return r._el;
 }
@@ -806,7 +807,6 @@ let navRun = null, navQuiet = false, navSheetDir = null;
 // copie figée d'un écran, avec ses positions de défilement (posée plus tard, l'original peut disparaître)
 function navSnap(el){
   const g = el.cloneNode(true), body = el.querySelector(".sheet-body"), st = el.scrollTop, bst = body ? body.scrollTop : 0;
-  if(typeof t3dStill==="function") t3dStill(el, g);
   g.removeAttribute("id"); g.classList.remove("enter", "sh-in");
   g.querySelectorAll(".pane-in").forEach(x=>x.classList.remove("pane-in"));   // état final sans recréer d'animations
   if(el.id) g.classList.add("vg-"+el.id.replace(/^v-/, ""));
@@ -974,7 +974,7 @@ function navDragEnd(e, cancel){
 document.addEventListener("ascen:suspend", ()=>navDragEnd(null, true));
 // feuilles ouvertes depuis une autre : même geste pour revenir à la précédente
 NAV_BACKS.push({ sheet:true,
-  host(){ return sheetShown() && sheetStack.length && sheetRestore && !qs(".t3d-full") ? sheetActive() : null; },
+  host(){ return sheetShown() && sheetStack.length && sheetRestore ? sheetActive() : null; },
   // le sous-écran est gardé lui aussi : si le geste est annulé, il revient tel quel (rien n'est reconstruit)
   // l'écran d'avant est gardé (sheetKeep) : le sous-écran glisse lui-même, sans copie, et revient s'il est annulé
   live(){ const r = sheetStack[sheetStack.length-1]; return !!(r && r._el && r._el.isConnected && (r._ver===DATA_VER || r._refresh)); },

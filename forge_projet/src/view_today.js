@@ -7,9 +7,7 @@ let liveFocusIdx = 0;
 let focusAnimDir = null;
 let valRoll = {};       // sens du défilement du chiffre modifié (+/−)
 let restReady = false;  // le repos vient de se terminer
-let customEdit = false; // carte du jour : « Modifier » rend la liste éditable (séries, retrait, ajout, enregistrement)
-let heroSnap = null;     // la séance telle qu'avant « Modifier » / « Ajuster » : « Annuler » y revient
-function editSnap(){ if(!customEdit) heroSnap = { custom: clone(S.custom) }; }
+let heroSnap = null;     // la séance de l'app telle qu'avant « Ajuster » : le message « Annuler » y revient
 
 function fmtDuration(sec){
   if(sec<60) return `${sec} s`;
@@ -118,7 +116,6 @@ function proposalPaneHTML(draft){
 }
 
 // ---------- séances enregistrées & planning ----------
-let openTpls = new Set();   // séances enregistrées dépliées
 
 function tplRegion(t){
   const c = {};
@@ -126,7 +123,9 @@ function tplRegion(t){
   return Object.keys(c).sort((a,b)=>c[b]-c[a])[0] || "core";
 }
 function tplMinutes(t){ return estimateMinutes({ exos:t.exos.map(e=>({ exoId:e.exoId, sets:new Array(e.sets).fill(0) })) }); }
-function daysLabel(days){ return days.slice().sort().map(d=>JOURS_COURTS[d]).join(" · "); }
+// « Lun., jeu., 3 exercices, environ 25 min »
+function tplMeta(t){ return capFr([...(t.days||[]).slice().sort().map(d=>JOURS_COURTS[d].toLowerCase()+"."), nb(t.exos.length, "exercice"), `environ ${tplMinutes(t)} min`].join(", ")); }
+const tplIcon = t=>{ const d = EXO_MAP[(t.exos[0]||{}).exoId]; return d ? exoIcon(d) : sfIcon("bookmarkG", "indigo"); };
 
 
 // ---------- le paysage de l'ascension (« Complète ») ----------
@@ -188,86 +187,21 @@ function wkClimb(el){
   };
   if(reducedMotion()) go(); else wait();   // rien ne bouge : inutile d'attendre que la carte soit vue
 }
-function tplCardHTML(t, i){
-  const open = openTpls.has(t.id), region = tplRegion(t), loaded = S.custom.tplId===t.id;
-  const list = open ? tplBodyHTML(t) : "";
-  return `<div class="tpl-card2 r-${region} ${open?"open":""} ${loaded?"loaded":""} stagger" data-id="${t.id}" style="--i:${Math.min(i+1,10)}">
-    <button class="tc-head" data-a="toggleTpl" data-id="${t.id}" aria-expanded="${open}">
-      <span class="tc-bar"></span>
-      <span class="tc-main">
-        <span class="tc-name">${esc(t.n)}${loaded?' <span class="tc-tag">aujourd\'hui</span>':""}</span>
-        <span class="tc-more"><span>
-          <span class="tc-days">${(t.days||[]).length ? (t.days||[]).slice().sort().map(d=>`<span>${JOURS_COURTS[d]}</span>`).join("") : `<em>pas de jour fixe</em>`}</span>
-        </span></span>
-      </span>
-      <span class="tc-picts">${t.exos.slice(0,3).map(e=>EXO_MAP[e.exoId]?exoIcon(EXO_MAP[e.exoId],"xs"):"").join("")}</span>
-      <span class="sec-chev ${open?"open":""}">${icon("chev")}</span>
-    </button>
-    <div class="clp">${list}</div>
-  </div>`;
-}
-function tplBodyHTML(t){
-  return `<div class="tc-list">${t.exos.map(e=>{ const d=EXO_MAP[e.exoId]; return d?`<button class="tc-exo" data-a="showExoInfo" data-id="${d.id}">${exoIcon(d,"sm")}<span class="tc-n">${esc(d.n)}</span><span class="tc-s">${e.sets}×</span></button>`:""; }).join("")}</div>
-    <div class="tc-actions">
-      <button class="btn sm" data-a="startTemplate" data-id="${t.id}">${icon("play")} Commencer</button>
-      <button class="btn secondary sm" data-a="tplOpenEditor" data-id="${t.id}">${icon("edit")} Modifier</button>
-      <button class="btn secondary sm icon-only" aria-label="Plus d'options" data-a="templateMenu" data-id="${t.id}">•••</button>
-    </div>`;
-}
-
-// Profil, Mes séances : toutes, toujours ; chaque carte se déplie sur ses exercices. Modifier, dupliquer, supprimer
-// ou générer un programme depuis cette feuille y ramène (tplMark au départ, tplLeave à l'arrivée).
+// Profil, Mes séances : une ligne par séance, la toucher la modifie. L'éditeur y ramène (tplMark, tplLeave).
 let tplBack = false;
 function tplMark(){ tplBack = !!qs("#overlay .my-tpls"); }
 function tplLeave(ids){ if(!tplBack){ closeSheet(); return; } tplBack = false; ACT.openMyTpls({ ids }); }
-function tplListHTML(){ return `<div class="tpl-list">${S.templates.map(tplCardHTML).join("")}</div>`; }
 function templatesHTML(){
-  if(!S.templates.length){
-    return `<div class="tpl-section stagger" style="--i:5">
-      <div class="tpl-empty">
-        <div class="te-ico">${sfIcon("calPlan","red","lg")}</div>
-        <div class="te-t">Mes séances</div>
-        <div class="te-s">Compose une séance à l'accueil : enregistrée, elle t'attendra ici.</div>
-        ${appPicksOn() ? `<button class="btn secondary sm" data-a="weekWizard"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Programme de la semaine</button>` : ""}
-      </div>
-    </div>`;
-  }
-  return `<div class="tpl-section stagger" style="--i:5">
-    ${tplListHTML()}
-    ${appPicksOn() ? `<button class="tpl-add wp-wizard" data-a="weekWizard"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg><span>Programme de la semaine</span></button>` : ""}
-  </div>`;
+  const wiz = appPicksOn() ? `<button class="row tap" data-a="weekWizard">${sfIcon("sparkles", "orange")}<span class="grow t">Programme de la semaine</span></button>` : "";
+  return `${S.templates.length ? `<div class="group">${S.templates.map(t=>`<button class="row tap tpl-row" data-a="tplOpenEditor" data-id="${t.id}">${tplIcon(t)}<span class="grow"><span class="t">${esc(t.n)}</span><span class="s">${tplMeta(t)}</span></span><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`
+    : `<p class="tpl-none">Prépare une séance une fois, elle t'attendra à l'accueil.</p>`}
+    <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${wiz}</div>`;
 }
 
-// Enregistrer ou non la séance composée : enregistrée, elle rejoint « Mes séances » et, avec des jours, le planning
-function pendingDaysLabel(){ return (S.custom.pendingDays||[]).slice().sort().map(d=>JOURS[(d+1)%7]).join(", "); }
-// glisser une ligne de Ma séance : nouvel ordre (la séance reste en édition)
-SORTS.custom = (i, j)=>ACT.customMove({ idx:i, d:j-i });
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?
 function customTpl(){ return S.custom.tplId && S.templates.find(x=>x.id===S.custom.tplId) || null; }
 const exoSig = list=>JSON.stringify(list.map(e=>e.w>0 ? [e.exoId, e.sets, e.w] : [e.exoId, e.sets]));
 function customDiffers(t){ return !!t && exoSig(t.exos)!==exoSig(S.custom.exos); }
-function saveRowHTML(){
-  // déjà dans Mes séances : le choix (aujourd'hui seulement ou aussi les prochaines fois) se fait à « OK »
-  if(customTpl()) return "";
-  const pend = S.custom.pendingDays && S.custom.pendingDays.length;
-  return `<button class="save-row" data-a="saveTemplateOpen">${sfIcon("bookmarkG","indigo")}<span class="grow"><span class="t">${pend?`Prévoir pour le ${pendingDaysLabel()}`:"Ajouter à Mes séances"}</span></span><span class="chev">${icon("chev")}</span></button>`;
-}
-// Ma séance en cours de modification : la liste (séries, ordre, retrait), ajouter, compléter, enregistrer
-function customPaneHTML(){
-  const rows = S.custom.exos.map((e,i)=>{
-    const def = EXO_MAP[e.exoId]; if(!def) return "";
-    const actions = `<button class="icon-btn" aria-label="Retirer ${esc(def.n)}" data-a="customRemove" data-idx="${i}">${icon("close")}</button>${planCtlHTML(e, i, "customSets", "customLoad", "idx")}`;
-    return exoRowHTML(def, `${catLabel(def)} · ${MUSCLE_MAP[def.muscles[0]].n}`, i, actions, e.app);
-  }).join("");
-  freshIds = new Set();
-  return `<div class="group builder" data-sort="custom">${rows}</div>
-    <div class="btnrow">
-      <button class="btn tertiary sm" data-a="customAddOpen">${icon("plus")} Ajouter</button>
-      ${appPicksOn() ? `<button class="btn tertiary sm" data-a="customFill"><svg class="spk" viewBox="0 0 24 24">${ICONS.sparkle}</svg> Compléter</button>` : ""}
-    </div>
-    ${saveRowHTML()}`;
-}
-
 // ---------- sélecteur d'exercices (recherche, filtre musculaire, multi-sélection) ----------
 let picker = null;
 function openPicker(opts){
@@ -576,78 +510,45 @@ document.addEventListener("ascen:suspend", endSwipe);
 Object.assign(ACT, {
   openMyTpls(d){
     openSheet(`<div class="sheet-hd"><span class="t">Mes séances</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body home my-tpls">${templatesHTML()}</div>`, { tall:true, restore:()=>ACT.openMyTpls() });
-    [].concat(d && d.ids || []).forEach((id, k)=>{ const c = qs(`#overlay .tpl-card2[data-id="${id}"]`); if(!c) return;
+      <div class="sheet-body my-tpls">${templatesHTML()}</div>`, { tall:true, restore:()=>ACT.openMyTpls() });
+    [].concat(d && d.ids || []).forEach((id, k)=>{ const c = qs(`#overlay .tpl-row[data-id="${id}"]`); if(!c) return;
       if(!k) c.scrollIntoView({ block:"center" }); c.style.setProperty("--k", k); c.classList.add("pop-in"); setTimeout(()=>c.classList.remove("pop-in"), 1200); });
   },
-  tplMenuClose(){ tplLeave(); },
   // ta séance ou celle de l'app (« Choisir une séance ») : seule la carte change, du côté choisi
   todayMode(d){
     if(S.settings.todayTab===d.v) return;
-    S.settings.todayTab = d.v; propAdjust = false; customEdit = false; save(); sfx("swipe"); renderTodaySoft();
+    S.settings.todayTab = d.v; propAdjust = false; save(); sfx("swipe"); renderTodaySoft();
   },
-  // « Modifier » : la liste devient éditable (séries, retrait, ajout, enregistrement) ; « OK » la referme
-  heroEdit(){
-    if(sheetShown()) closeSheet();   // « Modifier » vient de la feuille de la séance
-    const t = customTpl();
-    if(customEdit && customDiffers(t) && S.custom.oneOff!==exoSig(S.custom.exos)){
-      return actionSheet({ label:"Garder les modifications", msg:`Tu as modifié « ${esc(t.n)} ». Ces changements valent :`,
-        actions:[{ t:"Pour aujourd'hui seulement", run:()=>{ S.custom.oneOff = exoSig(S.custom.exos); save(); ACT.heroEditDone(); } },
-          { t:"Aussi pour les prochaines fois", run:()=>{
-            t.exos = S.custom.exos.map(planExo); delete S.custom.oneOff; save();
-            ACT.heroEditDone();
-            toast(`« ${t.n} » mise à jour dans Mes séances`, "check"); } }],
-        cancel:"Annuler les modifications", cancelA:"heroRevert", cancelDanger:true });
-    }
-    // sans modèle à mettre à jour : les changements sont gardés, « Annuler » reste possible un instant
-    const sn = heroSnap, changed = customEdit && sn && JSON.stringify(sn.custom)!==JSON.stringify(S.custom);
-    ACT.heroEditDone();
-    if(changed) toast("Séance modifiée", "check", ()=>{ S.custom = sn.custom; save(); heroRerender(); });
+  // « Modifier » : la séance du jour (ou la prochaine prévue, d.id) dans l'éditeur, exercices seulement
+  heroEdit(d){
+    const t = d && d.id && S.templates.find(x=>x.id===d.id), c = t ? { exos:t.exos, name:t.n, tplId:t.id } : S.custom;
+    tplBack = false; openTplEditor(null, { today:true, tplId:c.tplId, n:c.name||"", exos:c.exos.map(e=>({ ...planExo(e) })) });
+    tplEdit.dirty = false;
   },
-  // « Annuler les modifications » (feuille d'actions de OK) : la séance revient à son état d'avant « Modifier »
-  heroRevert(){
-    closeSheet();
-    const sn = heroSnap;
-    if(sn){ if(sn.draft) S.draft = sn.draft; else S.custom = sn.custom; }
-    heroSnap = null; customEdit = false; propAdjust = false; save(); sfx("close"); heroRerender();
-  },
-  // la séance prévue se modifie sur place, comme celle du jour (sa copie du jour devient éditable)
-  heroEditPlanned(d){
-    const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false; save(); closeSheet();
-    ACT.heroEditDone();
-  },
-  heroEditDone(){
-    if(!customEdit) editSnap(); else heroSnap = null;
-    customEdit = !customEdit; sfx(customEdit ? "open" : "close"); heroRerender();
-  },
-  // « Choisir une autre séance » : trois familles bien distinctes, comme des sections iOS : tes séances
-  // (Mes séances), celle que l'app propose, et ce qui se décide sur le moment (express, composer)
+  // « Changer » : toutes tes séances, celle de la carte cochée ; dessous, une autre façon d'en avoir une
   chooseSession(){
-    const prop = S.settings.todayTab==="proposal", draft = getOrCreateDraft();
-    const cur = S.custom.exos.length ? S.custom.tplId : (plannedTemplate()||{}).id;   // ta séance du jour : pas deux fois
-    const row = (a, ic, t, sub, extra)=>`<button class="row tap cs-row" data-a="${a}"${extra||""}>${ic}<div class="grow"><div class="t">${t}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div></button>`;
-    const mine = S.templates.filter(t=>t.id!==cur).map(t=>{ const d = EXO_MAP[(t.exos[0]||{}).exoId];
-      return row("csTemplate", d ? exoIcon(d) : sfIcon("bookmarkG", "indigo"), esc(t.n), `${(t.days||[]).length ? daysLabel(t.days)+" · " : ""}${nb(t.exos.length, "exercice")} · ≈ ${tplMinutes(t)} min`, ` data-id="${t.id}"`); });
-    if(prop && (S.custom.exos.length || plannedTemplate())) mine.unshift(row("csMine", sfIcon("bookmarkG", "indigo"), `Revenir à « ${esc(S.custom.exos.length ? (S.custom.name||"Ma séance") : plannedTemplate().n)} »`, ""));
-    const app = [];
-    if(prop && draft.source!=="imported") app.push(row("csRegen", sfIcon("sparkles", "orange"), draft.tailored ? "Autre séance sur mesure" : "Autre proposition", draft.tailored ? "Mêmes critères, d'autres exercices" : ""));
-    else if(appPicksOn() && !prop) app.push(row("csApp", sfIcon("sparkles", "orange"), "Laisse l'app choisir"));
-    app.push(row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Choisis le type, la zone et la durée"));
-    const now = [row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min · tout le corps"),
-      row("csCompose", sfIcon("pencil", "blue"), "Composer moi-même")];
-    const sec = (h, rows)=>rows.length ? `<h2 class="sh">${h}</h2><div class="group">${rows.join("")}</div>` : "";
+    const mode = homeMode(), prop = mode==="proposal", draft = getOrCreateDraft(), kind = heroKind(mode, draft), own = S.custom.exos.length && !customTpl();
+    const cur = kind==="custom" ? S.custom.tplId||"mine" : kind==="planned" ? plannedTemplate().id : kind==="next" ? nextPlanned().t.id : "";
+    const row = (a, ic, t, sub, on, id)=>`<button class="row tap cs-row" data-a="${a}"${id ? ` data-id="${id}"` : ""}${on ? ' aria-current="true"' : ""}>${ic}<span class="grow"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ""}</span>${on ? `<span class="cs-on">${icon("check")}</span>` : ""}</button>`;
+    const mine = S.templates.map(t=>row("csTemplate", tplIcon(t), esc(t.n), tplMeta(t), t.id===cur, t.id));
+    if(own) mine.unshift(row("csMine", tplIcon(S.custom), esc(S.custom.name||"Ma séance"), tplMeta({ exos:S.custom.exos }), cur==="mine"));
+    const more = [row("csCompose", sfIcon("pencil", "blue"), "Composer une séance"), row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min, tout le corps"), row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Le type, la zone et la durée")];
+    if(prop && draft.source!=="imported") more.push(row("csRegen", sfIcon("sparkles", "orange"), draft.tailored ? "Autre séance sur mesure" : "Autre proposition", draft.tailored ? "Mêmes critères, d'autres exercices" : ""));
+    else if(appPicksOn() && !prop) more.push(row("csApp", sfIcon("sparkles", "orange"), "Laisse l'app choisir"));
     openSheet(`<div class="sheet-hd"><span class="t" id="ovTitle">Choisir une séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body cs-body">${sec("Mes séances", mine)}${sec("Composée par l'app", app)}${sec("Sur le moment", now)}</div>`, { child:true, restore:()=>ACT.chooseSession() });
-    sheetBackHead();
+      <div class="sheet-body cs-body">${mine.length ? `<div class="group">${mine.join("")}</div><h2 class="sh">Une autre séance</h2>` : ""}<div class="group">${more.join("")}</div></div>`, { restore:()=>ACT.chooseSession() });
   },
-  csTemplate(d){ ACT.loadTemplate({ id:d.id }); },
+  // la séance déjà chargée garde ses changements du jour
+  csTemplate(d){
+    if(S.custom.tplId===d.id && S.custom.exos.length){ closeSheet(); return ACT.todayMode({ v:"custom" }); }
+    ACT.loadTemplate({ id:d.id });
+  },
   csMine(){ closeSheet(); ACT.todayMode({ v:"custom" }); },
   csRegen(){ closeSheet(); ACT.regenSession(); },
   csApp(){ closeSheet(); ACT.todayMode({ v:"proposal" }); },
   csExpress(){ closeSheet(); ACT.startExpress(); },
   csTailor(){ ACT.tailorOpen({ child:true }); },
-  csCompose(){ closeSheet(); customEdit = false; heroSnap = null; S.custom = { exos:[] }; S.settings.todayTab = "custom"; save(); renderTodaySoft(); ACT.customAddOpen(); },
+  csCompose(){ closeSheet(); composeNew({ today:true }); },
   // la séance proposée : réglages fins dépliés ou repliés, sur place
   propAdjust(){
     const sn = heroSnap, changed = propAdjust && sn && sn.draft && JSON.stringify(sn.draft)!==JSON.stringify(S.draft);
@@ -662,20 +563,6 @@ Object.assign(ACT, {
     qs("#pickerList").innerHTML = pickerListHTML();
     qs("#pickerList").scrollTop = 0;
   },
-  customFill(){
-    editSnap();
-    const have = S.custom.exos.map(e=>e.exoId);
-    const target = sessionSize();
-    const n = Math.max(have.length ? 1 : 3, target-have.length);
-    const add = suggestComplement(have, Math.min(n, 4));
-    if(!add.length){ toast("Aucun exercice disponible avec ton matériel"); return; }
-    add.forEach(e=>{ S.custom.exos.push({ exoId:e.id, sets:e.sets, app:true }); freshIds.add(e.id); });
-    customEdit = true; // la liste composée reste éditable jusqu'à « OK »
-    save(); changed();
-    // ce que l'app a visé : les muscles en retard sur la semaine, s'il y en a
-    const t = stimTargets(add);
-    toast(`${add.length} exercice${add.length>1?"s":""} ajouté${add.length>1?"s":""}${t.length ? ` · priorité : ${t.slice(0,2).map(r=>r.n.toLowerCase()).join(" et ")}, en retard cette semaine` : " par l'app"}`, "sparkle");
-  },
   planDay(d){ openPlanDaySheet(+d.d); },
   planSet(d){
     const day = +d.d;
@@ -686,56 +573,14 @@ Object.assign(ACT, {
     save(); if(sheetStack.length){ dirtyOnClose = true; sheetBack(); } else { closeSheet(); changed(); }
     toast(d.id ? `Planifié le ${JOURS[(day+1)%7]}` : "Jour libéré");
   },
-  templateMenu(d){
-    const t = S.templates.find(x=>x.id===d.id); if(!t) return; tplMark();
-    openModal(`<div class="tm-head r-${tplRegion(t)}"><span class="tc-bar"></span><div><div style="font-weight:700;font-size:calc(17rem/17)">${esc(t.n)}</div>
-      <div class="hr-note" style="margin:2px 0 0">${nb(t.exos.length, "exercice")} · ${(t.days||[]).length?daysLabel(t.days):"aucun jour fixe"}</div></div></div>
-      <div class="menu-list">
-        <button data-a="startTemplate" data-id="${t.id}">${icon("play")}<span>Commencer maintenant</span></button>
-        <button data-a="tplOpenEditor" data-id="${t.id}">${icon("edit")}<span>Modifier (exercices, jours, nom)</span></button>
-        <button data-a="loadTemplate" data-id="${t.id}">${icon("repeat")}<span>Charger dans Ma séance</span></button>
-        <button data-a="duplicateTemplate" data-id="${t.id}">${icon("bookmark")}<span>Dupliquer</span></button>
-        <button class="danger" data-a="deleteTemplate" data-id="${t.id}">${icon("trash")}<span>Supprimer</span></button>
-      </div>
-      <button class="btn ghost" style="height:40px;margin-top:6px" data-a="tplMenuClose">Fermer</button>`);
-  },
-  toggleTpl(d, el){
-    const open = !openTpls.has(d.id);
-    if(open) openTpls.add(d.id); else openTpls.delete(d.id);
-    const card = el && el.closest(".tpl-card2"), t = S.templates.find(x=>x.id===d.id);
-    if(!card || !t) return changed();
-    card.classList.toggle("open", open);
-    el.setAttribute("aria-expanded", open);
-    const ch = el.querySelector(".sec-chev"); if(ch) ch.classList.toggle("open", open);
-    animateCollapse(qs(".clp", card), open, open ? tplBodyHTML(t) : null);
-  },
-  customMove(d){
-    const i = +d.idx, j = i+parseInt(d.d,10), a = S.custom.exos;
-    if(j<0 || j>=a.length) return;
-    const [x] = a.splice(i, 1); a.splice(j, 0, x);
-    save(); changed();
-  },
   startTemplate(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() }; customEdit = false;
+    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() };
     closeSheet(); if(currentTab!=="today") switchTab("today");
     ACT.startCustom();
   },
-  duplicateTemplate(d){
-    const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    const copy = { id:uid(), n:`${t.n} (copie)`, days:[], exos:clone(t.exos) };
-    S.templates.splice(S.templates.indexOf(t)+1, 0, copy);
-    openTpls.add(copy.id);
-    save(); changed(); tplLeave(copy.id); toast("Séance dupliquée");
-  },
-  planNew(d){
-    // même chemin que partout : on choisit les exercices, puis on enregistre la séance pour ce jour
-    const day = +d.d, keep = !S.custom.tplId && S.custom.exos.length;
-    if(keep){ S.custom.pendingDays = [day]; editSnap(); customEdit = true; } else { S.custom = { exos:[], pendingDays:[day] }; customEdit = false; }
-    S.settings.todayTab = "custom"; closeSheet(); save();
-    if(currentTab!=="today") switchTab("today"); else renderTodaySoft();
-    if(!keep) ACT.customAddOpen();
-  },
+  // composer pour un jour de la semaine : la séance s'enregistre avec ce jour
+  planNew(d){ closeSheet(); composeNew({ days:[+d.d] }); },
   pickerInfo(d){ const l = qs("#pickerList"); if(picker && l) picker.scroll = l.scrollTop; ACT.showExoInfo({ id:d.id }); },
   swapFromInfo(d){
     const idx = +d.idx;
@@ -856,38 +701,7 @@ Object.assign(ACT, {
   pickerResume(){ if(picker) renderPickerSheet(); else closeSheet(); },
 
   // --- Ma séance ---
-  customAddOpen(){
-    openPicker({ title:"Choisir des exercices", multi:true, exclude:new Set(S.custom.exos.map(e=>e.exoId)), onDone:ids=>{
-      editSnap();
-      if(typeof moFlipCapture==="function") moFlipCapture("#v-today .row");
-      ids.forEach(id=>{ S.custom.exos.push({ exoId:id, sets:EXO_MAP[id].sets }); freshIds.add(id); });
-      customEdit = true; // en train de composer : la liste reste éditable (séries, retrait, Compléter) jusqu'à « OK »
-      closeSheet(); save(); changed();
-    }});
-  },
-  customSets(d){
-    const e = S.custom.exos[+d.idx];
-    e.sets = Math.max(1, Math.min(10, e.sets+parseInt(d.d,10)));
-    changed();
-  },
-  customLoad(d){ planLoad(S.custom.exos[+d.idx], +d.d); sfx("step", +d.d>0); changed(); },
-  customRemove(d, el){
-    const row = el && el.closest(".row");
-    if(row && row.classList.contains("leaving")) return;   // double toucher : une seule ligne retirée
-    sfx("remove");
-    const i = +d.idx;
-    const go = ()=>{
-      if(typeof moFlipCapture==="function") moFlipCapture("#v-today .row");
-      const [ex] = S.custom.exos.splice(i,1); if(!ex) return; changed();
-      const list = S.custom.exos;
-      toast(`Retiré : ${EXO_MAP[ex.exoId] ? EXO_MAP[ex.exoId].n : "exercice"}`, null, ()=>{ if(S.custom.exos!==list || list.includes(ex)) return; list.splice(Math.min(i, list.length), 0, ex); changed(); });
-    };
-    if(row){ row.classList.add("leaving"); setTimeout(go, 220); } else go();
-  },
-  customClear(){
-    confirmSheet({ title:"Vider ma séance ?", html:"Les exercices choisis seront retirés. Mes séances ne changent pas.", ok:"Vider", danger:true,
-      onOk:()=>{ S.custom = { exos:[] }; save(); renderTodaySoft(); } });
-  },
+  customAddOpen(){ composeNew({ today:true }); },
   startExpress(){
     if(S.draft && S.draft.startedAt) return;
     const s = buildExpressSession(); if(!s.exos.length) return;
@@ -900,17 +714,11 @@ Object.assign(ACT, {
     if(S.custom.tplId){ d.tplId = S.custom.tplId; d.planned = !!planned && planned.id===S.custom.tplId; }
     liveStart(d);
   },
-  saveTemplateOpen(){
-    // « Ma séance » s'enregistre via l'éditeur, pré-rempli (et relié à sa séance si elle en vient)
-    openTplEditor(S.custom.tplId || null, { n:S.custom.name||"", exos:S.custom.exos.map(planExo), fromCustom:true, lite:true,
-      ...(S.custom.tplId ? {} : { days:(S.custom.pendingDays||[]).slice() }) });
-  },
-
   missCatchUp(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
     S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id, planDate: todayISO() };
     S.settings.todayTab = "custom"; t.exos.forEach(e=>freshIds.add(e.exoId));
-    customEdit = false; tipClose(); save(); renderTodaySoft(); toast(`« ${t.n} » est prête`, "repeat");
+    tipClose(); save(); renderTodaySoft(); toast(`« ${t.n} » est prête`, "repeat");
   },
   // « Laisser passer » écarte toutes les séances manquées de la semaine (avant : une seule, la suivante réapparaissait)
   missSkip(){ const keys = missedAll().map(m=>m.iso+":"+m.t.id), from = addDaysISO(todayISO(), -14);
@@ -918,7 +726,7 @@ Object.assign(ACT, {
     delete S.meta.missSkip; tipClose(); save(); changed(); },
   loadTemplate(d){
     const t = S.templates.find(x=>x.id===d.id); if(!t) return;
-    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom"; customEdit = false;
+    S.custom = { exos: clone(t.exos), name: t.n, tplId: t.id }; S.settings.todayTab = "custom";
     t.exos.forEach(e=>freshIds.add(e.exoId));
     closeSheet(); save(); renderTodaySoft(); if(currentTab!=="today") switchTab("today"); toast(`« ${t.n} » est prête`);
   },

@@ -48,11 +48,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Picker chip:', JSON.stringify(chip)); if (!chip.up || !chip.down) fail('puces défilantes : cible de 44 pt');
   await page.evaluate(() => closeSheet()); await wait(400);
 
-  // 3. derniers records : un exercice n'apparaît qu'une fois
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview' }); }); await wait(700);
-  const rec = await page.evaluate(() => [...document.querySelectorAll('.pg-recs .row .t')].map(e => e.textContent));
-  log('Recent records:', rec.join(' | ')); if (!rec.length || new Set(rec).size !== rec.length) fail('derniers records sans doublon');
-
   // 4. saisie : clavier du prénom, équipement perso borné et sans doublon, Entrée qui ajoute
   await page.evaluate(() => ACT.editName()); await wait(500);
   const nm = await page.evaluate(() => { const i = document.querySelector('#nameInput'); return { cap: i.getAttribute('autocapitalize'), key: i.getAttribute('enterkeyhint'), corr: i.getAttribute('autocorrect'), align: getComputedStyle(i).textAlign }; });

@@ -102,7 +102,7 @@ const APP = `http://127.0.0.1:${PORT}/${path.basename(process.argv[2])}`;
   // transition partagée Progrès → Tes exercices → Progrès
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'overview', instant: true }); }); await page.waitForTimeout(1200);
   await page.click('.pg-zones'); await page.waitForTimeout(800);
-  const vt1 = await page.evaluate(() => ({ t: progressTab, hero: !!document.querySelector('#v-progress .ex-row'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length, cls: document.documentElement.className }));
+  const vt1 = await page.evaluate(() => ({ t: progressTab, hero: !!document.querySelector('#v-progress .xt'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length, cls: document.documentElement.className }));
   if (vt1.t !== 'exos' || !vt1.hero || vt1.named || /vt-/.test(vt1.cls)) fail('Progrès → Tes exercices : ' + JSON.stringify(vt1));
   await page.click('.back-link'); await page.waitForTimeout(800);
   const vt2 = await page.evaluate(() => ({ t: progressTab, card: !!document.querySelector('.pg-force .pg-v .u'), named: [...document.querySelectorAll('*')].filter(x => x.style && x.style.viewTransitionName).length }));

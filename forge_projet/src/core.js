@@ -374,6 +374,7 @@ function normalizeState(parsed){
       else if(dv && typeof dv==="object" && (!v || typeof v!=="object")) obj[k] = dv; } };
     coerce(merged.goals, d.goals); coerce(merged.settings, d.settings);
     merged.goals.daysPerWeek = Math.min(7, Math.max(1, Math.round(merged.goals.daysPerWeek)||3));
+    { const m = Math.round(+merged.goals.weekMinutes/15)*15; if(Number.isFinite(m) && merged.goals.weekMinutes) merged.goals.weekMinutes = Math.min(900, Math.max(30, m)); else delete merged.goals.weekMinutes; }
     merged.goals.exoCount = Math.min(12, Math.max(0, Math.round(merged.goals.exoCount)||0));
     merged.settings.name = String(merged.settings.name||"").slice(0,40);
     merged.settings.why = String(merged.settings.why||"").slice(0,120);

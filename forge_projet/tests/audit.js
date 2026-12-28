@@ -63,7 +63,7 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
     if (r.length) issues.push(`--- ${label}\n  ` + r.slice(0, 14).join('\n  '));
     await page.screenshot({ path: `${OUT}/${W}${DARK ? 'd' : ''}_${label}.png` });
   };
-  const close = async () => { if (await page.$('.t3d-full')) { await page.evaluate(() => t3dClose()); await wait(600); return; } const c = await page.$('#overlay.open .sheet-hd [data-a="closesheet"]') || await page.$('#overlay.open .center-modal [data-a="closesheet"]'); if (c) await c.click(); else await page.evaluate(() => closeSheet()); await wait(450); };
+  const close = async () => { const c = await page.$('#overlay.open .sheet-hd [data-a="closesheet"]') || await page.$('#overlay.open .center-modal [data-a="closesheet"]'); if (c) await c.click(); else await page.evaluate(() => closeSheet()); await wait(450); };
   const act = (a, d = {}) => page.evaluate(([a, d]) => ACT[a](d, document.querySelector(`[data-a="${a}"]`)), [a, d]);
 
   await audit('today_custom');
@@ -74,8 +74,10 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
   await close();
   await act('showExoInfo', { id: 'squat_bulgare_halteres' }); await audit('info'); await close();
   await act('planDay', { d: '2' }); await audit('planday'); await close();
-  await act('templateMenu', { id: 't1' }); await audit('tplmenu'); await close();
-  await act('saveTemplateOpen'); await audit('savetpl'); await close();
+  await act('chooseSession'); await wait(600); await audit('choisir'); await close();
+  await act('openMyTpls'); await wait(600); await audit('mes_seances'); await close();
+  await act('tplOpenEditor', { id: 't1' }); await wait(500); await page.click('.te-list [data-a="planOpen"]'); await wait(300); await audit('editeur'); await close();
+  await page.evaluate(() => openTplEditor(null, { exos: [{ exoId: 'pompes', sets: 3 }], lite: true })); await wait(500); await audit('savetpl'); await close();
   await act('startCustom'); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 }); await audit('live');
   await page.click('[data-a="validateSet"]'); await audit('live_rest');
   await page.click('.focus-card [data-a="restSkip"]'); await wait(200);
@@ -84,7 +86,7 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
   for (let i = 0; i < 40; i++) { const v = await page.$('[data-a="validateSet"]'); if (!v) break; await v.click(); await wait(60); const sk = await page.$('.focus-card [data-a="restSkip"]'); if (sk) { await sk.click(); await wait(60); } }
   await audit('live_complete');
   // depuis 2.3.0 la dernière série termine la séance toute seule ; sinon on clique « Enregistrer »
-  if (await page.$('.complete-card [data-a="finishSession"]')) await page.click('.complete-card [data-a="finishSession"]');
+  await wait(1500); if (!(await page.$('#overlay.open'))) await page.click('.complete-card [data-a="finishSession"]', { timeout: 1500 }).catch(() => {});
   await page.waitForSelector('#overlay.open', { timeout: 6000 }); await wait(1200); await audit('celebration'); await close();
   await audit('today_done');
   await page.evaluate(() => switchTab('history')); await audit('history');
@@ -104,7 +106,7 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
   // Progrès › Trophées (2.18.0), puis la collection en feuille enfant
   await page.click('.pg-more [data-a="openTrophies"]'); await wait(900); await audit('medals');
   await page.click('.trophies-body [data-a="allMedals"]'); await wait(900); await audit('all_medals');   // la collection : feuille « Tous les trophées »
-  await page.click('.medal-card'); await page.waitForSelector('.center-modal, .t3d-full.show', { timeout: 20000 }); await audit('medal_modal'); await close();
+  await page.click('.medal-card'); await page.waitForSelector('.medal-modal', { timeout: 20000 }); await audit('medal_modal');
   await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.tabbtn[data-id="profil"]'); await wait(400); await audit('profil');
   for (const a of ['openObjectif', 'openEquip', 'openAppearance', 'openSessionPrefs', 'openData']) { await page.click(`[data-a="${a}"]`); await wait(700); await audit(a); await page.evaluate(() => closeSheet()); await wait(400); }

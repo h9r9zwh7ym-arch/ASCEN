@@ -87,9 +87,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 3. Progrès : la force monte ; Tes exercices montre le début et maintenant (2.20.0)
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(800);
-  const tr = await page.evaluate(() => { const pts = strengthSeries(12); return { tab: progressTab, first: pts[0].v, last: pts[pts.length - 1].v, rows: [...document.querySelectorAll('#v-progress .ex-row')].map(e => e.innerText.replace(/\s+/g, ' ').trim()) }; });
+  const tr = await page.evaluate(() => { const pts = strengthSeries(12); return { tab: progressTab, first: pts[0].v, last: pts[pts.length - 1].v, rows: [...document.querySelectorAll('#v-progress .xt')].map(e => e.innerText.replace(/\s+/g, ' ').trim()) }; });
   log('Trend:', JSON.stringify(tr));
-  if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /Développé couché haltères Au début .* \+\d+(,\d)? kg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
+  if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /^\+\d+(,\d)?\skg Développé couché haltères \d+(,\d)?\skg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
   await shot('05_trend');
 
   // 4. Profil > Motivation : chaque option se coupe et disparaît de l'app

@@ -64,7 +64,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2.9.0 : « Sur mesure » est dans « Choisir une autre séance » (sous-écran, « Retour » y ramène)
   const heroTl = await page.evaluate(() => !!document.querySelector('#v-today [data-a="tailorOpen"], #v-today .hero-tailor'));
   if (heroTl) fail('plus de lien « Sur mesure » sur la carte');
-  await page.click('#v-today .hero-hd'); await page.waitForTimeout(600); await page.click('#overlay [data-a="chooseSession"]'); await page.waitForTimeout(600);
+  await page.click('#v-today .hero [data-a="chooseSession"]'); await page.waitForTimeout(600);
   await page.click('#overlay [data-a="csTailor"]'); await page.waitForTimeout(600);
   const sh = await page.evaluate(() => { const ov = document.querySelector('#overlay'), sheet = ov.querySelector('.sheet:not(.sheet-kept):not(.nav-leaving):not(.nav-ghost)'), b = sheet.getBoundingClientRect();
     const tiles = [...sheet.querySelectorAll('.tl-kind')], zones = [...sheet.querySelectorAll('.tl-zone')];

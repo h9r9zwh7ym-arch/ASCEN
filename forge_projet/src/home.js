@@ -1,14 +1,13 @@
 // ================= L'ACCUEIL (hors séance) =================
 // Un écran, sans défilement, trois zones : la semaine (anneaux), la séance à faire, « Commencer ».
 // Tout le reste est à un toucher : « Ma semaine » derrière les anneaux, la liste derrière la carte, un conseil au
-// plus dans la carte. « Modifier » prend tout l'écran le temps de l'édition (view_today.js : customPaneHTML,
-// proposalPaneHTML), puis « OK » rend les anneaux.
+// plus dans la carte. « Changer » ouvre la liste des séances ; « Modifier », dans le détail, ouvre l'éditeur
+// (tpl_editor.js). « Ajuster » (séance de l'app) prend tout l'écran, puis « OK » rend les anneaux.
 
 const homeMode = ()=>S.settings.todayTab==="proposal" ? "proposal" : "custom";
-const homeEditing = (mode, draft)=>mode==="proposal" ? propAdjust : customEdit && S.custom.exos.length>0;
 function renderTodayPreview(draft){
   const mode = homeMode();
-  if(homeEditing(mode, draft)) return `<div class="navbar"><div class="nb-title">Ta séance</div></div><div class="content home editing">
+  if(mode==="proposal" && propAdjust) return `<div class="navbar"><div class="nb-title">Ta séance</div></div><div class="content home editing">
     <h1 class="sr-t">Modifier la séance</h1>
     <div class="seg-pane ${mode}">${homePaneHTML(mode, draft)}</div></div>`;
   return `<div class="content home hm">
@@ -20,14 +19,14 @@ function renderTodayPreview(draft){
 }
 // la carte de la séance, ou la séance en cours de modification
 function homePaneHTML(mode, draft){
-  return homeEditing(mode, draft) ? heroEditHTML(mode, draft) + (mode==="custom" ? customPaneHTML() : proposalPaneHTML(draft)) : heroCardHTML(mode, draft);
+  return mode==="proposal" && propAdjust ? heroEditHTML(draft) + proposalPaneHTML(draft) : heroCardHTML(mode, draft);
 }
 // Redessine la séance sur place. Passer de la carte à la liste éditable (et retour) refait tout l'écran : les
 // anneaux laissent la place à la liste.
 function heroRerender(){
   const v = qs("#v-today"), pane = v && qs(".seg-pane", v), draft = getOrCreateDraft(), mode = homeMode();
   if(!pane || draft.startedAt){ renderView("today"); return; }
-  const edit = homeEditing(mode, draft);
+  const edit = mode==="proposal" && propAdjust;
   if(edit!==!!qs(".home.editing", v)){
     renderView("today"); v.scrollTop = 0; v.classList.remove("scrolled");
     const c = qs(".home", v); if(c && c.animate && !reducedMotion()) try{ c.animate([{ opacity:0, transform:edit ? "translateY(14px)" : "none" }, { opacity:1, transform:"none" }], { duration:260, easing:"cubic-bezier(.2,.8,.2,1)" }); }catch(e){}
@@ -61,11 +60,11 @@ function weekTitle(s){
   return [s.n ? (left===1 ? "Plus qu'une séance" : `Encore ${left} séances`) : left===1 ? "Une séance cette semaine" : `${left} séances cette semaine`,
     days.length>=left ? capFr(listFr(days.slice(0, left).map(dayName))) : !rest ? "Nouvelle semaine demain" : rest===1 && !done ? "Dernier jour de la semaine" : `Il reste ${nb(rest, "jour")}`];
 }
-const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Séries", s.sets, s.planned, 2], ["Muscles", s.mus, VOL_GROUPS.length, 3]]
+const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Minutes", s.min, s.minGoal, 2], ["Muscles", s.mus, VOL_GROUPS.length, 3]]
   .map(([n, v, of, c])=>`<span class="hm-f"><span><i class="pt c${c}"></i>${n}</span><b>${v}<em>/${of}</em></b></span>`).join("");
 function homeWeekHTML(){
   const s = weekStats(), [t, sub] = weekTitle(s), k = s.streak;
-  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${nb(s.sets, "série")} sur ${s.planned}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}${k>=2 ? `, ${k} semaines d'affilée` : ""}. Voir ma semaine">
+  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}${k>=2 ? `, ${k} semaines d'affilée` : ""}. Voir ma semaine">
       <span class="hm-hd"><span class="hm-tt"><span class="hm-t">${t}</span><span class="hm-s">${sub}</span></span><span class="chev">${icon("chev")}</span></span>
       <span class="hm-a"><span class="hm-r"><svg id="homeRing" class="ring" aria-hidden="true"></svg>
         <span class="hm-c">${k>=2 ? `<b>${k}</b><span>semaines<br>d'affilée</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
@@ -81,7 +80,7 @@ function homeRingDraw(root){
   const s = weekStats(), scene = ringWeek(s), sig = JSON.stringify(scene), R = homeRing = new Ring(svg);
   if(reducedMotion() || (ringSeen && ringSeen.sig===sig)){ ringSeen = { sig, scene, n:s.n }; R.set(scene); return; }
   const first = !ringSeen, closed = !first && ringSeen.n<s.goal && s.n>=s.goal;
-  R.set(first ? ringWeek({ goal:s.goal, n:0, sets:0, planned:1, mus:0 }) : ringSeen.scene);
+  R.set(first ? ringWeek({ goal:s.goal, n:0, min:0, minGoal:1, mus:0 }) : ringSeen.scene);
   const go = ()=>{
     if(homeRing!==R || !svg.isConnected) return;
     if(!homeSeen()){ setTimeout(go, 250); return; }
@@ -116,31 +115,31 @@ function heroInfo(kind, draft){
   const next = kind==="next" ? nextPlanned() : null, t = kind==="custom" ? { n:S.custom.name||"Ma séance", exos:S.custom.exos } : next ? next.t : plannedTemplate();
   return { title:t.n, tag:kind==="custom" && customDiffers(customTpl()) ? "Modifiée pour aujourd'hui" : "", when:next ? dayName(next.iso) : "",
     n:t.exos.length, sets:t.exos.reduce((a, e)=>a+e.sets, 0), min:tplMinutes(t),
-    act:kind==="custom" ? `data-a="startCustom"` : `data-a="startTemplate" data-id="${t.id}"`, edit:["Modifier", kind==="custom" ? `data-a="heroEdit"` : `data-a="heroEditPlanned" data-id="${t.id}"`],
+    act:kind==="custom" ? `data-a="startCustom"` : `data-a="startTemplate" data-id="${t.id}"`, edit:["Modifier", `data-a="heroEdit"${kind==="custom" ? "" : ` data-id="${t.id}"`}`],
     rows:t.exos.map(e=>({ id:e.exoId, dose:tplDose(e.exoId, e.sets) })) };
 }
 const heroMeta = h=>`${nb(h.n, "exercice")}, environ ${h.min} min`;
 function heroCardHTML(mode, draft){
   const kind = heroKind(mode, draft), done = sessionsToday().length>0, tip = homeTip();
   const card = (act, title, meta, pics, go, goAct, sec)=>`<div class="hero ${kind}${done ? " after" : ""} stagger" style="--i:2">
-      <button class="hero-hd" data-a="${act}"><span class="hero-x"><span class="hero-title">${esc(title)}</span><span class="hero-meta">${esc(meta)}</span></span><span class="chev">${icon("chev")}</span></button>
+      <div class="hero-top"><button class="hero-hd" data-a="${act}"><span class="hero-x"><span class="hero-title">${esc(title)}</span><span class="hero-meta">${esc(meta)}</span></span>${act==="openHero" ? "" : `<span class="chev">${icon("chev")}</span>`}</button>${act==="openHero" ? `<button class="hero-ch" data-a="chooseSession">Changer</button>` : ""}</div>
       ${tip ? `<button class="hero-tip" data-a="openTip">${ii(tip.ic)}<span>${esc(tip.t)}</span><span class="chev">${icon("chev")}</span></button>` : ""}
       ${pics}<button class="hero-go${sec ? " sec" : ""}" ${goAct}>${go}</button>
     </div>`;
   if(kind==="none") return card("propAdjust", "Aucun exercice possible", "Avec ton matériel, pour ce type de séance", "", "Choisir une autre séance", `data-a="chooseSession"`);
   if(kind==="compose") return done ? card("chooseSession", "Encore une séance ?", "Choisis-la ou compose-la", "", "Choisir une séance", `data-a="chooseSession"`, true)
-    : card("chooseSession", "Compose ta séance", (S.custom.pendingDays||[]).length ? `Pour le ${pendingDaysLabel()}` : "Ou choisis une séance prête", "", "Choisir mes exercices", `data-a="customAddOpen"`);
+    : card("chooseSession", "Compose ta séance", "Ou choisis une séance prête", "", "Choisir mes exercices", `data-a="customAddOpen"`);
   const h = heroInfo(kind, draft), later = done || kind==="next";
   return card("openHero", h.title, (h.when ? capFr(h.when)+", " : "")+heroMeta(h),
     `<div class="hero-pics${h.rows.length<4 ? " few" : ""}" aria-hidden="true">${h.rows.slice(0, 6).map(r=>EXO_MAP[r.id] ? exoPicto(EXO_MAP[r.id]) : "").join("")}</div>`,
     later ? "Commencer maintenant" : "Commencer", h.act, later);
 }
 // en haut de la liste éditable : le nom, « OK »
-function heroEditHTML(mode, draft){
-  const none = mode==="proposal" && !draft.exos.length, h = none ? null : heroInfo(mode==="proposal" ? "proposal" : "custom", draft);
-  return `<div class="hero ${mode==="proposal" ? "proposal" : "custom"} editing">
+function heroEditHTML(draft){
+  const none = !draft.exos.length, h = none ? null : heroInfo("proposal", draft);
+  return `<div class="hero proposal editing">
     <div class="hero-hd"><span class="hero-x"><span class="hero-title">${none ? "Séance proposée" : esc(h.title)}</span>${none ? "" : `<span class="hero-meta">${heroMeta(h)}</span>`}</span>
-      <button class="hero-mod on" data-a="${mode==="proposal" ? "propAdjust" : "heroEdit"}">OK</button></div>
+      <button class="hero-mod on" data-a="propAdjust">OK</button></div>
   </div>`;
 }
 
@@ -184,14 +183,15 @@ function weekMuscleHTML(z){
   return `<div class="wm" role="img" aria-label="${esc(z.n)} : ${fmtDec(z.sets)} ${z.sets>=2 ? "séries" : "série"}"><svg class="ring" viewBox="-136 -136 272 272" aria-hidden="true">${ringPaths(ringSegs({}, "m", MUSCLE_MIN, z.sets, [116, 34], 3, 12))}<text x="0" y="28">${fmtDec(z.sets)}</text></svg><span>${esc(MUSCLE_SHORT[z.id]||z.n)}</span></div>`;
 }
 function weekSheetHTML(){
-  const s = weekStats(), days = weekPlannedDays(), left = s.goal-s.n, k = heroSets(), done = sessionsToday().length, draft = getOrCreateDraft(), mode = homeMode(), kind = heroKind(mode, draft);
+  const s = weekStats(), days = weekPlannedDays(), left = s.goal-s.n, more = s.minGoal-s.min;
   const one = (n, v, of, c, sub)=>`<div class="wd"><p><i class="pt c${c}"></i><span>${n}</span><b>${v}<em>/${of}</em></b></p>${sub ? `<small>${sub}</small>` : ""}</div>`;
   return `<div class="hs-sub">Du ${fmtDate(s.key).replace(/^\D+/, "")} au ${fmtDate(addDaysISO(s.key, 6)).replace(/^\D+/, "")}</div>${weekDaysHTML()}
     ${one("Séances", s.n, s.goal, 1, left<=0 ? "C'est fait pour cette semaine." : days.length ? `Il reste ${listFr(days.map(dayName))}.` : "")}
-    ${one("Séries", s.sets, s.planned, 2, left<=0 ? "Toutes les séries prévues sont faites." : k && !done && kind!=="none" ? `« ${esc(heroInfo(kind, draft).title)} » en apporte ${k}.` : "")}
+    ${one("Temps", minTxt(s.min), minTxt(s.minGoal), 2, more>0 ? `Il reste ${minTxt(more)}.` : "C'est fait pour cette semaine.")}
     ${one("Muscles", s.mus, VOL_GROUPS.length, 3, `Un muscle compte à partir de ${MUSCLE_MIN} séries.`)}
     <div class="wms">${s.zones.map(weekMuscleHTML).join("")}</div>
     <button class="lnk" data-a="progressGo" data-v="muscles">Voir la carte du corps</button>
+    <div class="group wk-goal">${kvRow('data-a="openObjectif" data-child="1"', "Objectif de la semaine")}</div>
     ${nextGoalHTML()}`;
 }
 
@@ -200,22 +200,18 @@ Object.assign(ACT, {
     openSheet(`<div class="sheet-hd"><span class="t">Ma semaine</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body wk-body">${weekSheetHTML()}</div>`, { restore:()=>ACT.openWeek() });
   },
-  // la séance de la carte : ses exercices (toucher ouvre la fiche), la lancer, en prendre une autre, la modifier
+  // la séance de la carte : ses exercices (toucher ouvre la fiche), et « Modifier » (« Commencer » et « Changer » sont sur la carte)
   openHero(){
     const mode = homeMode(), draft = getOrCreateDraft(), kind = heroKind(mode, draft);
     if(kind==="none" || kind==="compose") return ACT.chooseSession();
-    const h = heroInfo(kind, draft), imp = kind==="proposal" && draft.source==="imported", later = sessionsToday().length || kind==="next";
+    const h = heroInfo(kind, draft), imp = kind==="proposal" && draft.source==="imported";
     const why = kind!=="proposal" ? "" : imp ? `${nb((S.importedProgram||[]).length, "séance")} en attente dans ton programme.` : [draft.reason, draft.stim].filter(Boolean).join(" ");
     openSheet(`<div class="sheet-hd"><span class="t">${esc(h.title)}</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body hs-body"><div class="hs-sub">${h.tag ? `<span class="hero-tag">${esc(h.tag)}</span>` : ""}<span class="hero-meta">${h.when ? capFr(h.when)+", " : ""}${heroMeta(h)}</span></div>
         <div class="group hero-list">${h.rows.map(e=>{ const d = EXO_MAP[e.id]; return !d ? "" : `<button class="hl-row" data-a="showExoInfo" data-id="${d.id}" aria-label="${esc(d.n)}, ${esc(e.dose)} : voir la fiche">${exoIcon(d)}<span class="hl-txt"><span class="t">${esc(d.n)}</span><span class="s">${esc(e.dose)}</span>${e.why ? `<span class="w">${esc(e.why)}</span>` : ""}</span></button>`; }).join("")}</div>
         ${why ? `<p class="hs-why">${esc(why)}</p>` : ""}
-        <div class="hs-act"><button class="btn" data-a="heroGo">${later ? "Commencer maintenant" : "Commencer"}</button>
-          <button class="btn secondary" data-a="chooseSession">Choisir une autre séance</button>
-          ${imp ? `<button class="btn secondary" data-a="dropImported">Revenir à la suggestion automatique</button>` : ""}<button class="btn secondary" ${h.edit[1]}>${h.edit[0]}</button></div></div>`, { restore:()=>ACT.openHero() });
+        <div class="hs-act">${imp ? `<button class="btn secondary" data-a="dropImported">Revenir à la suggestion automatique</button>` : ""}<button class="btn secondary" ${h.edit[1]}>${h.edit[0]}</button></div></div>`, { restore:()=>ACT.openHero() });
   },
-  // « Commencer » de la feuille : le même bouton que sur l'accueil (l'animation de départ part de lui)
-  heroGo(){ closeSheet(); const b = qs("#v-today .hero-go"); if(b && ACT[b.dataset.a]) ACT[b.dataset.a](b.dataset, b); },
   openTip(){
     const t = homeTip(); if(!t){ closeSheet(); return; }
     if(t.k==="miss") return tipSheet("Séance manquée", t.m.t.n, `Prévue ${JOURS[parseISO(t.m.iso).getDay()]}. Une séance décalée vaut bien mieux qu'une séance sautée.`,

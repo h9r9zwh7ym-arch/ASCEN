@@ -54,12 +54,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const home = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent, warn: g.classList.contains('warn') } : null; });
   log('Home alert:', JSON.stringify(home)); if (!home || !home.warn || !/jours sans séance, force estimée −\d+ %/.test(home.t)) fail('alerte sur l\'accueil');
   await shot('01_home_alert'); await page.evaluate(() => closeSheet()); await wait(500);
-  await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(700);   // Progrès › Tes exercices
-  const card = await page.evaluate(() => (document.querySelector('#v-progress .ex-off') || {}).textContent);
-  log('Card:', card); if ((String(card).match(/\d+ jours sans séance/g) || []).length !== 2) fail('Tes exercices : la pause, en une phrase');
-  await shot('02_card_detraining');
-  // la méthode et ses sources
-  await page.click('#v-progress [data-a="strengthHow"]'); await wait(600);
+
+  await page.evaluate(() => switchTab('progress')); await wait(400);
+  await page.evaluate(() => ACT.progressTab({ v: 'stats' })); await wait(500); await page.click('#v-progress [data-a="strengthHow"]'); await wait(600);
   const how = await page.evaluate(() => ({ t: (document.querySelector('#overlay .sheet-hd .t') || {}).textContent, src: document.querySelectorAll('.how-src a[href^="https://"]').length, st: (document.querySelector('.how-st b') || {}).textContent }));
   log('How sheet:', JSON.stringify(how)); if (!/Comment/.test(how.t || '') || how.src < 10 || how.st !== 'Désentraînement') fail('feuille « Comment c\'est calculé » et sources');
   await shot('03_how'); await page.evaluate(() => closeSheet()); await wait(400);
@@ -80,12 +77,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const sen = await page.evaluate(() => { const a = strengthAt(todayISO()).index; S.goals.senior = true; DATA_VER++; const b = strengthAt(todayISO()).index; S.goals.senior = false; DATA_VER++; return { a, b }; });
   log('Senior:', JSON.stringify(sen)); if (!(sen.b < sen.a)) fail('baisse plus rapide à 65 ans et plus');
 
-  // double toucher rapide sur une séance de Mes séances : le contenu rouvert n'est pas vidé par la fin du repli
-  await page.evaluate(() => switchTab('today')); await wait(400);
-  await page.evaluate(() => { if (!S.templates.length) S.templates.push({ id: 'tz', n: 'Test', days: [], exos: [{ exoId: 'pompes', sets: 3 }] }); openTpls.clear(); renderView('today'); ACT.openMyTpls(); }); await wait(700);
-  await page.evaluate(() => { const b = () => document.querySelector('.tpl-card2 .tc-head'); b().click(); setTimeout(() => b().click(), 60); setTimeout(() => b().click(), 120); }); await wait(900);
-  const plan = await page.evaluate(() => { const c = document.querySelector('.tpl-card2'); return { open: c.classList.contains('open'), list: !!c.querySelector('.clp .tc-list'), days: document.querySelectorAll('.tpl-card2.open .tc-actions').length }; });
-  log('Triple tap on a session:', JSON.stringify(plan)); if (!plan.open || !plan.list || plan.days !== 1) fail('séance rouverte pendant son repli');
+  // touchers rapides sur une ligne de l'éditeur : elle finit ouverte, une seule fois
+  await page.evaluate(() => { if (!S.templates.length) S.templates.push({ id: 'tz', n: 'Test', days: [], exos: [{ exoId: 'pompes', sets: 3 }] }); switchTab('today'); ACT.tplOpenEditor({ id: S.templates[0].id }); }); await wait(700);
+  await page.evaluate(() => { const b = () => document.querySelector('.te-list [data-a="planOpen"]').click(); b(); setTimeout(b, 60); setTimeout(b, 120); }); await wait(600);
+  const plan = await page.evaluate(() => document.querySelectorAll('.pl-ctl').length); if (plan !== 1) fail('ligne rouverte : ' + plan);
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
   process.exit(errors.length ? 1 : 0);

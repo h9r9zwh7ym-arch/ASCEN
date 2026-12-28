@@ -1,7 +1,7 @@
 // ================= ASCENSION : écran « Mon ascension », vignettes, fin de séance, sommet =================
 // La scène est la vraie montagne : silhouette calculée depuis le relief (swisstopo, Copernicus), vraie voie
 // d'ascension (OpenStreetMap), refuges à leur place. Les 13 scènes (≈ 680 Ko) sont dans ascent-scenes.js,
-// chargé à la première ouverture comme Three.js ; la silhouette embarquée (ASC_DATA.sky) sert en attendant
+// chargé à la première ouverture ; la silhouette embarquée (ASC_DATA.sky) sert en attendant
 // et pour les vignettes.
 
 // ---------- couleurs des scènes : matières éclairées en 3 niveaux, voilées selon le plan ----------

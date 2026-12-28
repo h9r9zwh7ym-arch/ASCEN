@@ -202,7 +202,7 @@ const MEDAL_SHAPES = {
   style: polyPath(12, 48, 43.2, 0),
   secret: "M28 6h44l23 30-45 60L5 36Z",
 };
-// le palier donne le métal et l'émail (mêmes teintes que les trophées 3D, trophy3d.js) ;
+// le palier donne le métal et l'émail ;
 // la gravure prend la couleur claire du métal
 const MEDAL_METALS = {
   0: ["#F1F2F4","#BCC1C7","#8A9097"],
@@ -295,17 +295,35 @@ function medalProgTxt(m, p){ return `${fmtMedalVal(m,p.v)} / ${fmtMedalVal(m,p.n
 // panneau teinté par le palier affiché (s : secret découvert)
 function medalTint(m, tier){ return m.secret && tier ? "s" : tier; }
 
-function showMedalModal2D(id){
+// la carte du haut : le dernier trophée gagné
+function featuredMedal(){
+  let best = null;
+  Object.keys(S.medals||{}).forEach(id=>{ const m = MEDAL_MAP[id], st = S.medals[id]; if(!m || !st.t) return; const d = (st.d||{})[st.t] || "";
+    if(!best || d>best.d) best = { id, tier:st.t, d }; });
+  return best || { id:"sessions", tier:medalTier(MEDAL_MAP.sessions), d:"" };
+}
+function trophyCardHTML(){
+  const f = featuredMedal(), m = MEDAL_MAP[f.id]; if(!m) return "";
+  return `<button class="tro-card" data-a="showMedal" data-id="${f.id}" data-tier="${medalTint(m, f.tier)}" aria-label="${esc(m.n)} : voir le détail">
+    <span class="tro-m">${medalSVG(m, f.tier, true)}</span>
+    <span class="tro-i"><span>${f.d ? "Dernier trophée" : "Ton premier trophée"}</span><b>${esc(m.n)}</b>${f.tier ? `<span>${tierLabel(m, f.tier)}</span>` : ""}</span></button>`;
+}
+
+// la fiche s'ouvre par-dessus la liste des trophées : « Retour » y ramène
+function medalSheet(id, body){
+  openSheet(`<div class="sheet-hd"><span class="t">Trophée</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
+    <div class="sheet-body">${body}</div>`, { child:true, restore:()=>showMedalModal(id) });
+  sheetBackHead();
+}
+function showMedalModal(id){
   const m = MEDAL_MAP[id], p = medalProgress(m), st = S.medals[m.id]||{d:{}};
   if(m.secret){
-    openModal(`<div class="medal-modal">
+    medalSheet(id, `<div class="medal-modal">
       ${medalHTML(m, p.t, "big")}
       <div class="mm-name">${p.t ? esc(m.n) : "Trophée secret"}</div>
       ${p.t ? `<div class="mm-tier">${medalDay(st, 1)}</div>` : ""}
       <div class="mm-desc">${esc(p.t ? secretRule(m) : "Indice : "+m.hint)}</div>
-      <button class="btn secondary" style="margin-top:16px" data-a="closesheet">Fermer</button>
     </div>`);
-    bindMedalTilt();
     return;
   }
   const rows = [1,2,3,4].map(k=>{
@@ -317,7 +335,7 @@ function showMedalModal2D(id){
       <span class="tr-date">${got ? medalDay(st, k) || ii("check") : ii("lock")}</span>
     </div>`;
   }).join("");
-  openModal(`<div class="medal-modal">
+  medalSheet(id, `<div class="medal-modal">
     ${medalHTML(m, p.t, "big")}
     <div class="mm-name">${esc(m.n)}</div>
     ${p.t ? `<div class="mm-tier">${TIERS[p.t].n}</div>` : ""}
@@ -325,30 +343,8 @@ function showMedalModal2D(id){
     ${p.next!=null ? `<div class="mm-prog"><div class="mc-bar big"><span style="width:${Math.round(p.pct*100)}%"></span></div>
       <div class="mm-prog-txt">${medalProgTxt(m, p)}</div></div>` : ""}
     <div class="tier-list">${rows}</div>
-    <button class="btn secondary" style="margin-top:16px" data-a="closesheet">Fermer</button>
   </div>`);
-  bindMedalTilt();
 }
-// la grande médaille se penche sous le doigt, avec un reflet qui suit
-let tiltLeave = null;
-document.addEventListener("ascen:suspend", ()=>{ if(tiltLeave) tiltLeave(); });
-function bindMedalTilt(){
-  const el = qs(".medal-modal .medal.big"); if(!el) return;
-  const glare = qs(".m-glare", el);
-  const move = e=>{
-    const r = el.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e;
-    const x = Math.max(-1, Math.min(1, (pt.clientX-r.left)/r.width*2-1)), y = Math.max(-1, Math.min(1, (pt.clientY-r.top)/r.height*2-1));
-    el.classList.add("tilting");
-    el.style.transform = `perspective(520px) rotateY(${(x*22).toFixed(1)}deg) rotateX(${(-y*22).toFixed(1)}deg) scale(1.04)`;
-    if(glare){ glare.setAttribute("cx", (50+x*38).toFixed(1)); glare.setAttribute("cy", (50+y*38).toFixed(1)); }
-  };
-  const leave = ()=>{ el.classList.remove("tilting"); el.style.transform = ""; if(glare){ glare.setAttribute("cx","30"); glare.setAttribute("cy","24"); } };
-  el.addEventListener("pointermove", move); el.addEventListener("pointerleave", leave); el.addEventListener("pointerup", leave);
-  el.addEventListener("touchmove", e=>{ e.preventDefault(); move(e); }, { passive:false }); el.addEventListener("touchend", leave);
-  el.addEventListener("touchcancel", leave); el.addEventListener("pointercancel", leave);
-  tiltLeave = leave;
-}
-
 // ---------- confettis (canvas, sans dépendance) ----------
 function confettiBurst(x, y, count){
   if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -383,5 +379,5 @@ function confettiBurst(x, y, count){
 }
 
 Object.assign(ACT, {
-  showMedal(d, el){ showMedalModal(d.id, el); },
+  showMedal(d){ showMedalModal(d.id); },
 });

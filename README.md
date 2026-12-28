@@ -23,7 +23,7 @@ sh tests/run.sh              # suite complète (Chromium et WebKit)
 |---|---|
 | `index.html` | L'app en un seul fichier, générée par `build.sh` |
 | `sw.js`, `manifest.webmanifest`, icônes | Installation et hors ligne |
-| `three-forge.js`, `ascent-scenes.js` | Chargés à la demande (trophées 3D, montagnes) |
+| `ascent-scenes.js` | Chargé à la demande (montagnes) |
 | `forge_projet/src/` | Sources JS et CSS |
 | `forge_projet/tests/` | Tests navigateur |
 | `forge_projet/tools/ascent/` | Génération des montagnes (Python) |

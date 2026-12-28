@@ -4,7 +4,7 @@
 const __pw = require('playwright'); const path = require('path');
 const N = +(process.env.N || 400); let seed = +(process.env.SEED || 1);
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const SKIP = /^(confirmReset|restoreData|triggerImport|backupData|exportCSV|copyPrompt|shareRecap|saveRecap|openInstall|rwShare|t3dShare)$/;
+const SKIP = /^(confirmReset|restoreData|triggerImport|backupData|exportCSV|copyPrompt|shareRecap|saveRecap|openInstall|rwShare)$/;
 (async () => {
   const wk = process.env.ENGINE === 'webkit';
   const b = await (wk ? __pw.webkit.launch() : __pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined }));

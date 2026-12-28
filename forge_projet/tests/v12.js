@@ -66,11 +66,11 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Picker footer:', await page.textContent('#pickerDone'));
   await page.click('#pickerDone');
   await wait(450);
-  const customRows = await page.$$eval('#v-today .group .row', els => els.length);
+  const customRows = await page.$$eval('.te-list .row', els => els.length);
   log('Custom rows:', customRows);
-  await page.click('[data-a="customSets"][data-d="1"] >> nth=0');
+  await page.click('.te-list [data-a="planOpen"] >> nth=0'); await wait(300); await page.click('[data-a="tplEdSets"][data-d="1"]');
   await wait(150);
-  await page.click('[data-a="saveTemplateOpen"]');
+  await page.click('#tplEdSaveBtn'); await wait(500); await page.click('#overlay .as-btn >> nth=1');
   await wait(300);
   await page.fill('#tplEdName', 'Gainage + jambes');
   await page.click('#tplEdSaveBtn');
@@ -79,8 +79,6 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await shot('05_custom_built');
 
   // --- démarrer ma séance et tout valider : « OK » referme l'édition, puis « Commencer » ---
-  await page.click('.hero .hero-mod'); await wait(600);
-  if (await page.$('#overlay.open .as-btn')) { await page.click('#overlay .as-btn >> nth=0'); await wait(500); }
   await page.click('[data-a="startCustom"]'); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 }); await page.waitForFunction(() => !MO.busy && !(S.draft && S.draft.startedAt && !document.querySelector('#focusRegion')), null, { timeout: 6000 });
   await wait(400);
   await shot('06_live');
@@ -117,7 +115,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await shot('09_history_detail');
   await page.click('[data-a="redoSession"]');
   await wait(500);
-  log('Redo -> custom mode rows:', await page.$$eval('#v-today .group .row', e => e.length));
+  log('Redo -> custom mode rows:', await page.$$eval('.te-list .row', e => e.length));
 
   // --- données simulées sur 10 semaines pour les graphiques ---
   await page.evaluate(() => {
@@ -176,9 +174,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => ACT.allMedals()); await wait(900);   // la collection : feuille « Tous les trophées »
   log('Medal cards:', await page.$$eval('.medal-card', e => e.length), 'tiers:', await page.$$eval('.ms-n', e => e.map(x => x.textContent)));
   await page.click('.medal-card >> nth=0');
-  await page.waitForSelector('.center-modal, .t3d-full.show', { timeout: 20000 }); await wait(600);
+  await page.waitForSelector('.medal-modal', { timeout: 20000 }); await wait(600);
   await shot('18_medal_modal');
-  await page.evaluate(() => { if (qs('.t3d-full')) t3dClose(); closeSheet(); }); await wait(600);
+  await page.evaluate(() => { closeSheet(); }); await wait(600);
   await wait(350);
 
   await page.emulateMedia({ colorScheme: 'dark' });

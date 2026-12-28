@@ -125,12 +125,14 @@ function prefsSheet(title, body, again){
 // ---------- Objectif : le rythme, puis ce qui te guide ----------
 function objectifHTML(){
   const act = S.targets.filter(t=>!t.doneAt).length + activeChallenges().length, bl = bodyLast();
-  return `<div class="group">${stepRow("Séances par semaine", S.goals.daysPerWeek, "stepDays", "Une séance de moins par semaine", "Une séance de plus par semaine")}</div>
+  return `<div class="group">${stepRow("Séances par semaine", S.goals.daysPerWeek, "stepDays", "Une séance de moins par semaine", "Une séance de plus par semaine")}${stepRow("Temps par semaine", minTxt(weekMinGoal()), "stepTime", "Un quart d'heure de moins par semaine", "Un quart d'heure de plus par semaine")}</div>
     <div class="group">${kvRow('data-a="openGoals"', "Mes préférences", GOAL_LABELS[S.goals.overall]||"")}${kvRow('data-a="openTargets"', "Objectifs et défis", act ? `${act} en cours` : "")}${kvRow('data-a="openBody"', "Poids du corps", bl ? fmtDec(bl.kg)+" kg" : "")}${kvRow('data-a="openMotivation"', "Motivation")}</div>`;
 }
-function openObjectif(){
+function openObjectif(d){
+  const child = !!(d && d.child);   // depuis « Ma semaine » : un retour y ramène
   openSheet(`<div class="sheet-hd"><span class="t">Objectif</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-    <div class="sheet-body prefs-body" id="objBody">${objectifHTML()}</div>`, { restore:openObjectif, refresh:el=>{ qs("#objBody", el).innerHTML = objectifHTML(); } });
+    <div class="sheet-body prefs-body" id="objBody">${objectifHTML()}</div>`, { child, restore:()=>openObjectif(d), refresh:el=>{ qs("#objBody", el).innerHTML = objectifHTML(); } });
+  if(child) sheetBackHead();
 }
 function themeLabel(){ return S.settings.theme==="auto" ? "Automatique" : S.settings.theme==="dark" ? "Sombre" : "Clair"; }
 // dernière sauvegarde, en court ; en orange quand il est temps d'en refaire une
@@ -173,7 +175,7 @@ function backupDue(){
 async function shareOrDownload(payload, name, type, title){
   try{
     const file = new File([payload], name, { type });
-    if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title }); return true; }
+    if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share(title ? { files:[file], title } : { files:[file] }); return true; }
   }catch(e){ if(e && e.name==="AbortError") return false; }
   const url = URL.createObjectURL(new Blob([payload], { type }));
   const a = document.createElement("a"); a.href = url; a.download = name;
@@ -203,11 +205,11 @@ async function exportCSV(){
   if(ok){ sfx("set"); toast(`Historique exporté : ${S.sessions.length} séance${S.sessions.length>1?"s":""}`, "check"); }
 }
 // ---------- sauvegarde automatique ----------
-// Toujours le même nom de fichier : enregistrée dans le même dossier de Fichiers, la nouvelle sauvegarde
-// remplace l'ancienne (iOS demande de confirmer). Là où le navigateur sait écrire dans un fichier choisi
+// Toujours le même nom de fichier, sans promettre qu'il remplace l'ancien : selon l'endroit choisi, iOS garde les
+// deux (« ascen-sauvegarde 2 »), et une app web n'y peut rien. Là où le navigateur sait écrire dans un fichier choisi
 // une fois (Chrome, Edge sur ordinateur), l'app garde ce fichier et le réécrit seule après chaque séance.
 // Safari sur iPhone ne le permet pas : il faut un geste à chaque fois (un seul toucher, rappel discret).
-const BACKUP_NAME = "ASCEN-sauvegarde.json";
+const BACKUP_NAME = "ascen-sauvegarde.json";
 const canAutoBackup = ()=>typeof window.showSaveFilePicker==="function";
 function backupPayload(){ return JSON.stringify({ app:"ASCEN", format:1, version:APP_VERSION, exportedAt:new Date().toISOString(), data:S }); }
 function fsDB(){ return new Promise((ok, ko)=>{ try{ const r = indexedDB.open("ascen-files", 1); r.onupgradeneeded = ()=>r.result.createObjectStore("h"); r.onsuccess = ()=>ok(r.result); r.onerror = ()=>ko(r.error); }catch(e){ ko(e); } }); }
@@ -237,21 +239,10 @@ async function backupData(){
     try{ const h = await fsHandle();
       if(h && (!h.requestPermission || await h.requestPermission({ mode:"readwrite" })==="granted")){ await writeBackupTo(h); changed(); sfx("set"); toast("Sauvegarde mise à jour", "check"); return; } }catch(e){}
   }
-  const payload = backupPayload();
-  const name = BACKUP_NAME;
-  let shared = false;
-  try{
-    const file = new File([payload], name, { type:"application/json" });
-    if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:"Sauvegarde ASCEN" }); shared = true; }
-  }catch(e){ if(e && e.name==="AbortError") return; }
-  if(!shared){
-    const url = URL.createObjectURL(new Blob([payload], { type:"application/json" }));
-    const a = document.createElement("a"); a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 5000);
-  }
+  // sans titre : avec « Enregistrer dans Fichiers », iOS en ferait un second fichier
+  if(!await shareOrDownload(backupPayload(), BACKUP_NAME, "application/json")) return;
   S.meta.lastBackup = todayISO(); S.meta.backupSessions = S.sessions.length; delete S.meta.backupSnooze;
-  save(); changed(); sfx("set"); toast("Sauvegarde créée. Enregistre-la au même endroit pour remplacer la précédente.", "check");
+  save(); changed(); sfx("set"); toast("Sauvegarde créée", "check");
 }
 function restoreData(){
   const inp = document.createElement("input");
@@ -262,7 +253,7 @@ function restoreData(){
     let data;
     // une sauvegarde de plusieurs années pèse moins de 2 Mo : au-delà de 50 Mo, ce n'en est pas une
     try{ if(f.size>5e7) throw 0; const o = parseUntrusted(await f.text()); data = o && o.data ? o.data : o; }catch(e){ data = null; }
-    if(!data || typeof data!=="object" || !(Array.isArray(data.sessions) || Array.isArray(data.zs))){ openModal(`<div style="font-weight:700;color:var(--red)">Fichier non reconnu</div><div class="hr-note" style="margin-top:8px">Choisis un fichier de sauvegarde créé par ASCEN (ascen-sauvegarde-….json).</div><button class="btn secondary" style="margin-top:14px" data-a="closesheet">OK</button>`); return; }
+    if(!data || typeof data!=="object" || !(Array.isArray(data.sessions) || Array.isArray(data.zs))){ openModal(`<div style="font-weight:700;color:var(--red)">Fichier non reconnu</div><div class="hr-note" style="margin-top:8px">Choisis un fichier de sauvegarde créé par ASCEN (ascen-sauvegarde.json).</div><button class="btn secondary" style="margin-top:14px" data-a="closesheet">OK</button>`); return; }
     const n = (Array.isArray(data.sessions) && data.sessions.length ? data.sessions : data.zs || []).length, t = Array.isArray(data.templates) ? data.templates.length : 0;
     confirmSheet({ title:"Restaurer cette sauvegarde ?", html:`${nb(n, "séance")} dans l'historique${t ? ` et ${t} dans Mes séances` : ""}. Les données actuelles de cet appareil seront remplacées. Tu pourras annuler juste après.`, ok:"Restaurer", danger:true, onOk:()=>applyRestore(data, n, "Sauvegarde restaurée") });
   });
@@ -493,7 +484,7 @@ function appearanceBodyHTML(){
   return `<h2 class="sh" style="margin-top:6px">Thème de l'app</h2>
     <div class="group tt-group" role="radiogroup" aria-label="Thème de l'app">${opts.map(([v,l])=>`<button class="tt-opt${th===v?" on":""}" role="radio" aria-checked="${th===v}" data-a="setTheme" data-v="${v}">${themeThumb(v)}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Couleurs des anneaux</h2>
-    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, sets:3, planned:5, mus:7 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
+    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, min:3, minGoal:5, mus:7 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Pendant la séance</h2>
     <div class="group"><div class="row${dark?" off":""}">
       <div class="grow"><div class="t">Séance en sombre</div></div>
@@ -575,7 +566,6 @@ Object.assign(ACT, {
   openTrophies(){
     openSheet(`<div class="sheet-hd"><span class="t">Trophées</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
       <div class="sheet-body trophies-body">${medalsPaneHTML()}</div>`, { tall:true, restore:()=>ACT.openTrophies() });
-    const b = qs(".trophies-body"); if(b && typeof mountTrophy3D==="function") mountTrophy3D(b);
   },
   setFlow(d){ if(!["circuit","classic"].includes(d.v)) return; S.settings.flow = d.v; changed(); sfx("seg");
     qsa('[data-a="setFlow"]').forEach(b=>{ const on = b.dataset.v===d.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); },
@@ -638,6 +628,7 @@ Object.assign(ACT, {
   setSenior(d){ S.goals.senior = d.v==="1"; save(); refreshGoals(); },
   setLevel(d){ S.goals.level = d.v; save(); refreshGoals(); regenerateDraftIfIdle(); },
   stepExoCount(d){ S.goals.exoCount = Math.max(2, Math.min(10, sessionSize()+parseInt(d.d,10))); save(); refreshGoals(); regenerateDraftIfIdle(); },
+  stepTime(d){ S.goals.weekMinutes = ringClamp(Math.round(weekMinGoal()/MIN_STEP)*MIN_STEP+MIN_STEP*d.d, MIN_LO, MIN_HI); sfx("step", +d.d>0); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   stepDays(d){ S.goals.daysPerWeek = Math.max(2,Math.min(6, S.goals.daysPerWeek+parseInt(d.d,10))); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   cycleEmphasis(d){
     const cur = S.goals.emphasis[d.id]||"normal";

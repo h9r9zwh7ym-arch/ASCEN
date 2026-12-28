@@ -21,8 +21,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 1. textes : fiches sans phrase qui répète l'unité ni phrase sur le diamant
   const tx = await page.evaluate(() => {
-    const s = MEDAL_MAP.sessions, t = medalTier(s);
-    const det = t3dDetailHTML('sessions'), lockd = t3dDetailHTML('prs');
+    const s = MEDAL_MAP.sessions, t = medalTier(s), fiche = id => { showMedalModal(id); return document.querySelector('.sheet:not(.sheet-kept) .medal-modal').outerHTML; };
+    const det = fiche('sessions'), lockd = fiche('prs');
     const descs = MEDALS.filter(m => m.desc).map(m => m.desc);
     return { t, det, lockd, descs, secretDescs: MEDALS.filter(m => m.secret && m.desc).length, all: allMedalsRowHTML(), cards: allMedalsHTML() };
   });
@@ -31,50 +31,32 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (/Nombre de|Aperçu des paliers|Palier diamant atteint|pour le palier/.test(tx.det + tx.lockd)) fail('phrases inutiles de la fiche');
   if (tx.descs.some(d => /diamant/i.test(d)) || tx.secretDescs) fail('descriptions : rien sur le diamant, secrets décrits par leur règle');
   if (!/\d+ \/ \d+ · Or/.test(tx.det)) fail('progression courte « N / M · Or »');
-  if (/t3d-tier|t3d-desc/.test(tx.lockd)) fail('trophée pas encore gagné : ni palier ni description');
+  if (/mm-tier/.test(tx.lockd)) fail('trophée pas encore gagné : ni palier ni description');
   if (/à découvrir/.test(tx.all) || !/\d+ sur \d+/.test(tx.all)) fail('ligne « Tous les trophées » : N sur M');
   if (/mc-done|>Complet<|>Secret<|>Découvert</.test(tx.cards)) fail('vignettes sans « Complet » / « Secret » / « Découvert »');
 
-  // 2. paliers verrouillés : seuls les paliers gagnés se revoient, les autres portent un cadenas
-  const lk = await page.evaluate(() => {
-    const d = document.createElement('div'); d.innerHTML = t3dDetailHTML('sessions');
-    const btn = [...d.querySelectorAll('[data-a="t3dMetal"]')].map(b => +b.dataset.v);
-    const locked = [...d.querySelectorAll('.t3d-row.locked')].map(r => !!r.querySelector('em .ii'));
-    const one = document.createElement('div'); one.innerHTML = t3dDetailHTML('perfect');
-    return { btn, locked, on: d.querySelector('.t3d-row.on') && d.querySelector('.t3d-row.on').dataset.v, chips: !!d.querySelector('.t3d-metals,.chip'), perfectBtns: one.querySelectorAll('[data-a="t3dMetal"]').length, perfectTier: medalTier(MEDAL_MAP.perfect) };
-  });
-  log('Paliers touchables', lk.btn.join(','), '· verrouillés', lk.locked.length, '· actif', lk.on);
-  if (lk.btn.join() !== '1,2' || lk.locked.length !== 2 || lk.locked.some(x => !x) || lk.on !== '2' || lk.chips) fail('aperçu limité aux paliers gagnés');
-  if (lk.perfectTier <= 1 && lk.perfectBtns) fail('un seul palier gagné : rien à choisir');
-  // garde de l'action : un palier non gagné ne s'affiche jamais, même appelé directement
-  const guard = await page.evaluate(() => { const was = T3D.ctx; let set = 0; const real = window.t3dSetMedal;
-    T3D.ctx = { detail: 'sessions', tier: 2 }; window.t3dSetMedal = () => { set++; };
-    try { ACT.t3dMetal({ v: 4 }, null); ACT.t3dMetal({ v: 3 }, null); ACT.t3dMetal({ v: 0 }, null); } finally { T3D.ctx = was; window.t3dSetMedal = real; } return set; });
-  if (guard) fail('palier à venir : action refusée');
-
-  // 3. le palier donne le métal et l'émail (2D et 3D), plus de couleur propre au trophée
+  await page.evaluate(() => closeSheet()); await page.waitForTimeout(500);
+  // 3. le palier donne le métal et l'émail, plus de couleur propre au trophée
   const mt = await page.evaluate(() => {
     const a = medalSVG(MEDAL_MAP.sessions, 3), b = medalSVG(MEDAL_MAP.streak, 3), z = medalSVG(MEDAL_MAP.prs, 0);
     const faces = [...document.querySelectorAll('#medal-defs radialGradient[id^="mF-"]')].map(g => g.id);
-    const en = Object.values(T3D_METALS).map(m => m.e);
-    return { same: a.match(/mF-\w+/)[0] === b.match(/mF-\w+/)[0], face: a.match(/mF-\w+/)[0], locked: z.match(/mF-\w+/)[0], gold: a.includes(MEDAL_ENGRAVE[3]), faces, en,
+    return { same: a.match(/mF-\w+/)[0] === b.match(/mF-\w+/)[0], face: a.match(/mF-\w+/)[0], locked: z.match(/mF-\w+/)[0], gold: a.includes(MEDAL_ENGRAVE[3]), faces,
       pip: getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')), { className: 'pip t3' })).backgroundImage };
   });
   log('Émail or :', mt.face, '· verrouillé :', mt.locked, '· dégradés d\'émail :', mt.faces.join(' '));
   if (!mt.same || mt.face !== 'mF-3' || mt.locked !== 'mF-0' || !mt.gold) fail('2D : émail et gravure du palier');
   if (mt.faces.some(f => /orange|pink|blue|teal|green/.test(f)) || mt.faces.length !== 6) fail('2D : plus d\'émail par couleur de trophée');
-  if (mt.en.length !== 6 || new Set(mt.en).size !== 6 || mt.en.some(e => !/^#[0-9A-F]{6}$/i.test(e))) fail('3D : un émail par palier');
   if (!/gradient/.test(mt.pip)) fail('pastilles de palier en métal');
 
   // 4. écrans : feuille Trophées et fiche 2D teintées et verrouillées
   await page.evaluate(() => ACT.openTrophies()); await page.waitForTimeout(900);
-  const card = await page.evaluate(() => { const c = document.querySelector('.t3d-card'); return c && c.dataset.tier; });
+  const card = await page.evaluate(() => { const c = document.querySelector('.tro-card'); return c && c.dataset.tier; });
   log('Carte mise en avant, palier', card);
   if (!card || !/^[0-4s]$/.test(card)) fail('carte du dernier trophée teintée par son palier');
   await page.screenshot({ path: path.join(OUT, '01_trophees.png') });
   await page.evaluate(() => { document.querySelector('[data-a="closesheet"]').click(); });
   await page.waitForTimeout(500);
-  await page.evaluate(() => showMedalModal2D('sessions')); await page.waitForTimeout(700);
+  await page.evaluate(() => showMedalModal('sessions')); await page.waitForTimeout(700);
   const m2 = await page.evaluate(() => { const r = [...document.querySelectorAll('.medal-modal .tier-row')]; return { rows: r.length, locks: r.filter(x => !x.classList.contains('got') && x.querySelector('.tr-date .ii')).length, txt: document.querySelector('.medal-modal').innerText }; });
   log('Fiche 2D :', m2.rows, 'paliers,', m2.locks, 'cadenas');
   if (m2.rows !== 4 || m2.locks !== 2 || /Nombre de|pour le palier|Pas encore/.test(m2.txt)) fail('fiche 2D : cadenas et texte court');

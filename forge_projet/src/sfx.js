@@ -281,6 +281,6 @@ document.addEventListener("click", e=>{
   // interrupteur : le son dit l'état qu'il va prendre ; ceux des sons ont leur propre retour
   const sw = e.target.closest && e.target.closest(".switch");
   if(sw){ if(!sw.disabled && !/^toggle(Ui)?Sound$/.test(sw.dataset.a||"")) sfx("toggle", !sw.classList.contains("on")); return; }
-  const b = e.target.closest && e.target.closest(".seg button:not(.on), .type-chip:not(.on), #pickerCats .chip, #pickerChips .chip, .tpl-daypick button, .chip[data-a^='toggle']");
+  const b = e.target.closest && e.target.closest(".seg button:not(.on), .type-chip:not(.on), #pickerCats .chip, #pickerChips .chip, .te-days button, .chip[data-a^='toggle']");
   if(b && !b.disabled) sfx("seg");
 }, true);

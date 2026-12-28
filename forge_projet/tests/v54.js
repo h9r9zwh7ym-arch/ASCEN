@@ -31,22 +31,22 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     const els = [...R.querySelectorAll('button, [data-a], input, select, [role=button], a[href]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden=true]') && !e.closest('[hidden]'); });
     return els.filter(e => !els.some(p => p !== e && p.contains(e))).length; }, root);
 
-  // 1. accueil (2.16.0) : la semaine, la séance, un seul bouton plein, un conseil au plus : 4 zones à toucher
+  // 1. accueil (2.16.0) : la semaine, la séance, un seul bouton plein, « Changer », un conseil au plus : 5 zones à toucher
   const home = await page.evaluate(() => ({ seg: !!document.querySelector('#v-today .home-seg, #v-today [data-seg="today"]'), go: document.querySelectorAll('#v-today .hero .hero-go').length,
     msgs: document.querySelectorAll('#v-today .hero-tip').length }));
   const cHome = await choices();
   log('Home:', JSON.stringify(home), 'choices', cHome);
   if (home.seg || home.go !== 1 || home.msgs > 1) fail('accueil : un seul chemin, un seul message');
-  if (cHome > 4) fail('accueil : trop de choix (' + cHome + ')');
+  if (cHome > 5) fail('accueil : trop de choix (' + cHome + ')');
   await shot('01_home');
   // 2. la séance de l'app (via la carte, puis « Choisir une autre séance ») : la liste dans sa feuille, réglages fins derrière « Ajuster »,
   // « Autre proposition », l'express et le retour à sa séance dans « Choisir une autre séance »
-  const choose = async () => { await page.click('#v-today .hero-hd'); await wait(600); if (await page.$('#overlay .hs-act [data-a="chooseSession"]')) { await page.click('#overlay .hs-act [data-a="chooseSession"]'); await wait(600); } };
+  const choose = async () => { await page.evaluate(() => document.querySelector('#v-today .hero [data-a="chooseSession"]').click()); await wait(600); };
   {
     await choose();
     const sheet = await page.evaluate(() => [...document.querySelectorAll('.cs-row .t')].map(b => b.textContent.trim()));
     log('Choose sheet:', JSON.stringify(sheet));
-    if (!sheet.includes("Laisse l'app choisir") || !sheet.some(t => /Séance express/.test(t)) || !sheet.includes('Composer moi-même')) fail('« Choisir une autre séance » : app, express, composer');
+    if (!sheet.includes("Laisse l'app choisir") || !sheet.some(t => /Séance express/.test(t)) || !sheet.includes('Composer une séance')) fail('« Choisir une autre séance » : app, express, composer');
     await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), "Laisse l'app choisir"); await wait(900);
   }
   await page.click('#v-today .hero-hd'); await wait(600);
@@ -55,7 +55,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     rows: document.querySelectorAll('#overlay .hero-list .hl-row').length }));
   const cProp = await choices('#overlay .sheet');
   log('Proposal:', JSON.stringify(prop), 'choices', cProp);
-  if (prop.mode !== 'proposal' || prop.alts.join('|') !== 'Commencer|Choisir une autre séance|Ajuster') fail('séance de l\'app : Commencer, « Choisir une autre séance », Ajuster');
+  if (prop.mode !== 'proposal' || prop.alts.join('|') !== 'Ajuster') fail('séance de l\'app : Ajuster');
   if (prop.chips || prop.swap || prop.count || !(prop.rows >= 3)) fail('séance de l\'app : liste simple');
   if (cProp > 14) fail('séance de l\'app : trop de choix (' + cProp + ')');
   await page.click('#overlay [data-a="propAdjust"]'); await wait(900);
@@ -70,14 +70,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const sheet2 = await page.evaluate(() => [...document.querySelectorAll('.cs-row .t')].map(b => b.textContent.trim()));
   log('Choose sheet (app):', JSON.stringify(sheet2));
   const back2 = sheet2.find(t => /^Revenir à/.test(t));
-  if (!sheet2.includes('Autre proposition') || !sheet2.some(t => /Séance express/.test(t)) || !(back2 || sheet2.includes('Composer moi-même'))) fail('« Choisir une autre séance » depuis la séance de l\'app : autre proposition, express, revenir');
-  await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), back2 || 'Composer moi-même'); await wait(900);
+  if (!sheet2.includes('Autre proposition') || !sheet2.some(t => /Séance express/.test(t)) || !(back2 || sheet2.includes('Composer une séance'))) fail('« Choisir une autre séance » depuis la séance de l\'app : autre proposition, express, revenir');
+  await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), back2 || sheet2[0]); await wait(900);
   await page.evaluate(() => closeSheet()); await wait(500);
   if ((await page.evaluate(() => S.settings.todayTab)) !== 'custom' || !(await page.$('#v-today .hero.compose, #v-today .hero.planned, #v-today .hero.custom, #v-today .hero.next'))) fail('retour à Ma séance');
 
   // 3. Progrès › Trophées (2.18.0) : les trophées derrière une ligne
   await page.click('.tabbtn[data-id="progress"]'); await wait(600); await page.click('.pg-more [data-a="openTrophies"]'); await wait(1200);
-  const obj = await page.evaluate(() => ({ grid: document.querySelectorAll('.trophies-body .medal-card').length, next: document.querySelectorAll('.trophies-body [data-a="showMedal"]').length, row: (document.querySelector('.trophies-body [data-a="allMedals"]') || {}).textContent || '' }));
+  const obj = await page.evaluate(() => ({ grid: document.querySelectorAll('.trophies-body .medal-card').length, next: document.querySelectorAll('.trophies-body [data-a="showMedal"]:not(.tro-card)').length, row: (document.querySelector('.trophies-body [data-a="allMedals"]') || {}).textContent || '' }));
   log('Trophées:', JSON.stringify({ ...obj, row: obj.row.replace(/\s+/g, ' ').trim() }));
   if (obj.grid || obj.next > 3 || !/Tous les trophées/.test(obj.row)) fail('Trophées : 3 prochains paliers et une ligne vers tous les trophées');
   await page.click('.trophies-body [data-a="allMedals"]'); await wait(1200);

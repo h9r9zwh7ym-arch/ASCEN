@@ -9,14 +9,14 @@ const path = require('path'), { chromium } = require('playwright'), APP = 'file:
       sessions: [6, 3].map(k => ({ id: 's' + k, date: iso(k), durationSec: 1800, name: 'Haut', exos: [{ exoId: 'dc_haltere', sets: [1, 2, 3].map(() => ({ reps: 9, weight: 12, done: true })) }] })),
       templates: [{ id: 'A', n: 'Haut', days: [0, 1, 2, 3, 4, 5, 6], since: '2026-01-01', exos: [{ exoId: 'dc_haltere', sets: 3 }, { exoId: 'pompes', sets: 3 }, { exoId: 'curl_biceps', sets: 3 }] }], equipment: { owned: { bodyweight: true, dumbbells: true, bench: true }, weights: { dumbbells: [8, 10, 12, 14, 16] } } })); });
   await p.goto(APP); await p.waitForSelector('#splash', { state: 'detached', timeout: 15000 }); await w(1500);
-  const lignes = () => p.evaluate(() => [...document.querySelectorAll('#overlay .te-list .row')].map(r => [...r.querySelectorAll('.mini-step')].map(m => m.children[1].innerText.replace(/\s+/g, ' ').trim()).join(' | ')));
-  const tap = async (i, a, d) => { await p.evaluate(s => document.querySelector(s).click(), `#overlay .te-list .row:nth-child(${i + 1}) [data-a="${a}"][data-d="${d}"]`); await w(700); };
+  const lignes = () => p.evaluate(() => [...document.querySelectorAll('#overlay .te-list .row')].map(r => r.querySelector('.s').innerText.replace(/\s+/g, ' ').trim()));
+  const tap = async (i, a, d) => { await p.evaluate(i => { const r = document.querySelectorAll('#overlay .te-list > .row')[i]; if (!r.classList.contains('open')) r.querySelector('[data-a="planOpen"]').click(); }, i); await w(200); await p.evaluate(s => document.querySelector(s).click(), `#overlay .te-list .row:nth-child(${i + 1}) [data-a="${a}"][data-d="${d}"]`); await w(700); };
   await p.evaluate(() => ACT.tplOpenEditor({ id: 'A' })); await w(700);
-  const l0 = await lignes(); ok(l0.join(' / ') === '3 séries | Auto / 3 séries / 3 séries | Auto', 'séries et charge par exercice, « Auto » au départ', l0);
-  await tap(0, 'tplEdSets', 1); await tap(0, 'tplEdLoad', 1); const l1 = await lignes(); ok(l1[0] === '4 séries | 12 kg', 'la charge part de la dernière', l1);
-  await tap(0, 'tplEdLoad', 1); await tap(0, 'tplEdLoad', 1); await tap(2, 'tplEdLoad', 1); const l2 = await lignes(); ok(l2[0] === '4 séries | 16 kg' && /kg$/.test(l2[2]), 'par haltères possédés', l2);
-  await tap(0, 'tplEdLoad', 1); const l3 = await lignes(); ok(l3[0] === '4 séries | 16 kg', 'pas plus lourd que ton matériel', l3);
-  for (let i = 0; i < 6; i++) await tap(2, 'tplEdLoad', -1); const l4 = await lignes(); ok(l4[2] === '3 séries | Auto', 'en dessous du plus léger : « Auto »', l4);
+  const l0 = await lignes(); ok(l0.join(' / ') === '3 séries, charge auto / 3 séries / 3 séries, charge auto', 'séries et charge par exercice, « Auto » au départ', l0);
+  await tap(0, 'tplEdSets', 1); await tap(0, 'tplEdLoad', 1); const l1 = await lignes(); ok(l1[0] === '4 séries, 12 kg', 'la charge part de la dernière', l1);
+  await tap(0, 'tplEdLoad', 1); await tap(0, 'tplEdLoad', 1); await tap(2, 'tplEdLoad', 1); const l2 = await lignes(); ok(l2[0] === '4 séries, 16 kg' && /kg$/.test(l2[2]), 'par haltères possédés', l2);
+  await tap(0, 'tplEdLoad', 1); const l3 = await lignes(); ok(l3[0] === '4 séries, 16 kg', 'pas plus lourd que ton matériel', l3);
+  for (let i = 0; i < 6; i++) await tap(2, 'tplEdLoad', -1); const l4 = await lignes(); ok(l4[2] === '3 séries, charge auto', 'en dessous du plus léger : « Auto »', l4);
   for (const width of [390, 320]) { await p.setViewportSize({ width, height: 844 }); await w(300);
     const g = await p.evaluate(() => { const bs = [...document.querySelectorAll('#overlay .te-list .mini-step button')]; return { petit: bs.filter(b => b.offsetHeight < 34 || b.offsetWidth < 36).length, coupe: [...document.querySelectorAll('#overlay .te-list .mini-step>span')].filter(s => s.scrollWidth > s.offsetWidth + 1).length,
       bord: bs.filter(b => b.getBoundingClientRect().right > b.closest('.te-list').getBoundingClientRect().right - 8).length }; }); ok(!g.petit && !g.coupe && !g.bord, 'boutons au doigt, rien de coupé (' + width + ' px)', g); }
@@ -27,12 +27,12 @@ const path = require('path'), { chromium } = require('playwright'), APP = 'file:
   const brut = await p.evaluate(() => localStorage.getItem('forge.v1')); ok(/"w":16/.test(brut), 'écrit sur le téléphone', /"w":16/.test(brut));
   await p.addInitScript(x => { if (!/"w":16/.test(localStorage.getItem('forge.v1') || '')) localStorage.setItem('forge.v1', x); }, brut);   // Chromium chargé perd parfois le stockage au rechargement
   await p.reload(); await p.waitForSelector('#splash', { state: 'detached', timeout: 15000 }); await w(1500);
-  await p.evaluate(() => ACT.tplOpenEditor({ id: 'A' })); await w(700); const l5 = await lignes(); ok(l5[0] === '4 séries | 16 kg', 'toujours là après avoir relancé l\'app', l5); await p.evaluate(() => ACT.tplEdCancel()); await w(500); await p.evaluate(() => closeSheet()); await w(500);
+  await p.evaluate(() => ACT.tplOpenEditor({ id: 'A' })); await w(700); const l5 = await lignes(); ok(l5[0] === '4 séries, 16 kg', 'toujours là après avoir relancé l\'app', l5); await p.evaluate(() => ACT.tplEdCancel()); await w(500); await p.evaluate(() => closeSheet()); await w(500);
   // la modifier depuis l'accueil : mêmes réglages
-  await p.evaluate(() => { ACT.heroEdit(); }); await w(700); const h = await p.evaluate(() => [...document.querySelectorAll('#v-today .group.builder .row')].map(r => [...r.querySelectorAll('.mini-step')].map(m => m.children[1].innerText.trim()).join(' | '))); ok(h[0] === '4 séries | 16 kg', 'depuis l\'accueil aussi', h);
+  await p.evaluate(() => { ACT.heroEdit(); }); await w(700); const h = await p.evaluate(() => [...document.querySelectorAll('#overlay .te-list .row .s')].map(e => e.innerText.replace(/\s+/g, ' ').trim())); ok(h[0] === '4 séries, 16 kg', 'depuis l\'accueil aussi', h);
   await p.screenshot({ path: OUT + '/v93_accueil.png' });
-  await p.evaluate(() => { document.querySelector('#v-today [data-a="customLoad"][data-d="-1"]').click(); }); await w(200); const df = await p.evaluate(() => customDiffers(customTpl())); ok(df, 'changer la charge compte comme une modification', df);
-  await p.evaluate(() => { document.querySelector('#v-today [data-a="customLoad"][data-d="1"]').click(); ACT.heroEdit(); }); await w(600);
+  await tap(0, 'tplEdLoad', -1); await p.evaluate(() => ACT.tplEdSave()); await w(600); const q = await p.evaluate(() => /aujourd'hui seulement/.test(document.querySelector('#overlay').innerText)); ok(q, 'changer la charge compte comme une modification', q);
+  await p.evaluate(() => ACT.tplEdResume()); await w(500); await tap(0, 'tplEdLoad', 1); await p.evaluate(() => ACT.tplEdSave()); await w(700);
   // la séance
   await p.evaluate(() => document.querySelector('.hero-go').click()); await w(1500);
   const s = await p.evaluate(() => S.draft.exos.map(e => [e.exoId, e.sets.map(x => x.weight), e.sets[0].reps, e.note])); ok(s[0][1].join() === '16,16,16,16' && !/kg/.test(s[0][3] || ''), 'la séance part avec tes séries et ta charge', s); ok(s[1][1].every(x => x == null) && s[2][1].every(x => x > 0), 'les autres comme avant', s);

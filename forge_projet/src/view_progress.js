@@ -30,20 +30,6 @@ function muscleSets(from, to){
 }
 function weekVolume(){ return muscleVolume(7); }
 function stimZone(v){ return v>=STIM.high ? "high" : v>=STIM.min ? "ok" : v>0 ? "low" : "none"; }
-// derniers records : un seul par exercice (le plus récent, sa dernière série record), sans les exercices supprimés
-function recentPRs(n){
-  const out = [], seen = new Set();
-  for(let i=S.sessions.length-1;i>=0 && out.length<n;i--){
-    const s = S.sessions[i];
-    s.exos.forEach(ex=>{
-      const def = EXO_MAP[ex.exoId]; if(!def || seen.has(ex.exoId) || out.length>=n) return;
-      const prs = ex.sets.filter(st=>st.done && st.pr); if(!prs.length) return;
-      seen.add(ex.exoId); out.push({ s, def, st:prs[prs.length-1] });
-    });
-  }
-  return out;
-}
-
 function renderProgress(){
   // Progrès montre la preuve que ça marche (progress_home.js) ; chaque détail s'ouvre comme un écran poussé,
   // avec un retour : Tes exercices, Muscles, Statistiques (depuis Toutes les séances)
@@ -71,7 +57,7 @@ function statsPaneHTML(){
 function habitsHTML(){
   const fav = favoriteExercise(), wd = favoriteWeekday(), bw = bestWeek();
   const rows = [fav && ["Exercice le plus fait", esc(fav.def.n)], wd && ["Jour préféré", capFr(JOURS[(wd.i+1)%7])], bw && ["Meilleure semaine", nb(bw.n, "séance")]].filter(Boolean);
-  return `<h2 class="sh">Tes habitudes</h2><div class="group habits">${rows.map(r=>`<div class="row"><span class="grow t">${r[0]}</span><span class="val">${r[1]}</span></div>`).join("")}</div>`;
+  return `<h2 class="sh">Tes habitudes</h2><div class="group habits">${rows.map(r=>`<div class="row"><span class="grow t">${r[0]}</span><span class="val">${r[1]}</span></div>`).join("")}</div>${S.settings.trend!==false ? `<button class="lnk" data-a="strengthHow">D'où viennent les pourcentages</button>` : ""}`;
 }
 // Muscles : ceux de la semaine, sur le corps puis un par un
 function musclesPaneHTML(){
@@ -116,22 +102,37 @@ function setGain(def, a, b){
   return !d ? null : { d, txt:`${d>0 ? "+" : "−"}${fmtDec(Math.abs(d))}${dw ? "\u00a0kg" : repU(def)}` };
 }
 
-// Tes exercices : chacun une seule fois, au début et maintenant (la meilleure des 3 dernières séances), rangés par
-// zone, dans l'ordre de « Où tu progresses »
+// Tes exercices : une tuile chacun, la charge d'aujourd'hui (la meilleure des 3 dernières séances) en grand, ce qui
+// a été gagné depuis le début, et sa courbe. Du plus récent au plus ancien ; un filtre par séance enregistrée.
+let exFilter = "";
+function sparkHTML(V){
+  if(V.length<2) return `<svg class="xt-sp" viewBox="0 0 100 30" aria-hidden="true"></svg>`;
+  const v = V.slice(-16), hi = Math.max(...v), lo = Math.min(...v), P = v.map((y, i)=>`${(3+i/(v.length-1)*94).toFixed(1)} ${(hi===lo ? 15 : 4+(hi-y)/(hi-lo)*22).toFixed(1)}`);
+  return `<svg class="xt-sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M${P.join("L")}"/></svg>`;
+}
+function exoTileHTML(id){
+  const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), g = S.settings.thenNow!==false && pts.length>1 ? setGain(def, pts[0].top, now) : null, kg = kgType(def) && now.weight;
+  return `<button class="xt" data-a="openExoChart" data-id="${id}"><span class="xt-hd"><span class="pg-pic">${exoPicto(def)}</span>${g ? `<span class="xt-g${g.d>0 ? " up" : ""}">${g.txt}</span>` : ""}</span>
+    <span class="xt-n">${esc(def.n)}</span><b class="xt-v">${uHTML(kg ? `${fmtDec(now.weight)}\u00a0kg` : `${now.reps||0}${repU(def)}`)}</b>${sparkHTML(pts.map(p=>topVal(def, p.top)))}</button>`;
+}
 function exosPaneHTML(){
   const ids = trainedExoIds().filter(id=>EXO_MAP[id]);
   if(!ids.length) return emptyHTML("dumbbell", "Aucun exercice suivi", "Termine une séance pour suivre tes exercices.", EMPTY_GO);
-  const trend = S.settings.trend!==false, cmp = S.settings.thenNow!==false, zones = trend ? strengthZones() : [], by = {};
-  ids.forEach(id=>{ const r = regionOf(EXO_MAP[id]); (by[r] = by[r] || []).push(id); });
-  const order = [...new Set([...zones.map(z=>z.r), ...Object.keys(by)])].filter(r=>by[r]), off = trend ? detrainAlerts().filter(a=>a.losing).slice(0, 2) : [];
-  const row = id=>{ const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), a = pts[0].top, g = cmp && pts.length>1 ? setGain(def, a, now) : null;
-    return `<button class="row tap ex-row" data-a="openExoChart" data-id="${id}"><span class="pg-pic">${exoPicto(def)}</span>
-      <span class="grow"><span class="t">${esc(def.n)}</span>${g ? `<span class="s">Au début ${sxDose(def, a)}</span>` : ""}</span>
-      <span class="ex-now"><b>${sxDose(def, now)}</b>${g ? `<span class="${g.d>0 ? "up" : ""}">${g.txt}</span>` : ""}</span></button>`; };
-  return `${off.length ? `<p class="ex-off">${off.map(a=>`${esc(a.label)}\u00a0: ${a.m.days} jours sans séance.`).join(" ")}</p>` : ""}${order.map(r=>{ const z = zones.find(x=>x.r===r);
-    return `<h2 class="sh ex-z">${z ? z.n : r==="core" ? "Gainage" : (REGIONS[r]||{ n:"Autres" }).n}${z ? ` <b>${pctTxt(z.v)}</b>` : ""}</h2><div class="group pg-recs">${by[r].map(row).join("")}</div>`; }).join("")}
-    ${trend ? `<button class="lnk" data-a="strengthHow">D'où viennent les pourcentages</button>` : ""}`;
+  const last = {}; S.sessions.forEach((s, i)=>s.exos.forEach(e=>{ last[e.exoId] = i; })); ids.sort((a, b)=>last[b]-last[a]);
+  // les séances enregistrées dont au moins un exercice a été fait ; une seule : pas de filtre
+  const tpls = S.templates.filter(t=>t.exos.some(e=>S.sessions.some(s=>s.tplId===t.id) && ids.includes(e.exoId))), cur = tpls.find(t=>t.id===exFilter);
+  if(!cur) exFilter = "";
+  const list = cur ? cur.exos.map(e=>e.exoId).filter((id, i, a)=>ids.includes(id) && a.indexOf(id)===i) : ids;
+  return `${tpls.length>1 ? `<div class="chip-scroll xt-chips" role="group" aria-label="Filtrer par séance">${[{ id:"", n:"Tous" }, ...tpls].map(t=>`<button class="chip${t.id===exFilter ? " on" : ""}" data-a="exFilter" data-v="${t.id}" aria-pressed="${t.id===exFilter}">${esc(t.n)}</button>`).join("")}</div>` : ""}
+    <p class="xt-leg">Ta charge actuelle, et ton gain depuis le début.</p>
+    <div class="xts">${list.map(exoTileHTML).join("")}</div>`;
 }
+Object.assign(ACT, {
+  exFilter(d, el){
+    exFilter = d.v; sfx("seg"); const box = el.closest(".seg-pane"); qsa(".xt-chips .chip", box).forEach(b=>{ const on = b===el; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const t = document.createElement("div"); t.innerHTML = exosPaneHTML(); qs(".xts", box).replaceWith(qs(".xts", t));
+  },
+});
 
 // La page d'un exercice : ton record en grand, la courbe de toutes tes séances, la prochaine cible, les dernières fois
 function exoChartSheet(id){
@@ -159,7 +160,7 @@ function exoChartSheet(id){
 function medalsPaneHTML(){
   const c = tierCounts();
   const next = MEDALS.filter(m=>!m.secret).map(m=>({ m, p:medalProgress(m) })).filter(x=>x.p.next!=null).sort((a,b)=>b.p.pct-a.p.pct).slice(0,3);
-  return `${trophy3dCardHTML()}<div class="medal-summary stagger" style="--i:0">
+  return `${trophyCardHTML()}<div class="medal-summary stagger" style="--i:0">
       ${[1,2,3,4].map(k=>`<div class="ms-cell"><span class="pip big t${k}"></span><div class="ms-n" data-count="${c[k]}">${c[k]}</div><div class="ms-l">${TIERS[k].n}</div></div>`).join("")}
     </div>
     ${next.length?`<h2 class="sh">Prochains paliers</h2><div class="group">${next.map((x,i)=>`<button class="row tap stagger" style="--i:${i+1}" data-a="showMedal" data-id="${x.m.id}">

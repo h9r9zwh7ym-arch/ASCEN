@@ -44,29 +44,28 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const r = await p.evaluate(() => { const v = document.querySelector('#v-progress'), t = e => e.innerText.replace(/\s+/g, ' ').trim(), box = e => e.getBoundingClientRect(), W = [...v.querySelectorAll('.pg-weeks button')], pts = strengthSeries(26);
       return { val: t(v.querySelector('.pg-force .pg-v')), want: pctTxt(pts[pts.length - 1].v), size: parseFloat(getComputedStyle(v.querySelector('.pg-force .pg-v')).fontSize), leg: t(v.querySelector('.pg-leg')),
         h2: [...v.querySelectorAll('h2')].map(t), seg: !!v.querySelector('.seg'), weeks: W.length, tops: new Set(W.map(b => Math.round(box(b).top))).size, small: W.filter(b => box(b).width < 44 || box(b).height < 44).length, on: W.map((b, i) => b.getAttribute('aria-pressed') === 'true' ? i : -1).filter(i => i >= 0),
-        lab: W[10].getAttribute('aria-label'), rings: W.filter(b => b.querySelector('svg.ring path')).length, note: t(v.querySelector('.pg-wk')), zones: [...v.querySelectorAll('.pg-zone')].map(t), bars: [...v.querySelectorAll('.pg-zone i')].map(e => Math.round(box(e).width / box(e.parentElement).width * 100)),
-        recs: [...v.querySelectorAll('.pg-recs .row')].map(t), rows: [...v.querySelectorAll('.pg-more .row')].map(t), chev: new Set([...v.querySelectorAll('.pg-more .chev')].map(e => Math.round(box(e).right))).size, wide: document.documentElement.scrollWidth - innerWidth, curveTop: Math.round(box(v.querySelector('#pgCurve')).bottom) }; });
+        lab: W[10].getAttribute('aria-label').replace(/\u00a0/g, ' '), rings: W.filter(b => b.querySelector('svg.ring path')).length, note: t(v.querySelector('.pg-wk')), zones: [...v.querySelectorAll('.pg-zone')].map(t), bars: [...v.querySelectorAll('.pg-zone i')].map(e => Math.round(box(e).width / box(e.parentElement).width * 100)),
+        recs: v.querySelectorAll('.pg-recs').length + /Derniers records/.test(v.innerText), rows: [...v.querySelectorAll('.pg-more .row')].map(t), chev: new Set([...v.querySelectorAll('.pg-more .chev')].map(e => Math.round(box(e).right))).size, wide: document.documentElement.scrollWidth - innerWidth, curveTop: Math.round(box(v.querySelector('#pgCurve')).bottom) }; });
     log('Progrès :', JSON.stringify(r));
     if (r.val.replace(/\s/g, '') !== r.want.replace(/\s/g, '') || !/^\+\d+/.test(r.val) || r.size < 60) fail('le gain de force en très grand');
     if (r.leg !== 'de force depuis le 24 août') fail('depuis quand : la première séance');
     if (r.seg) fail('plus d\'onglets Résumé | Historique');
-    if (r.h2.join('|') !== 'Tes 12 dernières semaines|Où tu progresses|Derniers records') fail('trois sections, dans cet ordre');
+    if (r.h2.join('|') !== 'Tes 12 dernières semaines|Où tu progresses') fail('deux sections, dans cet ordre');
     if (r.weeks !== 12 || r.tops !== 2 || r.small || r.rings !== 12) fail('12 semaines en petits anneaux, 6 par ligne, 44 px au moins');
-    if (r.on.join() !== '11' || r.note !== 'Cette semaine 1 séance, 15 séries, 3 muscles sur 10') fail('la semaine en cours, choisie et décrite');
-    if (r.lab !== 'Du 14 au 20 décembre : 3 séances, 45 séries, 7 muscles sur 10') fail('chaque semaine a un nom pour le lecteur d\'écran');
+    if (r.on.join() !== '11' || r.note !== 'Cette semaine 1 séance, 45 min, 3 muscles sur 10') fail('la semaine en cours, choisie et décrite');
+    if (r.lab !== 'Du 14 au 20 décembre : 3 séances, 2 h 15, 7 muscles sur 10') fail('chaque semaine a un nom pour le lecteur d\'écran');
     if (r.zones.length < 2 || r.zones.length > 4 || r.zones.some(z => !/^\S.* [+−]?\d+ ?%$/.test(z)) || Math.max(...r.bars) !== 100) fail('les zones et leur gain');
-    if (r.recs.length < 1 || r.recs.length > 3 || !/× \d+ kg$/.test(r.recs[0])) fail('les derniers records, la valeur à droite');
+    if (r.recs) fail('plus de « Derniers records »');
     if (r.rows.length !== 4 || r.rows[0] !== 'Toutes les séances 52' || r.rows[1] !== 'Tes exercices' || !/^Trophées \d+ sur \d+$/.test(r.rows[2]) || !/^Mon ascension \S+/.test(r.rows[3])) fail('quatre lignes : séances, exercices, trophées, ascension');
     if (r.wide > 0 || r.chev !== 1) fail('rien ne dépasse, les flèches alignées à droite');
     // toucher une semaine : son détail, sans changer d'écran
     await act(p, V + '.pg-weeks button:nth-child(11)'); await wait(200);
     const w = await p.evaluate(() => ({ note: document.querySelector('.pg-wk').innerText.replace(/\s+/g, ' ').trim(), on: [...document.querySelectorAll('.pg-weeks button')].findIndex(b => b.getAttribute('aria-pressed') === 'true'), n: document.querySelectorAll('.pg-weeks [aria-pressed="true"]').length }));
-    log('Semaine d\'avant :', JSON.stringify(w)); if (w.on !== 10 || w.n !== 1 || w.note !== 'Du 14 au 20 décembre 3 séances, 45 séries, 7 muscles sur 10') fail('toucher une semaine : son détail');
-    // les zones ouvrent Tes exercices, qui revient à Progrès ; un record ouvre son exercice ; les trophées s'ouvrent
+    log('Semaine d\'avant :', JSON.stringify(w)); if (w.on !== 10 || w.n !== 1 || w.note !== 'Du 14 au 20 décembre 3 séances, 2 h 15, 7 muscles sur 10') fail('toucher une semaine : son détail');
+    // les zones ouvrent Tes exercices, qui revient à Progrès ; les trophées s'ouvrent
     await act(p, V + '.pg-zones'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
-    await act(p, V + '.pg-recs .row'); await wait(700); const x = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
     await act(p, V + '[data-a="openTrophies"]'); await wait(700); const tr = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
-    log('Ouverts :', JSON.stringify([f, b, x, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !x || !/Trophées/.test(tr || '')) fail('zones, records et trophées s\'ouvrent');
+    log('Ouverts :', JSON.stringify([f, b, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !/Trophées/.test(tr || '')) fail('zones et trophées s\'ouvrent');
     await p.context().close();
     // ascension désactivée ; petit écran, grand texte, sombre
     const sizes = await Promise.all([[{ settings: { ascLevel: 'off', theme: 'dark' } }, 320, 568], [{}, 430, 932]].map(async ([o, width, height]) => { const q = await open(o, { viewport: { width, height } }); await tab(q, 'progress'); if (width === 320) await q.evaluate(() => { document.documentElement.style.fontSize = '21px'; }); await wait(300);
@@ -126,7 +125,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const sw = await p.evaluate(async () => { const el = document.querySelector('#v-history h1'), ev = (t, x) => { const o = new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [o], changedTouches: [o] })); };
       ev('touchstart', 5); for (const x of [20, 90, 180, 280]) { ev('touchmove', x); await new Promise(r => setTimeout(r, 16)); } ev('touchend', 300); await new Promise(r => setTimeout(r, 700)); return { tab: currentTab, act: document.querySelectorAll('.view.active').length, ghosts: document.querySelectorAll('.nav-ghost').length, on: document.querySelector('.view.active').id }; });
     log('Glissé :', JSON.stringify(sw)); if (sw.tab !== 'progress' || sw.on !== 'v-progress' || sw.act !== 1 || sw.ghosts) fail('glisser depuis le bord : retour à Progrès');
-    await act(p, V + '[data-v="exos"]'); await wait(700); const x = await p.evaluate(() => ({ h1: document.querySelector('#v-progress h1').innerText, h2: [...document.querySelectorAll('#v-progress h2')].map(e => e.innerText.trim()), tn: document.querySelectorAll('#v-progress .ex-row').length })); await p.shot('exercices');
+    await act(p, V + '[data-v="exos"]'); await wait(700); const x = await p.evaluate(() => ({ h1: document.querySelector('#v-progress h1').innerText, h2: [...document.querySelectorAll('#v-progress h2')].map(e => e.innerText.trim()), tn: document.querySelectorAll('#v-progress .xt').length })); await p.shot('exercices');
     log('Exercices :', JSON.stringify(x)); if (x.h1 !== 'Tes exercices' || x.tn !== 3) fail('Tes exercices : la liste');
     await p.context().close();
   };
@@ -140,7 +139,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (r.groups !== 3 || r.btn !== 9 || r.sw || r.last !== 'À propos' || !/Camille/.test(r.who || '') || r.over > 0) fail('trois groupes, À propos en bas, tout sur un écran');
     const sheet = async (sel, n) => { await act(p, sel); await wait(700); const s = await p.evaluate(T => { const s = document.querySelector(T); return s ? { t: s.querySelector('.sheet-hd .t').innerText.trim(), rows: [...s.querySelectorAll('.row')].filter(r => r.querySelector('.t')).map(r => r.querySelector('.t').innerText.trim()), back: /Retour/.test(s.querySelector('.sheet-hd').innerText) } : null; }, TOP); if (n) await p.shot(n); return s; };
     const o = await sheet('#v-profil [data-a="openObjectif"]', 'objectif'); log('Objectif :', JSON.stringify(o));
-    if (!o || o.t !== 'Objectif' || o.rows.join('|') !== 'Séances par semaine|Mes préférences|Objectifs et défis|Poids du corps|Motivation') fail('Objectif : le rythme, puis quatre lignes');
+    if (!o || o.t !== 'Objectif' || o.rows.join('|') !== 'Séances par semaine|Temps par semaine|Mes préférences|Objectifs et défis|Poids du corps|Motivation') fail('Objectif : le rythme, le temps, puis quatre lignes');
     const kids = {}; for (const [k, a] of [['pref', 'openGoals'], ['obj', 'openTargets'], ['body', 'openBody'], ['motiv', 'openMotivation']]) { kids[k] = await sheet(TOP + ` [data-a="${a}"]`, 'objectif_' + k); await act(p, TOP + ' [data-a="sheetBack"]'); await wait(700); kids[k + 'Back'] = await T(p, TOP + ' .sheet-hd .t'); }
     log('Depuis Objectif :', JSON.stringify(Object.fromEntries(Object.entries(kids).map(([k, v]) => [k, v && v.t ? [v.t, v.back, v.rows.length] : v]))));
     if (!kids.pref || kids.pref.t !== 'Mes préférences' || !kids.obj || kids.obj.t !== 'Objectifs et défis' || !kids.body || !kids.motiv || ['pref', 'obj', 'body', 'motiv'].some(k => !kids[k].back || kids[k + 'Back'] !== 'Objectif')) fail('chaque ligne d\'Objectif s\'ouvre et revient');

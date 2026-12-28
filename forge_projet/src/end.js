@@ -49,12 +49,12 @@ function showCelebration(session, o){
   </div>
   <div class="cel-ft"><button class="btn big" ${summit ? `data-a="ascCelSummit" data-id="${esc(session.id)}"` : 'data-a="closesheet"'}>${summit ? "Voir le sommet" : "Terminé"}</button></div>`, "cel-page");
   const figs = qsa(".cel-page .hm-f b").map(e=>e.firstChild), svg = qs("#celRing"), R = celRing = new Ring(svg), from = o.from, live = ()=>celRing===R && svg.isConnected;
-  [[figs[0], a.n], [figs[1], a.sets], [figs[2], a.mus]].forEach(([t, v])=>{ t.data = v; });
+  [[figs[0], a.n], [figs[1], a.min], [figs[2], a.mus]].forEach(([t, v])=>{ t.data = v; });
   R.set(from ? from.scene : ringWeek(a)); if(from) ringFly(svg, from.rect);
-  // d'abord le jour rejoint la semaine, puis les séries et les muscles suivent
-  setTimeout(()=>{ if(live()) R.to(ringWeek({ ...a, goal:b.goal, planned:b.planned, n:b.n }), { d:900 }).then(end=>{
+  // d'abord le jour rejoint la semaine, puis le temps et les muscles suivent
+  setTimeout(()=>{ if(live()) R.to(ringWeek({ ...a, goal:b.goal, minGoal:b.minGoal, n:b.n }), { d:900 }).then(end=>{
     if(!live()) return; if(end && b.n<=b.goal) R.hit(["s"+(b.n-1)+"f"]);   // le jour prend sa place dans la semaine
-    celCount(qs("#celN").firstChild, a.n, b.n, 200); celCount(figs[0], a.n, b.n, 200); celCount(figs[1], a.sets, b.sets, 1000); celCount(figs[2], a.mus, b.mus, 1000);
+    celCount(qs("#celN").firstChild, a.n, b.n, 200); celCount(figs[0], a.n, b.n, 200); celCount(figs[1], a.min, b.min, 1000); celCount(figs[2], a.mus, b.mus, 1000);
     return R.to(ringWeek(b), { d:1100, r:k=>k[0]==="m" ? 120 : 0 }); }).then(end=>{ if(!live() || !end) return; if(closed){ R.hit(Object.keys(R.cur).filter(k=>/^s\d+f$/.test(k))); R.burst(); } else R.hit(R.grown); }); }, from && !reducedMotion() ? 200 : 0);
   if(typeof ascCelAnimate==="function") requestAnimationFrame(ascCelAnimate);
   setTimeout(()=>sfx("complete"), 200);

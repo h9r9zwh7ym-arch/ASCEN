@@ -41,31 +41,18 @@ require('fs').mkdirSync(OUT, { recursive: true });
   if (await page.$('[data-a="tplShowAll"]')) errors.push('ASSERT: plus de bouton « afficher plus / moins »');
   // 4.0 : plus de « Afficher les autres » ni « Afficher moins » : toutes les séances sont listées
   await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
-  await tap('.tpl-card2 >> nth=0 >> .tc-head'); await wait(350);
-  log('Expanded list rows:', await page.$$eval('.tpl-card2.open .tc-exo', e => e.length));
-  await shot('02_tpl_open');
-  await tap('.tpl-card2.open [data-a="templateMenu"]'); await wait(350);
-  await shot('03_tpl_menu');
-  await tap('.center-modal [data-a="duplicateTemplate"]'); await wait(500);
-  log('Templates after duplicate:', await page.evaluate(() => S.templates.map(t => t.n).join(' | ')));
-  // Mes séances : plus de repli de section (il ne réduisait rien), la liste reste détaillée
-  log('Section toggle:', await page.$$eval('[data-a="toggleSection"]', e => e.length), '| cards:', await page.$$eval('.tpl-card2', e => e.length));
+  await tap('.tpl-row >> nth=0'); await wait(500);
+  log('Editor rows:', await page.$$eval('.te-row', e => e.length)); await shot('02_tpl_open');
+  const n0 = await page.evaluate(() => S.templates.length); await page.evaluate(() => document.querySelector('[data-a="tplEdDuplicate"]').click()); await wait(700);
+  if (await page.evaluate(() => S.templates.length) !== n0 + 1 || !(await page.$('#overlay .my-tpls'))) errors.push('ASSERT: dupliquer revient à la liste');
 
-  // Ma séance : charger, réorganiser, info
-  if (!(await page.$('#overlay .tpl-card2'))) { await page.evaluate(() => ACT.openMyTpls()); await wait(600); }
-  await tap('.tpl-card2 >> nth=1 >> .tc-head'); await wait(300);
-  await tap('.tpl-card2.open [data-a="templateMenu"] >> nth=0'); await wait(350);
-  await tap('.center-modal [data-a="loadTemplate"]'); await wait(700);
-  await page.evaluate(() => { if (!customEdit) ACT.heroEdit(); }); await wait(500); // la liste éditable est derrière « Modifier »
-  log('Builder rows:', await page.$$eval('.group.builder .row', e => e.length), 'region legend:', await page.$$eval('.region-legend span', e => e.map(x => x.textContent).join(', ')));
-  const first = await page.$eval('.group.builder .row .t', e => e.textContent);
-  await page.evaluate(() => ACT.customMove({ idx: 0, d: 1 })); await wait(300);   // l'ordre se change en glissant (v62) ; ici, l'action directe
-  log('Reorder moved first down:', first, '->', await page.$eval('.group.builder .row:nth-child(2) .t', e => e.textContent));
-  await shot('04_reorder');
-  await tap('.group.builder .row-main >> nth=0'); await wait(500);
-  log('Info sheet title:', await page.$eval('.exo-hero .nm', e => e.textContent), 'similar:', await page.$$eval('.sheet-body .group .row', e => e.length));
-  await shot('05_info');
-  await tap('.sheet-hd [data-a="closesheet"]'); await wait(350);
+  // Ma séance : charger, réorganiser, fiche d'un exercice
+  await page.evaluate(() => { ACT.loadTemplate({ id: S.templates[1].id }); }); await wait(700); await page.evaluate(() => ACT.heroEdit()); await wait(600);
+  const order = () => page.$$eval('.te-row .t', e => e.map(x => x.textContent)), o0 = await order(); await page.evaluate(() => SORTS.tpl(0, 1)); await wait(300); const o1 = await order();
+  if (o0[0] !== o1[1]) errors.push('ASSERT: réordonner'); await shot('04_reorder');
+  await page.evaluate(() => { tplEdit = null; closeSheet(); }); await wait(500); await page.evaluate(() => ACT.openHero()); await wait(600);
+  await tap('.hl-row >> nth=0'); await wait(500);
+  log('Info sheet title:', await page.$eval('.exo-hero .nm', e => e.textContent)); await shot('05_info'); await page.evaluate(() => closeSheet()); await wait(400);
 
   // sélecteur : info puis retour sans perdre la sélection
   await page.evaluate(() => ACT.customAddOpen()); await wait(450);
@@ -77,9 +64,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await tap('.sheet-hd [data-a="closesheet"]'); await wait(350);
 
   // démarrer directement une séance enregistrée
-  await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
-  if (!(await page.$('.tpl-card2.open'))) { await tap('.tpl-card2 >> nth=0 >> .tc-head'); await wait(300); }
-  await tap('.tpl-card2.open [data-a="startTemplate"] >> nth=0'); await wait(700); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 });
+  await page.evaluate(() => ACT.startTemplate({ id: S.templates[0].id })); await wait(700); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 });
   log('Live started:', await page.evaluate(() => !!(S.draft && S.draft.startedAt)), 'name:', await page.evaluate(() => liveName(S.draft)));
   await shot('07_live');
   await tap('.fc-info'); await wait(450);
@@ -92,9 +77,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => { S.draft = null; save(); renderViewAnimated('today'); });
   await wait(400);
   await page.evaluate(() => ACT.openWeek()); await wait(600); await tap('.wk-day >> nth=5'); await wait(600);
-  await tap('[data-a="planNew"]'); await wait(900); await page.evaluate(() => closeSheet()); await wait(500);
-  await page.evaluate(() => { S.custom.exos = [{ exoId: 'pompes', sets: 3 }]; customEdit = true; save(); renderView('today'); }); await wait(300);
-  await tap('.save-row'); await wait(600);
+  await tap('[data-a="planNew"]'); await wait(900); await tap('.pick-row >> nth=0 >> .row-main'); await wait(200); await tap('#pickerDone'); await wait(700);
   log('Save sheet for new day:', !!(await page.$('#tplEdBody')), 'pre-checked day:', await page.$$eval('[data-a="tplEdDay"].on', e => e.map(x => x.dataset.d)));
   await shot('09_save_prechecked');
   await tap('[data-a="tplEdCancel"]'); await wait(350);

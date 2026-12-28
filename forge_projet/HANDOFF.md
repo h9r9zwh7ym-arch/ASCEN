@@ -1,4 +1,4 @@
-APP_VERSION 2.23.0 · cache sw.js forge-v121 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.24.0 · cache sw.js forge-v122 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -21,7 +21,7 @@ App web de suivi de musculation à domicile pour iPhone, un seul fichier HTML, p
 ## 2. Cap design de YaYa
 
 Règles voulues, et l'écart éventuel avec le code actuel (« Écart : »).
-- **Sobre, proche des apps Apple** (Forme, Réglages, Santé). Écart : aucun majeur ; quelques écrans riches (Mon ascension, Rewind, trophées 3D) restent plus démonstratifs.
+- **Sobre, proche des apps Apple** (Forme, Réglages, Santé). Écart : aucun majeur ; quelques écrans riches (Mon ascension, Rewind) restent plus démonstratifs.
 - **Pas de textes d'instruction** (« Touche pour… », « Glisse pour… »). Écart : les feuilles « Comment ça marche » et l'onboarding gardent du texte, voulu ; à surveiller à chaque ajout.
 - **Jamais de doublon d'information** : une info à un seul endroit. Écart : aucun connu (chasse aux doublons faite sur accueil, Progrès, Profil).
 - **La couleur est réservée aux résultats** (2.16.0) : trois couleurs d'anneaux (séances, séries, muscles : `--c1` à `--c3`), jamais dans un texte. L'action principale et l'état actif sont noirs (blancs en sombre) ; vert = validation ; rouge = suppression. « Orange seul » (Apparence) garde une seule couleur.
@@ -38,7 +38,7 @@ Règles voulues, et l'écart éventuel avec le code actuel (« Écart : »).
 
 ```sh
 cd forge_projet
-sh build.sh            # dist/forge.html + copie ../index.html (racine), three-forge.js et ascent-scenes.js copiés à côté
+sh build.sh            # dist/forge.html + copie ../index.html (racine), ascent-scenes.js copié à côté
 NO_MINIFY=1 sh build.sh  # sans minification (profilage, noms lisibles)
 sh tests/run.sh        # tout : chromium + webkit, audits de mise en page, génération, hors ligne, perf, singe
 sh tests/run.sh webkit # un seul moteur
@@ -51,9 +51,9 @@ sh tests/run.sh webkit # un seul moteur
 
 ## 4. Architecture
 
-**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js end.js rings.js home.js view_today.js live.js tailor.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js progress_home.js strength.js challenges.js ascent.js view_ascent.js trophy3d.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
+**Ordre de concaténation** (build.sh, ne pas changer à la légère) : `style.css`, puis `data_equipment.js data_exercises.js data_pictos.js data_rigs.js data_ascent.js data_ascent_story.js core.js engine.js ui_shell.js sfx.js fx.js timer.js charts.js musclemap.js trophies.js end.js rings.js home.js view_today.js live.js tailor.js tpl_editor.js onboarding.js view_history.js recap.js rewind.js view_progress.js progress_home.js strength.js challenges.js ascent.js view_ascent.js view_profil.js init.js`. `data_ascent.js` avant `core.js` (le chargement lit `ASC_DATA`). En-tête de page (CSP, script de thème) écrit dans build.sh entre apostrophes shell : les `'self'` y sont écrits `'\''self'\''`.
 
-**Fichiers clés** : `core.js` (état, stockage, dates, agrégats mémoïsés), `engine.js` (propositions, double progression `suggestForExo`, `startWeight`), `ui_shell.js` (onglets, feuilles, dispatcher, glisser-déposer, navigation poussée), `sfx.js`, `fx.js`, `timer.js` (repos, chrono), vues `view_*.js`, `tpl_editor.js`, `onboarding.js` ; logique `strength.js`, `challenges.js`, `ascent.js`, `trophies.js`, `trophy3d.js`, `recap.js`, `rewind.js`, `musclemap.js`, `charts.js`.
+**Fichiers clés** : `core.js` (état, stockage, dates, agrégats mémoïsés), `engine.js` (propositions, double progression `suggestForExo`, `startWeight`), `ui_shell.js` (onglets, feuilles, dispatcher, glisser-déposer, navigation poussée), `sfx.js`, `fx.js`, `timer.js` (repos, chrono), vues `view_*.js`, `tpl_editor.js`, `onboarding.js` ; logique `strength.js`, `challenges.js`, `ascent.js`, `trophies.js`, `recap.js`, `rewind.js`, `musclemap.js`, `charts.js`.
 
 **Conventions**
 - Actions : `data-a="nom"` → `ACT.nom(dataset, élément, event)` via `runAction` (erreurs notées dans `ERR_LOG`, 20 dernières ; vue redessinée). `data-c` pour `change` d'un input. Chaque module enrichit `ACT` par `Object.assign`. Une fonction déclarée plus tard l'emporte (hissage) : vérifier qu'elle n'est pas redéfinie ailleurs avant de la modifier. `ONCE_ACTS` protège du double appui les actions qui enregistrent.
@@ -82,10 +82,9 @@ Seul le nom affiché a changé. **Aucune migration n'existe** : tous les identif
 | Copie avant restauration | `forge.v1.avant-restauration` | non | non |
 | Base IndexedDB | base `forge`, magasin `state`, clé `main` (gzip `ArrayBuffer`, `savedAt`) | non | non |
 | Cache du service worker | `forge-v63` (`CACHE`, sw.js ; les autres caches sont supprimés à l'activation) | non | non |
-| Bundle Three.js | `three-forge.js` (vendor → racine), `window.FORGE_THREE` | non | non |
 | Scènes de l'ascension | `ascent-scenes.js`, `window.ASC_SCENES` | non | — |
 | Build | `forge_projet/`, `dist/forge.html` → `../index.html` | non | non |
-| Sauvegarde | `ascen-sauvegarde-<date>.json`, `{app:"ASCEN", format:1, version, exportedAt, data}` | oui | — |
+| Sauvegarde | `ascen-sauvegarde.json` (nom fixe ; `shareOrDownload` : partage iOS, sinon téléchargement ; iOS peut garder l'ancien et ajouter « 2 », une app web ne peut pas écraser un fichier : ne pas le promettre à l'écran), `{app:"ASCEN", format:1, version, exportedAt, data}` | oui | — |
 | Export tableur | `ascen-historique-<date>.csv` | oui | — |
 | Images partagées | `ascen-bilan-<clé>.png`, `ascen-sommet-<clé>.png` | oui | — |
 
@@ -123,18 +122,18 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 **Barre d'état (2.22.0)** : iOS 26 ignore theme-color et lit la couleur de l'élément fixe touché en haut au milieu, à 4 px (WebKit, `LocalFrameView::fixedContainerEdges`). Le voile d'une feuille laissait une barre grise. `#sbtop` (14 px dont 5 visibles, plus de 10 px obligatoires, z-index au-dessus de tout) est toujours ce qu'il lit : ne rien poser devant.
 **Compteurs − / + (2.22.0)** : viser `.mini-step>span`, jamais `.mini-step span` : l'onde du toucher ajoutait un `<span>` dans le bouton et recevait le nombre à la place du compteur.
 **Séries et charge par exercice (2.23.0)** : une séance enregistrée garde `exos[].sets` et, si l'utilisateur en choisit une, `exos[].w` (kg). Sans `w`, « Auto » : l'app choisit la charge et la fait monter. Avec `w`, la séance part à cette charge et l'app n'y touche plus. Commandes communes à l'éditeur et à l'accueil : `planCtlHTML`, `planLoad`, `planExo` (`tpl_editor.js`).
-**Trophées (2.23.0)** : rien n'attend la 3D. La page et la fiche s'ouvrent avec la médaille dessinée, le moteur se prépare après le glissement (`T3D_CALM`), et `t3dShow` met la 3D à la place du dessin une fois sa première image prête ; le dernier appel gagne (`T3D.seq`). Plus de vignettes 3D ni de second contexte WebGL. `t3dStill` garde la médaille visible dans la copie d'un écran qui glisse.
+**Trophées (2.24.0)** : médailles dessinées (`medalSVG`), plus de 3D ni de Three.js (demande de YaYa : ne pas le remettre). `trophyCardHTML` met le dernier trophée en avant, `showMedalModal` ouvre la fiche avec « Retour ».
 **Pictogrammes (2.21.0)** : l'utilisateur voyait des membres désarticulés et des pieds « n'importe où ». `bodyD` (data_pictos.js) dessine des capsules qui partagent leur cercle à chaque articulation ; le même dessin sert à la tuile et à la fiche animée. Le liseré du bras part de zéro à l'épaule ; la tête passe devant les bras. Le côté du corps (`legSide`) vient de `face` et `sup` dans la pose : il décide du sens des genoux et des pieds. **Allongé sur le dos ou ventre vers le haut = `sup:1`**, sinon les pieds partent à l'envers. `heel:1` : talons qui montent, pointe au sol. La tuile est cadrée serré sur le corps et n'affiche pas le sol. Planche de contrôle : afficher `exoPicto` de tous les `EXOS` et la regarder après toute modification de pose.
 
 **Barre d'onglets (2.19.0)** : une capsule de verre dépoli qui flotte, reprise de Zeste 2.6 à la demande de l'utilisateur. `.tab-l`, la goutte, se place par `--i` (`placeDrop`) et se traîne du doigt (`tabDrop`, ui_shell.js) : relâcher ouvre l'onglet dessous. Voile (`--verre`) à 52 % en clair et 70 % en sombre, flou de 9 px : c'est la limite, plus transparent les onglets passent sous 4,5:1 (`v87.js`). Fond uni si l'iPhone réduit la transparence. Chromium sans carte graphique laisse le texte presque net sur 18 px au bas du verre, même sur une page vide : défaut du navigateur de test, pas de l'app. Pour retirer le flou : `backdrop-filter` de `.tabbar`.
 
-**Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, quatre zones à toucher au plus :
-- **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, séries faites sur prévues, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
-- **La séance** (`heroCardHTML`, `heroKind` : `custom` composée, `planned` prévue aujourd'hui, `next` la prochaine, `compose` rien, `proposal` celle de l'app) : nom, durée, mouvements en images. Toucher ouvre sa feuille (`openHero`) : exercices, « Commencer », « Choisir une autre séance » (`chooseSession`), « Modifier » ou « Ajuster ».
+**Aujourd'hui, accueil** (`home.js`, `renderTodayPreview` ; anneaux : `rings.js`). Un écran sans défilement, cinq zones à toucher au plus :
+- **La semaine** (`homeWeekHTML`, `weekStats`) : un constat en titre (`weekTitle`), les anneaux (séances en segments, minutes sur le temps voulu, muscles à 3 séries ou plus sur 10), au centre les semaines d'affilée, les trois comptes. Toucher ouvre **« Ma semaine »** (`openWeek`) : 7 jours (`planDay`), les trois comptes expliqués, un petit anneau par muscle, « Prochain cap » (`nextGoal`).
+- **La séance** (`heroCardHTML`, `heroKind` : `custom` composée, `planned` prévue aujourd'hui, `next` la prochaine, `compose` rien, `proposal` celle de l'app) : nom, durée, mouvements en images. Sur la carte : « Changer » (`chooseSession` : toutes mes séances, celle du jour cochée, puis les autres façons) et « Commencer ». Toucher ouvre sa feuille (`openHero`) : exercices et « Modifier » ou « Ajuster ». Une action n'est jamais à deux endroits.
 - **Un conseil au plus** (`homeTip`, une ligne dans la carte, sa feuille par `openTip`) : semaine allégée, séance manquée, ton pourquoi, Rewind, force en baisse.
 - **« Commencer »**, seul bouton plein (gris si la séance du jour est faite ou prévue un autre jour).
-- **« Modifier »** (`heroEdit`, `propAdjust`) prend tout l'écran le temps de l'édition, « OK » rend les anneaux. Le paysage de l'ascension (`weekAscHTML`) vient sous la séance en « Complète » seulement.
-- « Mes séances » est dans le Profil (`openMyTpls`), le rappel de sauvegarde aussi (point sur l'onglet, `tabDots`).
+- **Un seul éditeur** (`tpl_editor.js`, 2.24.0) pour la séance du jour, une séance de Mes séances et une nouvelle (`composeNew`). Une ligne par exercice, une seule dépliée à la fois (séries, charge, retirer), glisser pour l'ordre. Mode `today` : à « Enregistrer », « Pour aujourd'hui seulement » ou « Aussi pour les prochaines fois ». Seule la proposition de l'app se règle encore sur l'accueil (`propAdjust`). Le paysage de l'ascension (`weekAscHTML`) vient sous la séance en « Complète » seulement.
+- « Mes séances » est dans le Profil (`openMyTpls`), une ligne par séance qui ouvre l'éditeur (Dupliquer et Supprimer y sont), le rappel de sauvegarde aussi (point sur l'onglet, `tabDots`).
 - **Anneaux** (`rings.js`) : `Ring(svg)` dessine et anime une scène d'arcs nommés (`ringWeek`) ; le fond de chaque arc est de sa couleur, un segment ne touche jamais l'autre. `homeRingDraw` part de ce qui a été vu la dernière fois.
 
 **Séance en cours** (`live.js`, préfixe CSS `sx-`, noir forcé sauf `liveDark === false`) : un seul gabarit, `sxScreen`, pour la série, le repos, l'exercice tenu et l'échauffement.
@@ -149,13 +148,13 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 **Progrès** (`progress_home.js`, `progHomeHTML`), du plus grand au plus petit :
 - **La force** : le gain depuis la première séance en grand (`.pg-v`), sa courbe (`pgDraw`, une valeur par semaine, un an au plus) à parcourir du doigt (levé, le gain total revient), tracée une fois par version des données. Pas encore calculable : « Encore 2 séances avec un même exercice… ».
 - **Tes 12 dernières semaines** : un petit anneau par semaine (`ringMini`), toucher en dit le détail dessous (`pgWeek`).
-- **Où tu progresses** : les zones (`strengthZones`, partagé avec Ta force ; caché tant que rien n'a bougé) → écran Ta force. **Derniers records** → courbe de l'exercice.
+- **Où tu progresses** : les zones (`strengthZones`, caché tant que rien n'a bougé) → **Tes exercices** (`exoTileHTML`) : une tuile par exercice avec la charge actuelle en grand, le gain depuis le début et une petite courbe ; filtre par séance (`exFilter`). « Derniers records » retiré en 2.24.0.
 - **Quatre lignes** : Toutes les séances, Exercice par exercice (« Avant et maintenant » en tête), Trophées, Mon ascension (absente si désactivée).
 - Écrans poussés (`PROG_SUB`, `navGo`, glisser depuis le bord gauche pour revenir, position conservée). Muscles s'ouvre depuis « Voir la carte du corps » dans « Ma semaine ». Statistiques revient à Toutes les séances.
 - **Toutes les séances** (`renderHistory`) : un mois à la fois, calendrier ‹ › (`histNav`), pastilles des jours (toucher = séance), « Rewind de <mois> », Statistiques, liste des séances ; détail avec note, « Ajouter à Mes séances », Modifier (`histEdit`, copie, « Ignorer les modifications ? »), supprimer (annulable).
 
 **Profil** (`renderProfil`) : prénom et image à droite du titre (`editName`), sept lignes en trois groupes, À propos en bas. La liste exacte est vérifiée par v57 et v86.
-- **Objectif** (`openObjectif`) : séances par semaine ; Mes préférences (`openGoals`), Objectifs et défis (`openTargets`, `#tgList`), Poids du corps, Motivation. **Mes séances** (`openMyTpls`). **Mon matériel** (`openEquip`), avec Mes exercices (favoris, exclus).
+- **Objectif** (`openObjectif`) : séances par semaine, temps par semaine (`goals.weekMinutes`, 30 min à 15 h par pas de 15 ; sans choix, `weekMinGoal` = séances × durée habituelle) ; Mes préférences (`openGoals`), Objectifs et défis (`openTargets`, `#tgList`), Poids du corps, Motivation. **Mes séances** (`openMyTpls`). **Mon matériel** (`openEquip`), avec Mes exercices (favoris, exclus).
 - **Ascension** (`openAscLevel`). **Apparence** (thème, couleurs des anneaux, séance en sombre). **Pendant la séance** (`openSessionPrefs`) : enchaînement, repos, échauffement, étirements, sons, clics, vibrations, semaine allégée, suggestions.
 - **Sauvegarde** (`openData`) : sauvegarder, installer, restaurer, exporter CSV, programme IA, stockage, réinitialiser en rouge.
 - Une ligne qui ouvre quelque chose s'écrit avec `kvRow(attributs, nom, valeur)` (`ui_shell.js`) : le nom reste entier, la valeur passe à la ligne. Une feuille ouverte depuis une autre a « Retour » (`sheetBackHead`).
@@ -187,8 +186,8 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - Navigation : fondu + 12 px entre onglets (cascade `.enter` à la première visite seulement), écrans poussés (`navSlide`, `.sheet-kept`), feuilles à ressort, `sh-in`, `morphHeight`/`animateCollapse`, `settleSegs`, `pane-in`.
 - Rebonds : `tabPop` (onglet actif), `favPop`, `ckPop`, `badgePop`, `tgBump`, `readyBump`, toast, `ascPop`, `caLand`, `caBadge`, `smPop`, confettis.
 - Séance : `valRoll`, anneau (`Ring.to`, ressort coupé en mouvement réduit), `ringFly` entre l'accueil, la séance et la fin, `sxPop` sur l'écart.
-- Autres : exercices en SMIL (`exoAnimSVG`, `data_rigs.js`), Rewind, sommet (`ascShowSummit`), déblocage 3D.
-- **Réduire les animations** : `reducedMotion()` (fx.js) et blocs `@media (prefers-reduced-motion:reduce)` dans style.css ; images fixes pour les exercices, Rewind et sommet abrégés, barre « Cette semaine » posée directement, trophée 3D fixe en fondu. Toute nouvelle animation doit avoir sa coupure.
+- Autres : exercices en SMIL (`exoAnimSVG`, `data_rigs.js`), Rewind, sommet (`ascShowSummit`).
+- **Réduire les animations** : `reducedMotion()` (fx.js) et blocs `@media (prefers-reduced-motion:reduce)` dans style.css ; images fixes pour les exercices, Rewind et sommet abrégés, barre « Cette semaine » posée directement. Toute nouvelle animation doit avoir sa coupure.
 
 ## 9. Décisions prises à ne pas rouvrir
 
@@ -210,9 +209,9 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 
 - `timer.js` appelle `navigator.vibrate` directement (fin de repos, 3 dernières secondes), sans passer par `USE_LEGACY_VIBRATE` ni le réglage « Vibrations » : sans effet sur iPhone, mais vibre sur Android même réglage coupé. À confirmer puis faire passer par `haptic()`.
 - Le réglage « Vibrations » ne coupe pas `haptic()` (déjà no-op) ; il ne concerne que les boutons à switch.
-- Tests en échec indépendants des dernières versions : v27 WebKit (retour à la carte 3D mise en avant), v38 (joker selon la date du jour), v39 WebKit (retour sur un onglet sans reconstruction), v47 (propositions guidées par le stimulus). v46 et v14 peuvent dépasser leur délai quand d'autres scripts tournent en parallèle.
+- Tests en échec indépendants des dernières versions : v38 (joker selon la date du jour), v39 WebKit (retour sur un onglet sans reconstruction), v47 (propositions guidées par le stimulus). v46 et v14 peuvent dépasser leur délai quand d'autres scripts tournent en parallèle.
 - Écarts avec le cap design (§ 2) : échelle de texte, multiples de 8, marge 20 px, sélections à bordure, rebonds hors barre d'onglets.
-- Pas fait : espaces insécables automatiques avant « : ; ! ? » ; trophées 2D et 3D tout à fait homogènes ; redessin de la carte des muscles ; vérification de chaque exercice auprès d'une source nommée (NSCA/ACSM) ; essai systématique sur un vrai iPhone (gestes, haptique, zones de sécurité).
+- Pas fait : espaces insécables automatiques avant « : ; ! ? » ; redessin de la carte des muscles ; vérification de chaque exercice auprès d'une source nommée (NSCA/ACSM) ; essai systématique sur un vrai iPhone (gestes, haptique, zones de sécurité).
 
 ## 11. Pièges rencontrés
 
@@ -229,7 +228,7 @@ Toutes les couleurs, polices et rayons partent de `:root` (clair), redéfinis so
 - Geste qui s'échappe d'une feuille : document décalé ; `position:fixed`, `overscroll-behavior:none`, `resetDocScroll()`.
 - `.asc-body` en colonne flexible écrasait un enfant `overflow:hidden` à 0 px : `flex-shrink:0`.
 - Un minuteur d'entrée par écran (`markEnter`), sinon cascade rejouée.
-- Pas de `requestIdleCallback` sur Safari : différer Three.js (`T3D_CALM`, `t3dShow`).
+- Pas de `requestIdleCallback` sur Safari : prévoir un repli par `setTimeout` (init.js).
 - Safari écrit « 0.5 » en `fr-CH` : formater en `fr-FR`.
 - Deux onglets ouverts : écoute de `storage` ; un recalcul dérivé ne doit pas écraser l'écriture de l'autre (`persistDerived`, `adoptNewerStored`).
 - GitHub Pages renvoie des etag différents d'un serveur à l'autre : ne pas s'en servir pour annoncer une mise à jour.

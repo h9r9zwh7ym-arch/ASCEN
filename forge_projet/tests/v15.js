@@ -40,17 +40,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('Hero title:', await page.textContent('.hero-title'), '| semaine:', await page.textContent('.hm-t'));
   // scroll to templates, toggle one: expect animated height
   await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // Mes séances (2.16.0 : une feuille)
-  const head = await page.$('.tpl-card2 .tc-head');
-  await head.click();
-  await wait(90);
-  const midH = await page.$eval('.tpl-card2 .clp', e => e.style.height);
-  log('Mid-animation inline height (should be px):', midH);
-  await wait(500);
-  log('Open card has actions:', !!(await page.$('.tpl-card2.open .tc-actions')), 'inline height cleared:', await page.$eval('.tpl-card2 .clp', e => e.style.height === ''));
-  await shot('03_tpl_open');
-  await page.click('.tpl-card2.open .tc-head'); await wait(450);
-  log('Closed card body empty:', await page.$eval('.tpl-card2 .clp', e => e.innerHTML === ''));
-  log('Cards (all listed):', await page.$$eval('.tpl-card2', e => e.length));
+  await page.click('.tpl-row'); await wait(600); if (!(await page.$('#tplEdBody .te-row'))) errors.push('ASSERT: une ligne ouvre l\'éditeur'); await shot('03_tpl_open');
+  await page.click('[data-a="tplEdCancel"]'); await wait(500); if (!(await page.$('#overlay .my-tpls'))) errors.push('ASSERT: Annuler ramène à la liste');
   await page.evaluate(() => { closeSheet(); ACT.openWeek(); }); await wait(600); log('Week days:', await page.$$eval('.wk-body .wk-day', e => e.length)); await page.evaluate(() => closeSheet()); await wait(500);
   await shot('04_sections');
   // launch from hero

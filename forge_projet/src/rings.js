@@ -1,6 +1,6 @@
 // ================= LES ANNEAUX =================
-// Le seul objet visuel des résultats : la semaine (séances, séries, muscles) sur l'accueil, la séance en cours,
-// la fin de séance, les dernières semaines dans Progrès. Orange = séances, violet = séries, turquoise = muscles
+// Le seul objet visuel des résultats : la semaine (séances, temps, muscles) sur l'accueil, la séance en cours,
+// la fin de séance, les dernières semaines dans Progrès. Orange = séances, violet = temps, turquoise = muscles
 // (--c1 à --c3, style.css) ; ces couleurs ne servent à rien d'autre, et jamais à un texte.
 // Repère : un cadre de -140 à 140, départ en haut, sens des aiguilles d'une montre, positions de 0 à 1.
 
@@ -10,31 +10,21 @@ function weekStats(wk){
   const now = weekKey(todayISO()), key = wk || now;
   return memo("weekStats:"+key+todayISO(), ()=>{
     const ss = S.sessions.filter(s=>weekKey(s.date)===key), n = ss.length, goal = S.goals.daysPerWeek||3;
-    const sets = ss.reduce((t, s)=>t+sessionSetCount(s), 0), zones = muscleSets(key, addDaysISO(key, 6));
-    return { key, n, goal, sets, planned:sets + weekLeftSets(key, n, goal, sets), mus:zones.filter(z=>z.sets>=MUSCLE_MIN).length, zones, streak:streakInfo().n, sessions:ss };
+    const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6));
+    return { key, n, goal, min, minGoal:weekMinGoal(), mus:zones.filter(z=>z.sets>=MUSCLE_MIN).length, zones, streak:streakInfo().n, sessions:ss };
   });
 }
-// Séries des séances qui restent pour atteindre l'objectif : celle du jour, puis celles placées d'ici dimanche,
-// sinon la taille habituelle. Recalculé à chaque fois : une séance écourtée ne rend pas l'anneau impossible à fermer.
-function weekLeftSets(key, n, goal, sets){
-  let left = Math.max(0, goal-n); if(!left) return 0;
-  const today = todayISO(), out = [];
-  if(key===weekKey(today)){
-    const doneToday = sessionsToday().length;
-    if(!doneToday){ const k = heroSets(); if(k) out.push(k); }
-    for(let i = weekdayIdx(today)+1; i<7; i++){ const t = plannedTemplate(addDaysISO(key, i)); if(t) out.push(t.exos.reduce((a, e)=>a+e.sets, 0)); }
-  }
-  // semaine passée : la moyenne de ses séances ; sinon celle des 6 dernières (la première fois : la séance du jour)
-  const last = S.sessions.slice(-6), usual = key!==weekKey(today) && n ? sets/n : last.length ? last.reduce((t, s)=>t+sessionSetCount(s), 0)/last.length : out[0] || 15;
-  while(out.length<left) out.push(Math.max(1, usual));
-  return Math.round(out.slice(0, left).reduce((a, b)=>a+b, 0));
+// minutes d'une séance ; sans durée enregistrée (séance ajoutée à la main), 2 min 30 par série
+const sessionMin = s=>s.durationSec ? s.durationSec/60 : sessionSetCount(s)*2.5;
+// Le temps visé par semaine : choisi dans Profil, Objectif ; sinon tes séances de la semaine à ta durée habituelle.
+const MIN_STEP = 15, MIN_LO = 30, MIN_HI = 900;
+function weekMinGoal(){
+  if(S.goals.weekMinutes) return S.goals.weekMinutes;
+  const d = S.sessions.slice(-12).filter(s=>s.durationSec).map(sessionMin).sort((a, b)=>a-b), usual = d.length ? d[d.length>>1] : 40;
+  return ringClamp(Math.round((S.goals.daysPerWeek||3)*usual/MIN_STEP)*MIN_STEP, MIN_LO, MIN_HI);
 }
-// séries de la séance que l'accueil propose de commencer
-function heroSets(){
-  if(S.settings.todayTab==="proposal") return S.draft && !S.draft.startedAt ? mainExos(S.draft).reduce((t, e)=>t+e.sets.length, 0) : 0;
-  const t = S.custom.exos.length ? S.custom : plannedTemplate();
-  return t ? t.exos.reduce((a, e)=>a+(e.sets||0), 0) : 0;
-}
+// « 45 min », « 1 h 35 », « 2 h »
+const minTxt = m=>m<60 ? `${m}\u00a0min` : `${Math.floor(m/60)}\u00a0h${m%60 ? "\u00a0"+String(m%60).padStart(2, "0") : ""}`;
 
 // ---------- dessin : une scène = des arcs nommés ; on passe d'une scène à l'autre ----------
 const TAU = Math.PI*2, RG_OUT = [128, 22], RG_MID = [106, 10], RG_IN = [91, 10], RG_REST = [92, 6];
@@ -58,7 +48,7 @@ function ringSegs(o, key, n, full, geo, c, gap){
 function ringWeek(s, g){
   g = g || [RG_OUT, RG_MID, RG_IN];
   const o = ringSegs({}, "s", s.goal, s.n, g[0], 1, g[3]);
-  o.vt = ringA(g[1], 0, 1, "p2"); o.vf = ringA(g[1], 0, ringClamp(s.planned ? s.sets/s.planned : 0, 0, 1), "c2");
+  o.vt = ringA(g[1], 0, 1, "p2"); o.vf = ringA(g[1], 0, ringClamp(s.min/s.minGoal, 0, 1), "c2");
   o.mt = ringA(g[2], 0, 1, "p3"); o.mf = ringA(g[2], 0, ringClamp(s.mus/VOL_GROUPS.length, 0, 1), "c3");
   return o;
 }

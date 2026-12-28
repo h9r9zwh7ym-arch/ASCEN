@@ -26,12 +26,10 @@ const OUT = path.join(OUT_ROOT, 'v31'); fs.mkdirSync(OUT, { recursive: true });
   if (create || wizardOnly.some(a => a !== 'weekWizard')) fail('une seule façon de créer une séance');
   await shot('01_compose');
   // 2. composer, puis choisir de l'enregistrer (facultatif) avec un jour → planning
-  await page.evaluate(() => ACT.customFill()); await wait(500);   // (le remplissage par l'app : « Compléter »)
-  const row = await page.$eval('.save-row', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => null); log('Save row:', row);
-  // 2.1.2 : la ligne se suffit (plus de sous-titre « Facultatif : … »)
-  if (!/Ajouter à Mes séances/.test(row || '') || /Facultatif/.test(row || '')) fail('ligne « Ajouter à Mes séances », sans explication');
-  await page.$eval('.save-row', e => e.scrollIntoView({ block: 'center' })); await wait(200); await shot('02_composed');
-  await page.click('.save-row'); await wait(500);
+  await page.evaluate(() => { openTplEditor(null, { today: true, exos: [{ exoId: 'pompes', sets: 3 }] }); ACT.tplEdFill(); }); await wait(600); await shot('02_composed');
+  await page.click('#tplEdSaveBtn'); await wait(600); const choix = await page.$$eval('#overlay .as-btn', e => e.map(x => x.textContent.trim()).join('|')); log('Choix:', choix);
+  if (choix !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Continuer à modifier") fail('aujourd\'hui seulement, ou aussi les prochaines fois');
+  await page.click('#overlay .as-btn >> nth=1'); await wait(700);
   const title = await page.textContent('.te-hd .t'); const editable = !!(await page.$('[data-a="tplEdAdd"]'));
   log('Save sheet:', title, '| exercise editing:', editable); if (title !== 'Enregistrer la séance' || editable) fail('feuille d\'enregistrement légère');
   await page.fill('#tplEdName', 'Haut rapide'); await page.click('[data-a="tplEdDay"][data-d="2"]'); await wait(150);
@@ -39,26 +37,19 @@ const OUT = path.join(OUT_ROOT, 'v31'); fs.mkdirSync(OUT, { recursive: true });
   await page.click('#tplEdSaveBtn'); await wait(700);
   const saved = await page.evaluate(() => ({ t: S.templates.map(t => t.n + ':' + t.days.join('')), linked: !!S.custom.tplId }));
   // enregistrée : la ligne « Ajouter à Mes séances » disparaît (le choix « aujourd'hui seulement / aussi les prochaines fois » se fait à « OK ») ; la séance est dans Mes séances, le mercredi
-  const free = await page.evaluate(() => !!document.querySelector('.save-row')); await page.evaluate(() => ACT.openMyTpls()); await wait(600);
-  const row2 = await page.evaluate(() => ({ row: !!document.querySelector('.save-row'), card: [...document.querySelectorAll('.tpl-card2')].map(c => c.querySelector('.tc-name').firstChild.textContent.trim() + ':' + c.querySelector('.tc-days').textContent.trim()).join('|') })); log('Saved:', JSON.stringify(saved), '| after:', JSON.stringify(row2));
-  await page.evaluate(() => closeSheet()); await wait(400); if (saved.t.join() !== 'Haut rapide:2' || !saved.linked || free || !/Haut rapide:Mer/.test(row2.card)) fail('séance enregistrée et planifiée');
+  await page.evaluate(() => ACT.openMyTpls()); await wait(600);
+  const carte = await page.evaluate(() => [...document.querySelectorAll('.tpl-row')].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join('|')); log('Saved:', JSON.stringify(saved), carte);
+  await page.evaluate(() => closeSheet()); await wait(400); if (saved.t.join() !== 'Haut rapide:2' || !saved.linked || !/^Haut rapide Mer\., /.test(carte)) fail('séance enregistrée et planifiée');
   // 3. sans l'enregistrer : on peut commencer directement, rien n'est ajouté à Mes séances
   await page.evaluate(() => { S.custom = { exos: [{ exoId: 'pompes', sets: 3 }] }; save(); renderView('today'); }); await wait(300);
-  await page.click('.save-row'); await wait(400); await page.click('[data-a="tplEdCancel"]'); await wait(400);
-  const noModal = !(await page.$('[data-a="tplEdDiscard"]')); const still = await page.evaluate(() => S.templates.length + ':' + S.custom.exos.length);
-  log('Cancel save sheet: no modal', noModal, '| templates:exos', still); if (!noModal || still !== '1:1') fail('ne pas enregistrer : rien ne change');
+  await page.evaluate(() => ACT.heroEdit()); await wait(600); await page.click('#tplEdSaveBtn'); await wait(600); await page.click('#overlay .as-btn >> nth=0'); await wait(600);
+  const still = await page.evaluate(() => S.templates.length + ':' + S.custom.exos.length); log('Aujourd\'hui seulement, modèles:exercices', still); if (still !== '1:1') fail('ne pas enregistrer : rien ne change');
   // 4. planning : « Composer une séance pour le … » passe par Ma séance, jour retenu
   await page.evaluate(() => { S.custom = { exos: [] }; save(); renderView('today'); ACT.openWeek(); }); await wait(600); await page.click('.wk-day[data-d="5"]'); await wait(600);
   const planBtn = await page.textContent('[data-a="planNew"]'); log('Plan day button:', planBtn.trim());
-  await page.click('[data-a="planNew"]'); await wait(900); const pick = await page.evaluate(() => !!document.querySelector('#pickerList')); await page.evaluate(() => closeSheet()); await wait(500);
-  const pend = await page.evaluate(() => ({ days: S.custom.pendingDays, tab: S.settings.todayTab, n: S.custom.exos.length }));
-  log('Plan new:', JSON.stringify(pend), '| choix ouvert :', pick);
-  if (!/Composer/.test(planBtn) || String(pend.days) !== '5' || !pick) fail('composer pour un jour');
-  await page.evaluate(() => ACT.customFill()); await wait(500);   // (le remplissage par l'app : « Compléter »)
-  const row3 = await page.$eval('.save-row', e => e.textContent); await page.click('.save-row'); await wait(500);
-  const pre = await page.$$eval('[data-a="tplEdDay"].on', e => e.map(x => x.dataset.d).join()); log('Pending row:', /samedi/.test(row3), '| pre-checked:', pre);
-  if (!/samedi/.test(row3) || pre !== '5') fail('jour pré-coché à l\'enregistrement');
-  await page.click('#tplEdSaveBtn'); await wait(700);
+  await page.click('[data-a="planNew"]'); await wait(900); const pick = await page.$('.pick-row .pick-check'); if (!/Composer/.test(planBtn) || !pick) fail('composer pour un jour');
+  await pick.click(); await page.click('#pickerDone'); await wait(700); const pre = await page.$$eval('[data-a="tplEdDay"].on', e => e.map(x => x.dataset.d).join()); if (pre !== '5') fail('jour pré-coché : ' + pre);
+  await page.click('#tplEdSaveBtn'); await wait(700); if (!(await page.evaluate(() => S.templates.length === 2 && S.templates[1].days.join() === '5'))) fail('séance créée pour le samedi');
   // 5. plus d'export Calendrier
   const cal = await page.evaluate(() => !!document.querySelector('[data-a="openCalendarExport"]') || typeof buildICS !== 'undefined');
   log('Calendar export present:', cal); if (cal) fail('export Calendrier retiré');

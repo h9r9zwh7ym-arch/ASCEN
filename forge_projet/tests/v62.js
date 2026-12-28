@@ -35,44 +35,30 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 1. Mes séances : plus de chevron de section (il ne réduisait rien) ; toutes les cartes détaillées
   await page.evaluate(() => ACT.openMyTpls()); await wait(600);   // 2.16.0 : une feuille
   const ms = await page.evaluate(() => ({ toggle: document.querySelectorAll('[data-a="toggleSection"]').length, head: document.querySelector('#overlay .sheet-hd .t').textContent,
-    cards: document.querySelectorAll('.tpl-card2').length, days: [...document.querySelectorAll('.tpl-card2 .tc-days')].map(e => e.textContent.trim()) }));
+    cards: document.querySelectorAll('.tpl-row').length, days: [...document.querySelectorAll('.tpl-row .s')].map(e => e.textContent.trim()) }));
   log('Mes séances:', JSON.stringify(ms));
-  if (ms.toggle || ms.head !== 'Mes séances' || ms.cards !== 3 || ms.days[2] !== 'pas de jour fixe') fail('Mes séances : en-tête simple, cartes détaillées');
+  if (ms.toggle || ms.head !== 'Mes séances' || ms.cards !== 3 || !/^\d+ exercices?, environ/.test(ms.days[2]) || !/^\S+\., /.test(ms.days[0])) fail('Mes séances : en-tête simple, cartes détaillées');
   await page.evaluate(() => closeSheet()); await wait(500);
   const edit = async () => { await tap('.hero .hero-hd'); await wait(600); await tap('#overlay [data-a^="heroEdit"]'); };   // « Modifier » est dans la feuille de la séance
 
-  // 2. séance du jour : « Modifier » → ni « Commencer » ni autre choix ; « OK » sans changement → rien n'est demandé
-  await edit(); await wait(600);
-  const ed = await page.evaluate(() => ({ ok: document.querySelector('.hero .hero-mod').textContent, go: !!document.querySelector('.hero .hero-go'), alt: !!document.querySelector('.hero .hero-alt:not(.hero-tailor)'),
-    rows: document.querySelectorAll('.group.builder .row').length, save: !!document.querySelector('.save-row') }));
-  await shot('01_editing');
-  await tap('.hero .hero-mod'); await wait(600);
-  const noAsk = await page.evaluate(() => ({ sheet: !!document.querySelector('#overlay.open .as-btn'), go: !!document.querySelector('.hero .hero-go') }));
-  log('Edit:', JSON.stringify(ed), '| OK unchanged:', JSON.stringify(noAsk));
-  if (ed.ok !== 'OK' || ed.go || ed.alt || ed.rows !== 3 || ed.save || noAsk.sheet || !noAsk.go) fail('en édition : modifier, « OK », puis « Commencer »');
-  // retirer un exercice, « OK » → la question ; « Pour aujourd'hui seulement » : Mes séances inchangée
-  await edit(); await wait(600);
-  await tap('.group.builder .row:nth-child(3) [data-a="customRemove"]'); await wait(500);
-  await tap('.hero .hero-mod'); await wait(600);
-  const ask = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#overlay .as-btn')].map(b => b.textContent.trim()), msg: (document.querySelector('#overlay .as-msg') || {}).textContent }));
-  await shot('02_ask');
+  // 2. séance du jour : « Modifier » ouvre l'éditeur ; « Enregistrer » sans changement → rien n'est demandé
+  const ok = async () => { await tap('#tplEdSaveBtn'); await wait(600); }, asks = () => page.evaluate(() => [...document.querySelectorAll('#overlay.open .as-btn')].map(b => b.textContent.trim()).join('|'));
+  await edit(); await wait(600); await shot('01_editing'); const rows = await page.evaluate(() => document.querySelectorAll('.te-list > .row').length); await ok();
+  if (rows !== 3 || await asks()) fail('modifier, « Enregistrer », rien à demander');
+  // retirer un exercice → la question ; « Pour aujourd'hui seulement » : Mes séances inchangée
+  await edit(); await wait(600); await tap('.te-list > .row:nth-child(3) [data-a="planOpen"]'); await wait(300); await tap('[data-a="tplEdRemove"]'); await wait(500); await ok();
+  const ask = { btns: await asks(), msg: await page.evaluate(() => (document.querySelector('#overlay .as-msg') || {}).textContent) }; await shot('02_ask');
   await tapText('#overlay .as-btn', "Pour aujourd'hui"); await wait(700);
-  const today = await page.evaluate(() => ({ eyebrow: heroInfo('custom', S.draft).tag, go: !!document.querySelector('.hero .hero-go'),
-    tpl: S.templates.find(t => t.id === 'tp').exos.length, custom: S.custom.exos.length }));
+  const today = await page.evaluate(() => ({ tag: heroInfo('custom', S.draft).tag, go: !!document.querySelector('.hero .hero-go'), tpl: S.templates.find(t => t.id === 'tp').exos.length, custom: S.custom.exos.length }));
   log('Ask:', JSON.stringify(ask), '→', JSON.stringify(today));
-  if (ask.btns.join('|') !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Annuler les modifications" || !/Pectoraux/.test(ask.msg || '')
-    || today.eyebrow !== "Modifiée pour aujourd'hui" || !today.go || today.tpl !== 3 || today.custom !== 2) fail('« Pour aujourd\'hui seulement » ne touche pas Mes séances');
-  // la même modification n'est pas redemandée ; un nouveau changement, si : « Aussi pour les prochaines fois » met à jour la séance
-  await edit(); await wait(500); await tap('.hero .hero-mod'); await wait(600);
-  const again = await page.evaluate(() => !!document.querySelector('#overlay.open .as-btn'));
-  await edit(); await wait(500);
-  await tap('.group.builder [data-a="customSets"][data-d="1"]'); await wait(300);
-  await tap('.hero .hero-mod'); await wait(600);
+  if (ask.btns !== "Pour aujourd'hui seulement|Aussi pour les prochaines fois|Continuer à modifier" || !/Pectoraux/.test(ask.msg || '') || today.tag !== "Modifiée pour aujourd'hui" || !today.go || today.tpl !== 3 || today.custom !== 2) fail('« Pour aujourd\'hui seulement » ne touche pas Mes séances');
+  // pas redemandée ; un nouveau changement, si : « Aussi pour les prochaines fois » met à jour la séance
+  await edit(); await wait(500); await ok(); const again = await asks();
+  await edit(); await wait(500); await tap('.te-list > .row:nth-child(1) [data-a="planOpen"]'); await wait(300); await tap('[data-a="tplEdSets"][data-d="1"]'); await wait(300); await ok();
   await tapText('#overlay .as-btn', 'Aussi pour'); await wait(800);
-  const saved = await page.evaluate(() => ({ tpl: JSON.stringify(S.templates.find(t => t.id === 'tp').exos.map(e => [e.exoId, e.sets])), eyebrow: heroInfo('custom', S.draft).tag,
-    picts: (() => { ACT.openMyTpls(); const n = document.querySelectorAll('#overlay .tpl-card2[data-id="tp"] .tc-picts > *').length; closeSheet(); return n; })() }));
+  const saved = await page.evaluate(() => ({ tpl: JSON.stringify(S.templates.find(t => t.id === 'tp').exos.map(e => [e.exoId, e.sets])), tag: heroInfo('custom', S.draft).tag }));
   log('Asked again without change:', again, '| saved:', JSON.stringify(saved));
-  if (again || saved.tpl !== '[["dc_haltere",4],["pompes",3]]' || saved.eyebrow === "Modifiée pour aujourd'hui" || saved.picts !== 2) fail('« Aussi pour les prochaines fois » met à jour Mes séances');
+  if (again || saved.tpl !== '[["dc_haltere",4],["pompes",3]]' || saved.tag) fail('« Aussi pour les prochaines fois » met à jour Mes séances');
 
   // 3. Mon ascension, épurée : bouton i en simple cercle ; la scène, le prochain objectif, cette semaine, une liste
   await page.evaluate(() => openAscent()); await wait(1500);

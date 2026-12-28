@@ -50,19 +50,18 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
   // ---------- 2. Tes exercices ----------
   const exercices = async () => {
     const p = await open({}); await tab(p, 'progress'); await act(p, V + '.pg-zones'); await wait(800);
-    const r = { h1: await read(p, V + 'h1'), h2: await read(p, V + 'h2'), rows: await read(p, V + '.ex-row') }; log('Exercices :', JSON.stringify(r));
+    const r = { h1: await read(p, V + 'h1'), rows: await read(p, V + '.xt') }; log('Exercices :', JSON.stringify(r));
     if (r.h1[0] !== 'Tes exercices') fail('« Où tu progresses » ouvre Tes exercices');
     if (r.rows.length !== 3 || new Set(r.rows).size !== 3) fail('chaque exercice une seule fois');
-    if (!r.rows.some(t => /Au début 10 × 10 kg 10 × 18 kg \+8 kg$/.test(t))) fail('au début, maintenant, et la différence en kilos');
-    if (!r.h2.every(t => /^\S.* \+\d+ ?%$/.test(t))) fail('rangés par zone, avec le même gain que sur Progrès');
-    await act(p, V + '.ex-row'); await wait(700); if (!(await p.$(SHEET + ' .ex-hero'))) fail('un exercice ouvre sa page');
+    if (!r.rows.some(t => /^\+8\skg Développé couché haltères 18\skg$/.test(t))) fail('la charge actuelle et le gain en kilos');
+    await act(p, V + '.xt'); await wait(700); if (!(await p.$(SHEET + ' .ex-hero'))) fail('un exercice ouvre sa page');
     await p.evaluate(() => { closeSheet(); S.settings.thenNow = false; save(); renderView('progress'); }); await wait(400);
-    const off = await read(p, V + '.ex-row'); if (off.length !== 3 || off.some(t => /Au début|\+8/.test(t))) fail('réglage « Avant et maintenant » coupé : plus de comparaison');
+    const off = await read(p, V + '.xt'); if (off.length !== 3 || off.some(t => /Au début|\+8/.test(t))) fail('réglage « Avant et maintenant » coupé : plus de comparaison');
     // poids du corps, minuté, une seule séance ; un exercice inconnu ne casse rien
     await p.evaluate(() => { S.settings.thenNow = true; const mk = (id, k, exos) => ({ id, date: addDaysISO(todayISO(), -k), exos }), st = (reps, n) => Array.from({ length: n }, () => ({ reps, done: true }));
       S.sessions = [mk('a', 20, [{ exoId: 'pompes', sets: st(8, 3) }, { exoId: 'planche', sets: st(30, 2) }, { exoId: 'disparu', sets: st(3, 1) }]), mk('b', 2, [{ exoId: 'pompes', sets: st(12, 3) }, { exoId: 'planche', sets: st(45, 2) }, { exoId: 'squat_gobelet', sets: st(9, 1) }])]; sessionTouched(); save(); renderView('progress'); }); await wait(400);
-    const bw = await read(p, V + '.ex-row'); log('Sans charge :', JSON.stringify(bw));
-    if (bw.length !== 3 || !bw.some(t => /Au début 8 rép\. 12 rép\. \+4 rép\.$/.test(t)) || !bw.some(t => /Au début 30 s 45 s \+15 s$/.test(t)) || bw.some(t => /NaN|undefined/.test(t))) fail('poids du corps et temps : en répétitions et en secondes');
+    const bw = await read(p, V + '.xt'); log('Sans charge :', JSON.stringify(bw));
+    if (bw.length !== 3 || !bw.some(t => /^\+4 rép\. .* 12 rép\.$/.test(t)) || !bw.some(t => /^\+15\ss .* 45\ss$/.test(t)) || bw.some(t => /NaN|undefined/.test(t))) fail('poids du corps et temps : en répétitions et en secondes');
     await p.context().close();
   };
 

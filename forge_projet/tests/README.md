@@ -32,9 +32,8 @@ Variables utiles :
 | `v22.js` | Premier lancement |
 | `v23.js` | Migration v2.2, note de séance, poids du corps, niveau, nombre d'exercices |
 | `v24.js` | Modifier une séance, objectifs chiffrés, bilan en image |
-| `v25.js` | Glisser vers le bas pour fermer, dose dans le sélecteur, trophées 3D et secrets |
+| `v25.js` | Glisser vers le bas pour fermer, dose dans le sélecteur, trophées et secrets |
 | `v26.js` | Stockage compact et copie IndexedDB, graphiques au doigt, transitions, exercice animé, Rewind |
-| `v27.js` | Trophées 3D : chargement à la demande, trophée mis en avant et déblocage, dos opaque, vignettes de la grille, fiche 3D de chaque trophée, diamant, secrets, boucle en pause hors écran, rien de stocké, repli sans WebGL |
 | `audit.js` | Chaque écran à une largeur donnée (`W=320`) : débordements, cibles tactiles < 28 px, erreurs |
 | `gen_audit.js` | 11 520 séances générées : matériel, niveau, doublons, élastiques, valeurs invalides |
 | `offline.js` | Installation PWA et fonctionnement hors ligne (via un serveur local) |
@@ -104,7 +103,8 @@ Variables utiles :
 | `v91.js` | 2.22.0 : couleur que iOS 26 lit pour la barre d'état : toujours celle de la page (feuille ouverte, qui se ferme, séance, fin), clair et sombre |
 | `v92.js` | 2.22.0 : changer le nombre de séries et corriger une série pendant la séance, au doigt |
 | `v93.js` | 2.23.0 : nombre de séries et charge par exercice dans l'éditeur et à l'accueil, enregistrés, repris au lancement ; « Auto » au départ |
-| `v94.js` | 2.23.0 : trophées : rien de lourd pendant que la page glisse, fiche ouverte au toucher, un seul moteur 3D, médaille jamais vide, touchers rapides |
+| `v95.js` | 2.24.0 : anneau du temps et temps voulu par semaine, choix de la séance et éditeur unique (aujourd'hui seulement ou les prochaines fois), Mes séances, trophées sans 3D, Tes exercices en tuiles, plus de « Derniers records » ; 390 et 320 px |
+| `v96.js` | 2.24.0 : sauvegarde partagée sous un nom fixe, annulation, téléchargement en secours ; restauration de toutes les anciennes formes |
 | `monkey.js` | Test du singe (aussi dans `run.sh`) : touchers aléatoires pondérés vers les boutons peu essayés, avec changement d'onglet régulier. Toute erreur ou écran en échec est signalé. `SEED`, `N`, `ENGINE=webkit` |
 
 Les tests partent d'un état vierge. Ils passent le premier lancement avec `ACT.obSkip()` ou injectent leurs données avec `addInitScript`.

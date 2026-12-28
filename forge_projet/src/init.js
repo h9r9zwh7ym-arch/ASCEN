@@ -1,5 +1,5 @@
 // ================= INITIALISATION =================
-const APP_VERSION = "2.23.0";
+const APP_VERSION = "2.24.0";
 const COPYRIGHT = `© ${new Date().getFullYear()} Yannick Wahler. Tous droits réservés.`;
 
 // séance en sombre (réglage, actif par défaut) : pendant la séance, l'écran passe en sombre quel que
@@ -175,17 +175,15 @@ function init(){
   // (une quarantaine de statistiques sur tout l'historique : pas pendant le démarrage)
   (window.requestIdleCallback || (f=>setTimeout(f, 1600)))(()=>{ const v = DATA_VER; checkMedals(true); if(DATA_VER!==v && !(S.draft && S.draft.startedAt)) renderView(currentTab); }, { timeout:2500 });
   // préchauffage au calme (v4.0) : les pictogrammes de tous les exercices sont calculés par petits
-  // lots pendant les temps morts, pour que le choix d'exercices s'ouvre sans à-coup ; le test
-  // WebGL des trophées 3D (≈ 40 ms la première fois) est fait au même moment
+  // lots pendant les temps morts, pour que le choix d'exercices s'ouvre sans à-coup
   // Safari n'a pas requestIdleCallback : petites tranches de 8 ms espacées de 200 ms
   const idle = window.requestIdleCallback || (f=>setTimeout(()=>{ const end = performance.now()+8; f({ timeRemaining:()=>Math.max(0, end-performance.now()) }); }, 200));
-  const warm = EXOS.slice(); let warmedGL = false;
+  const warm = EXOS.slice();
   // (jamais pendant le lancement : le premier passage attend lui aussi un temps mort)
   const step = dl=>{
     let n = 0;   // au moins un pictogramme par passage, même quand le navigateur n'a jamais de temps libre
     while(warm.length && (!n++ || dl.timeRemaining()>3)){ const d = warm.shift(); try{ exoIcon(d); exoIcon(d, "sm"); }catch(e){} }
-    if(!warmedGL && !warm.length){ warmedGL = true; try{ if(typeof t3dWebGL==="function") t3dWebGL(); }catch(e){} }
-    if(warm.length || !warmedGL) idle(step, { timeout:4000 });   // le test WebGL : une fois les pictogrammes faits
+    if(warm.length) idle(step, { timeout:4000 });
   };
   idle(step, { timeout:4000 });
   // manifeste d'installation : seulement servi par un vrai serveur (en fichier local, WebKit refuse de le lire)
@@ -237,8 +235,7 @@ if(bootFromIDB) idbBoot().then(init); else init();
 // iOS garde l'app en mémoire : on la retrouve telle qu'on l'a laissée, parfois le lendemain.
 // À la sortie, les gestes en cours sont annulés (feuille, carte, graphique, médaille) ; au
 // retour, si le jour a changé, l'écran du jour, le planning et la séance proposée se remettent
-// à jour (une séance commencée reste intacte). Son et trophées 3D ont leur propre reprise
-// (sfx.js, trophy3d.js).
+// à jour (une séance commencée reste intacte). Le son a sa propre reprise (sfx.js).
 // état repris d'un autre onglet (voir core.js) : minuteur, thème et écran à jour
 function onExternalState(){
   if(!(S.draft && S.draft.startedAt) && typeof stopRestTimer==="function") stopRestTimer();

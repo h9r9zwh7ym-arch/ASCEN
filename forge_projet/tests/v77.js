@@ -58,7 +58,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return { name, due, notYet, auto: typeof autoBackup === 'function' };
   });
   log('Backup:', JSON.stringify(bk));
-  if (bk.name !== 'ASCEN-sauvegarde.json' || !bk.due || bk.notYet || !bk.auto) fail('sauvegarde : nom fixe, rappel');
+  if (bk.name !== 'ascen-sauvegarde.json' || !bk.due || bk.notYet || !bk.auto) fail('sauvegarde : nom fixe, rappel');
 
   // 4. sauvegarde automatique (navigateur qui sait écrire dans un fichier) : réécrite après une séance
   if (!wk) {

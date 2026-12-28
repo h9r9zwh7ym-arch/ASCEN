@@ -35,7 +35,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Tab back:', JSON.stringify(h3)); if (!h3.same || h3.active !== 'history' || h3.aria !== 'page') fail('retour sur un onglet sans reconstruction');
   // Progrès : sous-onglets, re-toucher Progrès en haut ramène au résumé
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'exos' }); }); await wait(400);
-  const recTxt = await page.evaluate(() => [...document.querySelectorAll('#v-progress .ex-now b')].map(e => e.textContent).find(t => /^\d+\ss$/.test(t.trim())) || '');
+  const recTxt = await page.evaluate(() => [...document.querySelectorAll('#v-progress .xt-v')].map(e => e.textContent).find(t => /^\d+\ss$/.test(t.trim())) || '');
   await page.click('.tabbtn[data-id="progress"]'); await wait(400);
   const sub = await page.evaluate(() => progressTab);
   log('Timed record:', recTxt, '| subtab after re-tap:', sub); if (!/^45\ss$/.test(recTxt)) fail('en secondes pour un exercice tenu'); if (sub !== 'overview') fail('re-toucher Progrès : retour au résumé');
@@ -69,8 +69,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 4. séance express
   await page.evaluate(() => { S.settings.todayTab = 'proposal'; renderView('today'); }); await wait(300);
   await page.click('.hero [data-a="openHero"]'); await wait(600);   // 2.16.0 : la feuille de la séance
-  const hasBtn = await page.evaluate(() => !!document.querySelector('#overlay [data-a="chooseSession"]'));   // l'express est dans « Choisir une autre séance »
-  await page.click('#overlay [data-a="chooseSession"]'); await wait(600); await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), 'Séance express'); await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
+  await page.evaluate(() => closeSheet()); await wait(500); const hasBtn = await page.evaluate(() => !!document.querySelector('.hero [data-a="chooseSession"]'));   // l'express est dans « Choisir une autre séance »
+  await page.click('.hero [data-a="chooseSession"]'); await wait(600); await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), 'Séance express'); await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const ex = await page.evaluate(() => ({ n: S.draft.exos.length, sets: S.draft.exos.map(e => e.sets.length), name: S.draft.name, express: S.draft.express, live: !!S.draft.startedAt, uniq: new Set(S.draft.exos.map(e => e.exoId)).size }));
   await page.evaluate(() => ACT.validateSet({ exi: '0' })); await wait(300);
   const exRest = await page.evaluate(() => restState && restState.totalSec);

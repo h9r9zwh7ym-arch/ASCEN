@@ -1,6 +1,6 @@
 // ================= PROGRÈS =================
 // La preuve que ça marche, du plus grand au plus petit : le gain de force, sa courbe à parcourir du doigt, les 12
-// dernières semaines en petits anneaux, les zones qui avancent, les derniers records ; puis le détail, en lignes.
+// dernières semaines en petits anneaux, les zones qui avancent ; puis le détail, en lignes.
 
 const PG_WEEKS = 12;
 const pgDay = iso=>{ const d = parseISO(iso), y = d.getFullYear(); return `${d.getDate()===1 ? "1er" : d.getDate()} ${MOIS_LONG[d.getMonth()]}${y!==parseISO(todayISO()).getFullYear() ? " "+y : ""}`; };
@@ -76,7 +76,7 @@ function pgWeekKeys(){
   const cur = weekKey(todayISO()), n = Math.min(PG_WEEKS, Math.floor(daysBetween(weekKey(firstSessionDate()), cur)/7)+1);
   return Array.from({ length:Math.max(1, n) }, (_, i, L=Math.max(1, n))=>addDaysISO(cur, -7*(L-1-i)));
 }
-const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${nb(s.sets, "série")}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}` : "Aucune séance";
+const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${minTxt(s.min)}, ${nb(s.mus, "muscle")} sur ${VOL_GROUPS.length}` : "Aucune séance";
 const pgWeekHTML = key=>`<b>${key===weekKey(todayISO()) ? "Cette semaine" : pgSpan(key)}</b> <span>${pgWeekSum(weekStats(key))}</span>`;
 function pgWeeksHTML(){
   const keys = pgWeekKeys(), now = keys[keys.length-1]; if(keys.length<2) return "";   // la première semaine est déjà sur l'accueil
@@ -86,17 +86,12 @@ function pgWeeksHTML(){
     <p class="pg-wk" aria-live="polite">${pgWeekHTML(pgSel)}</p>`;
 }
 
-// ---------- zones, records, lignes ----------
+// ---------- zones, lignes ----------
 function pgZonesHTML(){
   if(S.settings.trend===false || pgSeries().length<2) return "";
   const rows = strengthZones(), max = Math.max(1, ...rows.map(x=>Math.abs(x.v-100))); if(!rows.some(x=>x.v!==100)) return "";   // rien n'a encore bougé
   return `<h2 class="sh">Où tu progresses</h2><button class="pg-zones" data-a="progressTab" data-v="exos" aria-label="Où tu progresses : ${rows.map(x=>`${x.n} ${pctTxt(x.v)}`).join(", ")}. Voir le détail">${rows.map(x=>
     `<span class="pg-zone"><span>${x.n}</span><span class="pg-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/max*100).toFixed(0)}%"></i></span><b>${pctTxt(x.v)}</b></span>`).join("")}</button>`;
-}
-function pgRecordsHTML(){
-  const prs = recentPRs(3); if(!prs.length) return "";
-  return `<h2 class="sh">Derniers records</h2><div class="group pg-recs">${prs.map(p=>`<button class="row tap" data-a="openExoChart" data-id="${p.def.id}">
-      <span class="pg-pic">${exoPicto(p.def)}</span><span class="grow"><span class="t">${esc(p.def.n)}</span><span class="s">${capFr(fmtRelative(p.s.date))}</span></span><b class="val strong">${sxDose(p.def, p.st)}</b></button>`).join("")}</div>`;
 }
 function pgMoreHTML(){
   const a = ascLevel()!=="off" ? ascent() : null, D = a && ASC_DATA[a.key];
@@ -107,7 +102,7 @@ function pgMoreHTML(){
 }
 function progHomeHTML(){
   if(!S.sessions.length) return emptyHTML("chart", "Tes progrès commencent ici", "Force, semaines, records : tout s'affiche après ta première séance.", EMPTY_GO);
-  return pgForceHTML()+pgWeeksHTML()+pgZonesHTML()+pgRecordsHTML()+pgMoreHTML();
+  return pgForceHTML()+pgWeeksHTML()+pgZonesHTML()+pgMoreHTML();
 }
 Object.assign(ACT, {
   pgWeek(d, el){
