@@ -180,9 +180,9 @@ function weekDaysHTML(){
   }).join("")}</div>`;
 }
 const MUSCLE_SHORT = { pect:"Pecs", quadriceps:"Cuisses" };
-// un petit anneau par muscle : trois segments, pleins à partir de MUSCLE_MIN séries
+// un petit anneau par muscle : un segment par série demandée
 function weekMuscleHTML(z){
-  return `<div class="wm" role="img" aria-label="${esc(z.n)} : ${fmtDec(z.sets)} ${z.sets>=2 ? "séries" : "série"}"><svg class="ring" viewBox="-136 -136 272 272" aria-hidden="true">${ringPaths(ringSegs({}, "m", MUSCLE_MIN, z.sets, [116, 34], 3, 12))}<text x="0" y="28">${fmtDec(z.sets)}</text></svg><span>${esc(MUSCLE_SHORT[z.id]||z.n)}</span></div>`;
+  return `<div class="wm" role="img" aria-label="${esc(z.n)} : ${fmtDec(z.sets)} ${z.sets>=2 ? "séries" : "série"} sur ${z.need}"><svg class="ring" viewBox="-136 -136 272 272" aria-hidden="true">${ringPaths(ringSegs({}, "m", z.need, z.sets, [116, 34], 3, 12))}<text x="0" y="28">${fmtDec(z.sets)}</text></svg><span>${esc(MUSCLE_SHORT[z.id]||z.n)}</span></div>`;
 }
 function weekSheetHTML(){
   const s = weekStats(), days = weekPlannedDays(), left = s.goal-s.n, more = s.minGoal-s.min;
@@ -190,7 +190,7 @@ function weekSheetHTML(){
   return `<div class="hs-sub">Du ${fmtDate(s.key).replace(/^\D+/, "")} au ${fmtDate(addDaysISO(s.key, 6)).replace(/^\D+/, "")}</div>${weekDaysHTML()}
     ${one("Séances", s.n, s.goal, 1, left<=0 ? "C'est fait pour cette semaine." : days.length ? `Il reste ${listFr(days.map(dayName))}.` : "")}
     ${one("Temps", minTxt(s.min), minTxt(s.minGoal), 2, more>0 ? `Il reste ${minTxt(more)}.` : "C'est fait pour cette semaine.")}
-    ${one("Muscles", s.mus, s.musGoal, 3, `${s.musOwn==="pick" ? "Tes muscles prioritaires" : s.musOwn==="rest" ? "Sans tes muscles à éviter" : "Un muscle compte"}${s.musOwn ? "," : ""} à partir de ${MUSCLE_MIN} séries.`)}
+    ${one("Muscles", s.mus, s.musGoal, 3, s.musTop ? `${MUSCLE_TOP} séries pour tes priorités, ${MUSCLE_LOW} pour les autres.` : `Un muscle compte à partir de ${MUSCLE_MIN} séries.`)}
     <div class="wms">${s.mine.map(weekMuscleHTML).join("")}</div>
     <button class="lnk" data-a="progressGo" data-v="muscles">Voir la carte du corps</button>
     <div class="group wk-goal">${kvRow('data-a="openObjectif" data-child="1"', "Objectif de la semaine")}</div>

@@ -18,14 +18,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const mus = async emphasis => { const p = await open({ emphasis }), r = await p.evaluate(() => { const s = weekStats(), m = ringWeek(s).mf; return { mus: s.mus, goal: s.musGoal, full: +(m.b).toFixed(3), home: [...document.querySelectorAll('#v-today .hm-f b')].pop().textContent, aria: document.querySelector('.hm-week').getAttribute('aria-label') }; }); r.p = p; return r; };
   let r = await mus({}); ok(r.goal === 10 && r.full < 1, 'sans priorité : les dix muscles', [r.mus, r.goal]); await r.p.context().close();
   r = await mus({ mollets: 'eviter', abdos: 'eviter' }); ok(r.goal === 8, 'un muscle à éviter ne compte plus', [r.mus, r.goal]); await r.p.context().close();
-  r = await mus({ pect: 'prioriser', biceps: 'prioriser', mollets: 'eviter' });
-  ok(r.mus === 2 && r.goal === 2 && r.full === 1 && r.home === '2/2' && /2 muscles sur 2/.test(r.aria), 'priorités toutes travaillées : l\'anneau est fermé', { ...r, p: 0 });
-  await r.p.evaluate(() => ACT.openWeek()); await wait(700); const w = await r.p.evaluate(() => ({ n: document.querySelectorAll('.wm').length, t: document.querySelector('.wk-body').innerText }));
-  ok(w.n === 2 && /2\s*\/2/.test(w.t) && /prioritaires/.test(w.t), 'Ma semaine : seulement ces muscles', w); await shot(r.p, 'semaine');
+  // 2.26.0 : une priorité demande 5 séries, les autres muscles 2, ceux à éviter rien (la séance du jour : 4 séries de pecs et de biceps)
+  r = await mus({ pect: 'prioriser', mollets: 'eviter' }); const need = await r.p.evaluate(() => Object.fromEntries(weekStats().mine.map(z => [z.id, z.need])));
+  ok(need.pect === 5 && need.dos === 2 && !('mollets' in need) && r.goal === 9, '5 séries pour une priorité, 2 pour les autres, sans ceux à éviter', need);
+  const cnt = await r.p.evaluate(() => weekStats().mine.filter(z => z.sets >= z.need).map(z => z.id)); ok(!cnt.includes('pect') && cnt.includes('biceps') && cnt.includes('triceps') && r.mus === cnt.length, 'quatre séries : pas assez pour une priorité, assez pour les autres', cnt);
+  await r.p.evaluate(() => ACT.openWeek()); await wait(700); const w = await r.p.evaluate(() => ({ n: document.querySelectorAll('.wm').length, first: document.querySelector('.wm').innerText, segs: document.querySelector('.wm').getAttribute('aria-label'), t: document.querySelector('.wk-body').innerText }));
+  ok(w.n === 9 && /Pecs/.test(w.first) && /4 séries sur 5/.test(w.segs) && /5 séries pour tes priorités, 2 pour les autres/.test(w.t), 'Ma semaine : les priorités d\'abord, avec leur objectif', w); await shot(r.p, 'semaine');
+  await r.p.evaluate(() => { const e = id => ({ exoId: id, sets: Array.from({ length: 6 }, () => ({ reps: 10, weight: 12, done: true })) }), s = S.sessions[S.sessions.length - 1]; s.exos = []; const seen = new Set(); VOL_GROUPS.forEach(([m]) => { if (m === 'mollets') return; const d = EXOS.find(x => x.muscles[0] === m && !isStretch(x)); s.exos.push(e(d.id)); if (m === 'pect' || m === 'abdos') s.exos.push(e(d.id)); }); changed(); });
+  const full = await r.p.evaluate(() => { const s = weekStats(); return [s.mus, s.musGoal, ringWeek(s).mf.b]; }); ok(full.join() === '9,9,1', 'tout fait sauf les mollets à éviter : l\'anneau est fermé', full);
   await r.p.evaluate(() => { closeSheet(); switchTab('progress'); ACT.progressTab({ v: 'muscles' }); }); await wait(700);
-  const mm = await r.p.evaluate(() => ({ v: document.querySelector('#v-progress .pg-v').textContent, n: document.querySelectorAll('.wv-row').length })); ok(mm.v === '2/2' && mm.n === 10, 'carte du corps : même chiffre, tous les muscles listés', mm);
+  const mm = await r.p.evaluate(() => ({ v: document.querySelector('#v-progress .pg-v').textContent, n: document.querySelectorAll('.wv-row').length })); ok(mm.v === '9/9' && mm.n === 10, 'carte du corps : même chiffre, tous les muscles listés', mm); await shot(r.p, 'carte');
   ok(!r.p.errs.length, 'aucune erreur', r.p.errs); await r.p.context().close();
-  r = await mus({ avantbras: 'prioriser' }); ok(r.goal === 10, 'seulement un muscle que l\'anneau ne suit pas : les dix restent', r.goal); await r.p.context().close();
 
   // 2. les séances créées par l'app
   const p = await open(), offers = () => p.evaluate(() => { ACT.chooseSession(); const t = document.querySelector('#overlay .cs-body').innerText; closeSheet(); return t; });

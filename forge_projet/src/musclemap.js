@@ -62,9 +62,9 @@ function mmLevel(sets){ return sets>0 ? .4 + .6*Math.min(1, sets/STIM.high) : 0;
 function weekMuscleMapHTML(){
   const w = weekStats(), rows = w.zones.slice().sort((a, b)=>b.sets-a.sets), max = Math.max(STIM.high, ...rows.map(r=>r.sets)), lv = {}, tips = {}, n = v=>`${fmtDec(v)} série${v>=2 ? "s" : ""}`;
   rows.forEach(r=>{ lv[r.id] = mmLevel(r.sets); tips[r.id] = `${r.n} : ${n(r.sets)}`; });
-  return `<div class="pg-force"><div class="pg-v">${w.mus}<em>/${w.musGoal}</em></div><p class="pg-leg">${w.musOwn==="pick" ? "muscles prioritaires" : "muscles"} travaillés cette semaine</p></div>
+  return `<div class="pg-force"><div class="pg-v">${w.mus}<em>/${w.musGoal}</em></div><p class="pg-leg">muscles travaillés cette semaine</p></div>
     <div class="mm-card">${muscleMapSVG(lv, tips, { cls:"mm-week", mono:true, label:"Muscles travaillés cette semaine" })}</div>
-    <div class="wv-list">${rows.map(r=>`<div class="wv-row${r.sets>=MUSCLE_MIN ? " ok" : ""}"><span class="wv-n">${esc(r.n)}</span><span class="wv-track"><i style="width:${(r.sets/max*100).toFixed(0)}%"></i></span><span class="wv-v">${r.sets ? n(r.sets) : "–"}</span></div>`).join("")}</div>
+    <div class="wv-list">${rows.map(r=>`<div class="wv-row${r.sets>=((w.mine.find(z=>z.id===r.id)||{}).need||MUSCLE_MIN) ? " ok" : ""}"><span class="wv-n">${esc(r.n)}</span><span class="wv-track"><i style="width:${(r.sets/max*100).toFixed(0)}%"></i></span><span class="wv-v">${r.sets ? n(r.sets) : "–"}</span></div>`).join("")}</div>
     ${stimLagging().length && appPicksOn() ? `<div class="btnrow"><button class="btn secondary" data-a="stimSession">Séance pour les muscles oubliés</button></div>` : ""}
     <button class="lnk" data-a="stimHow">Comment c'est compté</button>`;
 }
@@ -100,7 +100,7 @@ Object.assign(ACT, {
       <h3>Ce qui est compté</h3>
       <p>Chaque série terminée compte <b>1</b> pour le muscle principal et <b>½</b> pour les muscles secondaires, comme les triceps au développé couché. ${goalValueText()} Les étirements ne comptent pas.</p><p>Touche un muscle pour voir sa moyenne sur les 4 dernières semaines.</p>
       <h3>Les repères</h3>
-      <p>Un muscle compte dans l'anneau à partir de <b>${MUSCLE_MIN} séries</b>. À partir de <b>${STIM.min} séries</b> par semaine, le gain de muscle devient mesurable. Au-delà de <b>${STIM.high} séries</b>, il continue mais ralentit. Pour la force seule, environ 3 séries par semaine suffisent.</p>
+      <p>Un muscle compte dans l'anneau à partir de <b>${weekStats().musTop ? `${MUSCLE_TOP} séries</b> si tu le priorises, <b>${MUSCLE_LOW}</b> sinon` : `${MUSCLE_MIN} séries</b>`}. À partir de <b>${STIM.min} séries</b> par semaine, le gain de muscle devient mesurable. Au-delà de <b>${STIM.high} séries</b>, il continue mais ralentit. Pour la force seule, environ 3 séries par semaine suffisent.</p>
       <h3>Ta semaine</h3>
       <p>${under.length && under.length<rows.length ? `À renforcer : ${under.slice(0,4).map(n=>esc(n.toLowerCase())).join(", ")}. ` : ""}${twice} muscle${twice>1?"s":""} sur ${rows.length} travaillé${twice>1?"s":""} au moins 2 jours cette semaine. Répartir les séries sur 2 jours est légèrement plus efficace.</p>
       <h3>Sources</h3>

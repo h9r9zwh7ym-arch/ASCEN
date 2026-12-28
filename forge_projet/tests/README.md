@@ -105,7 +105,7 @@ Variables utiles :
 | `v93.js` | 2.23.0 : nombre de séries et charge par exercice dans l'éditeur et à l'accueil, enregistrés, repris au lancement ; « Auto » au départ |
 | `v95.js` | 2.24.0 : anneau du temps et temps voulu par semaine, choix de la séance et éditeur unique (aujourd'hui seulement ou les prochaines fois), Mes séances, trophées sans 3D, Tes exercices en tuiles, plus de « Derniers records » ; 390 et 320 px |
 | `v96.js` | 2.24.0 : sauvegarde partagée sous un nom fixe, annulation, téléchargement en secours ; restauration de toutes les anciennes formes |
-| `v97.js` | 2.25.0 : séances créées par l'app désactivables (Profil, Mes séances), anneau Muscles selon les priorités, part de l'exercice en cours sur l'anneau de la séance |
+| `v97.js` | 2.25.0 et 2.26.0 : séances créées par l'app désactivables (Profil, Mes séances), anneau Muscles selon les priorités, part de l'exercice en cours sur l'anneau de la séance |
 | `monkey.js` | Test du singe (aussi dans `run.sh`) : touchers aléatoires pondérés vers les boutons peu essayés, avec changement d'onglet régulier. Toute erreur ou écran en échec est signalé. `SEED`, `N`, `ENGINE=webkit` |
 
 Les tests partent d'un état vierge. Ils passent le premier lancement avec `ACT.obSkip()` ou injectent leurs données avec `addInitScript`.

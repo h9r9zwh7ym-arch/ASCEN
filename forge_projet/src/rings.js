@@ -6,17 +6,20 @@
 
 // ---------- ce que la semaine compte ----------
 const MUSCLE_MIN = 3;   // séries depuis lundi pour qu'un muscle compte (moitié pour un muscle secondaire)
-// Les muscles que l'anneau attend : ceux que tu priorises (Mes préférences) ; sinon tous, sauf ceux à éviter
+// Les séries que l'anneau demande à chaque muscle, selon tes priorités (Mes préférences). Sans priorité : MUSCLE_MIN.
+// Avec : 5 pour un muscle à prioriser (le gain augmente dès 5 séries, Schoenfeld 2017), 2 pour les autres. « À éviter » : pas attendu.
+const MUSCLE_TOP = 5, MUSCLE_LOW = 2;
 function ringMuscles(){
-  const e = S.goals.emphasis||{}, all = VOL_GROUPS.map(([id])=>id), pick = all.filter(id=>e[id]==="prioriser"), rest = all.filter(id=>e[id]!=="eviter");
-  return pick.length ? { ids:pick, own:"pick" } : rest.length && rest.length<all.length ? { ids:rest, own:"rest" } : { ids:all, own:"" };
+  const e = S.goals.emphasis||{}, ids = VOL_GROUPS.map(([id])=>id), top = ids.filter(id=>e[id]==="prioriser"), rest = ids.filter(id=>e[id]!=="eviter" && e[id]!=="prioriser");
+  const list = [...top.map(id=>[id, MUSCLE_TOP]), ...rest.map(id=>[id, top.length ? MUSCLE_LOW : MUSCLE_MIN])];
+  return { need:Object.fromEntries(list.length ? list : ids.map(id=>[id, MUSCLE_MIN])), top:top.length };
 }
 function weekStats(wk){
   const now = weekKey(todayISO()), key = wk || now;
   return memo("weekStats:"+key+todayISO(), ()=>{
     const ss = S.sessions.filter(s=>weekKey(s.date)===key), n = ss.length, goal = S.goals.daysPerWeek||3;
-    const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6)), rm = ringMuscles(), mine = zones.filter(z=>rm.ids.includes(z.id));
-    return { key, n, goal, min, minGoal:weekMinGoal(), mus:mine.filter(z=>z.sets>=MUSCLE_MIN).length, musGoal:mine.length, musOwn:rm.own, mine, zones, streak:streakInfo().n, sessions:ss };
+    const min = Math.round(ss.reduce((t, s)=>t+sessionMin(s), 0)), zones = muscleSets(key, addDaysISO(key, 6)), rm = ringMuscles(), mine = Object.keys(rm.need).map(id=>({ ...zones.find(z=>z.id===id), need:rm.need[id] }));
+    return { key, n, goal, min, minGoal:weekMinGoal(), mus:mine.filter(z=>z.sets>=z.need).length, musGoal:mine.length, musTop:rm.top, mine, zones, streak:streakInfo().n, sessions:ss };
   });
 }
 // minutes d'une séance ; sans durée enregistrée (séance ajoutée à la main), 2 min 30 par série
