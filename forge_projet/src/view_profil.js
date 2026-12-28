@@ -26,7 +26,7 @@ const AVATARS = {
   sapin:["#4CC38A,#127A55", `<path d="M32 14 21 29h5l-8 12h28l-8-12h5Z"/><path fill="none" stroke-width="5" d="M32 41v8"/>`],
   drapeau:["#FF7A8A,#D3264F", `<path fill="none" stroke-width="4.5" d="M22 15v35"/><path d="M23 17h21l-5 7.5 5 7.5H23Z"/>`],
   vague:["#4AD4C0,#0B8A93", `<path fill="none" stroke-width="5" d="M13 26c5-5 9-5 13 0s8 5 12.5 0 8.5-5 12.5 0M13 39c5-5 9-5 13 0s8 5 12.5 0 8.5-5 12.5 0"/>`],
-  boussole:["#3A3A40,#0C0C0E", `<g fill="none"><path stroke="#FF6B3D" stroke-width="5" d="M32 12.5a19.5 19.5 0 1 1-18.5 13.300"/><path stroke="#8B7BFF" stroke-width="5" d="M32 20a12 12 0 1 1-10.400 6"/><path stroke="#2CCDBD" stroke-width="5" d="M32 27.5a4.5 4.5 0 1 1-4.5 4.5"/></g>`],
+  boussole:["#3A3A40,#0C0C0E", `<g fill="none"><path stroke="#FF7043" stroke-width="5" d="M32 12.5a19.5 19.5 0 1 1-18.5 13.300"/><path stroke="#8B7BFF" stroke-width="5" d="M32 20a12 12 0 1 1-10.400 6"/><path stroke="#2CCDBD" stroke-width="5" d="M32 27.5a4.5 4.5 0 1 1-4.5 4.5"/></g>`],
   kettle:["#B06BF3,#6A28C9", `<path fill="none" stroke-width="5" d="M24.5 30 22.5 21a5 5 0 0 1 5-6h9a5 5 0 0 1 5 6l-2 9"/><path stroke="none" d="M32 25.5c9 0 15 6.5 15 14 0 4.5-2 8-4.5 10.5h-21C19 47.5 17 44 17 39.5c0-7.5 6-14 15-14Z"/>`],
 };
 function avatarSVG(id){ const a = AVATARS[id]; return a ? `<svg class="av-svg" viewBox="0 0 64 64" style="background:linear-gradient(145deg,${a[0]})" aria-hidden="true"><g fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${a[1]}</g></svg>` : ""; }

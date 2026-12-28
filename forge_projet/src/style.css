@@ -2948,7 +2948,7 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .as-group,.as-btn.as-cancel{border-radius:22px}
 .center-modal:not(.action-sheet):not(.cel-page){border-radius:28px}
 .sheet-ft{position:absolute;left:0;right:0;bottom:0;z-index:4}
-.sheet:has(>.sheet-ft)>.sheet-body{padding-bottom:calc(96px + var(--sab))}
+.sheet:has(>.sheet-ft)>.sheet-body{padding-bottom:calc(var(--ft,96px) + 16px);scroll-padding-bottom:var(--ft,96px)}
 @media (prefers-reduced-transparency:reduce){.view.scrolled .navbar,#toast,#updbar,.sheet-ft,.as-group,.as-btn.as-cancel,.center-modal:not(.action-sheet):not(.cel-page),[data-sort].sorting>.row.lifted{background:var(--verre-p)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.view.scrolled .navbar,#toast,#updbar,.sheet-ft,.as-group,.as-btn.as-cancel,.center-modal:not(.action-sheet):not(.cel-page),[data-sort].sorting>.row.lifted{background:var(--verre-p)!important}}
 

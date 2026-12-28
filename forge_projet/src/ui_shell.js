@@ -602,6 +602,9 @@ function openSheet(html, opts){
   sheetRestore = opts.restore || null;
   sheetOnBack = opts.onBack || null; sheetRefresh = opts.refresh || null;
   showOverlay(`<div class="sheet ${opts.tall?"tall":""}" role="dialog">${opts.noGrab?"":'<div class="sheet-grab"></div>'}${html}${opts.footer?`<div class="sheet-ft">${opts.footer}</div>`:""}</div>`, "sheet", keep);
+  // le bouton du bas flotte sur la liste : elle garde dessous la place exacte qu'il prend
+  const ft = opts.footer && qs(".sheet-ft", sheetActive()), fit = ()=>{ if(ft.offsetHeight) ft.parentElement.style.setProperty("--ft", ft.offsetHeight+"px"); };
+  if(ft){ fit(); if(window.ResizeObserver) new ResizeObserver(fit).observe(ft); }
   if(fromH){ const sh = sheetActive(); if(sh && sh!==from) sh.style.minHeight = Math.min(fromH, innerHeight)+"px"; }
 }
 function openModal(html, cls){

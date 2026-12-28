@@ -35,12 +35,12 @@ const OUT = path.join(OUT_ROOT, 'v25'); fs.mkdirSync(OUT, { recursive: true });
   log('Swipe closes target sheet:', !(await isOpen())); if (await isOpen()) fail('glisser ne ferme pas');
   // depuis le contenu, défilé tout en haut
   await page.evaluate(() => switchTab('profil')); await wait(400);
-  await page.evaluate(() => openGoals()); await wait(600);
+  await page.evaluate(() => openMuscles()); await wait(600);   // une page plus haute que l'écran (2.27.0 : Mes préférences tient dessus)
   await page.evaluate(() => { document.querySelector('.sheet-body').scrollTop = 200; });
-  await swipe('.sheet-body .group', 300); await wait(500);
+  await swipe('.sheet-body .em-row:nth-child(5)', 300); await wait(500);
   log('Scrolled content does not close:', await isOpen()); if (!(await isOpen())) fail('fermé alors que le contenu défilait');
   await page.evaluate(() => { document.querySelector('.sheet-body').scrollTop = 0; });
-  await swipe('.sheet-body .chip', 300); await wait(500);
+  await swipe('.sheet-body .em-map', 300); await wait(500);
   log('Top content swipe closes:', !(await isOpen())); if (await isOpen()) fail('glisser depuis le contenu en haut');
   // éditeur de séance modifié : confirmation au lieu de fermer
   await page.evaluate(() => { tplEdit = { id: null, n: 'Test', days: [], exos: [{ exoId: 'pompes', sets: 3 }], dirty: true }; renderTplEditor(); }); await wait(500);
