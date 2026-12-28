@@ -1,4 +1,4 @@
-APP_VERSION 2.29.0 · cache sw.js forge-v127 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
+APP_VERSION 2.29.1 · cache sw.js forge-v128 · mis à jour le 28 décembre 2026. Refonte « anneaux » livrée en quatre fois (2.15 à 2.18 : ascension réglable ; anneaux et nouvel accueil ; séance et écran de fin ; Progrès et Profil) : conception dans `docs/superpowers/specs/2026-12-24-ascen-anneaux-design.md`. Les anciennes sections « 4.0 » et les versions 2.x forment une seule lignée : 4.0 était un nom de travail, `APP_VERSION` (`src/init.js`) fait foi.
 
 # Passation ASCEN (anciennement Forge)
 
@@ -25,6 +25,8 @@ App web de suivi de musculation à domicile pour iPhone, un seul fichier HTML, p
 **2.28.0** : en séance, `pager` (`live.js`) mène le passage d'un exercice à l'autre : `pagerDrag` (le doigt), `pagerRun` (ressort), `pagerIn` (tout changement par `focusAnimDir`). L'exercice, la ligne et les réglages glissent ; l'anneau (`Ring.mix`) et le bouton restent en place. Le nouvel écran est réel dès le lâcher, l'ancien n'est qu'une copie (`.sx-peek`). Lancement : `launchVeil` fige l'accueil dans une copie qui s'efface, `ringOpen` ouvre l'anneau. Une ligne soulevée (`sortDrag.on`) coupe le geste qui ferme les feuilles.
 
 **Sons (2.28.0)** : `data_sounds.js` embarque trois prises ElevenLabs (offre gratuite : pas d'usage commercial) : une note de marimba qui sert d'instrument (`mallet`), l'arpège d'exercice terminé, le clic. Le reste est synthétisé et prend le relais si elles manquent.
+
+**2.29.1** : la goutte de la barre n'a plus de rebond et ne dépasse jamais les bouts (`dropAt`, `dropGo`) ; pastille claire pour les sélecteurs, boutons − + en capsules, durées sans « environ ». `v103`.
 
 **2.29.0, chiffres justes** : départ de l'indice de force = meilleure des 3 premières séances d'un exercice (2 avant : +33 % pour deux débuts trop légers), gainage exclu ; l'ascension garde l'ancien calcul (`strengthAt(iso, true)`). `v102`.
 

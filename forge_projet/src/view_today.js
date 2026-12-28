@@ -53,16 +53,16 @@ function nextGoal(){
   let best = null;
   if(typeof MEDALS!=="undefined") MEDALS.forEach(m=>{ if(m.secret) return; const p = medalProgress(m);
     if(p.next==null || p.pct<.6 || p.pct>=1) return; if(!best || p.pct>best.p.pct) best = { m, p }; });
-  if(best){ const { m, p } = best, rest = p.next - p.v;
+  if(best){ const { m, p } = best;
     return { ic:"trophy", pct:p.pct, act:`data-a="showMedal" data-id="${m.id}"`,
-      t:`Trophée « ${m.n} » (${TIERS[p.t+1].n.toLowerCase()}) : encore ${fmtMedalVal(m, rest)} ${medalUnit(m, rest)}` }; }
+      k:`Prochain trophée, ${TIERS[p.t+1].n.toLowerCase()}`, t:m.n }; }
   return null;
 }
 function nextGoalHTML(){
   if(S.settings.nextGoal===false) return "";
   const g = nextGoal(); if(!g) return "";
   const ring = g.pct==null ? "" : `<span class="gl-ring" style="--p:${Math.round(g.pct*100)}" aria-hidden="true"></span>`;
-  return `<button class="goal-line ${g.warn?"warn":""}" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
+  return `<button class="goal-line ${g.warn?"warn":""}" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : g.k || "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
 }
 // dose d'un exercice : « 3 × 8–12 reps », « 3 × 30 s », étirements en secondes
 function tplDose(exoId, sets){
@@ -123,8 +123,8 @@ function tplRegion(t){
   return Object.keys(c).sort((a,b)=>c[b]-c[a])[0] || "core";
 }
 function tplMinutes(t){ return estimateMinutes({ exos:t.exos.map(e=>({ exoId:e.exoId, sets:new Array(e.sets).fill(0) })) }); }
-// « Lun., jeu., 3 exercices, environ 25 min »
-function tplMeta(t){ return capFr([...(t.days||[]).slice().sort().map(d=>JOURS_COURTS[d].toLowerCase()+"."), nb(t.exos.length, "exercice"), `environ ${tplMinutes(t)} min`].join(", ")); }
+// « Lun., jeu., 3 exercices, 25 min »
+function tplMeta(t){ return capFr([...(t.days||[]).slice().sort().map(d=>JOURS_COURTS[d].toLowerCase()+"."), nb(t.exos.length, "exercice"), `${tplMinutes(t)}\u00a0min`].join(", ")); }
 const tplIcon = t=>{ const d = EXO_MAP[(t.exos[0]||{}).exoId]; return d ? exoIcon(d) : sfIcon("bookmarkG", "indigo"); };
 
 

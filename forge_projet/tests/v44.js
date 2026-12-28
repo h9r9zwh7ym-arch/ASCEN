@@ -74,7 +74,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(500); await page.evaluate(() => ACT.openMyTpls()); await wait(600);
   const list = await page.evaluate(() => ({ cards: document.querySelectorAll('.tpl-row').length, rows: [...document.querySelectorAll('.tpl-row')].map(c => c.innerText.replace(/\s+/g, ' ').trim()) }));
   Object.assign(list, wk7); log('Mes séances:', JSON.stringify(list));
-  if (list.cards !== 5 || !/^Haut du corps Lun\., \d+ exercices?, environ/.test(list.rows[0]) || !/^Bras \d+ exercices?, environ/.test(list.rows[4]) || list.days !== 7 || list.colored < 1) fail('Mes séances : une ligne par séance');
+  if (list.cards !== 5 || !/^Haut du corps Lun\., \d+ exercices?, \d+\smin/.test(list.rows[0]) || !/^Bras \d+ exercices?, \d+\smin/.test(list.rows[4]) || list.days !== 7 || list.colored < 1) fail('Mes séances : une ligne par séance');
   await shot('06_home_sessions');
   await page.click('.tpl-row[data-id="t5"]'); await wait(800); if (!(await page.$('.te-list .te-row'))) fail('toucher une séance ouvre ses exercices');
   await page.evaluate(() => closeSheet()); await wait(500);

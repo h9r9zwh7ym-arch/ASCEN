@@ -120,7 +120,7 @@ function heroInfo(kind, draft){
     act:kind==="custom" ? `data-a="startCustom"` : `data-a="startTemplate" data-id="${t.id}"`, edit:["Modifier", `data-a="heroEdit"${kind==="custom" ? "" : ` data-id="${t.id}"`}`],
     rows:t.exos.map(e=>({ id:e.exoId, dose:tplDose(e.exoId, e.sets) })) };
 }
-const heroMeta = h=>`${nb(h.n, "exercice")}, environ ${h.min} min`;
+const heroMeta = h=>`${nb(h.n, "exercice")}, ${h.min}\u00a0min`;
 function heroCardHTML(mode, draft){
   const kind = heroKind(mode, draft), done = sessionsToday().length>0, tip = homeTip();
   const card = (act, title, meta, pics, go, goAct, sec)=>`<div class="hero ${kind}${done ? " after" : ""} stagger" style="--i:2">
@@ -191,8 +191,7 @@ function weekSheetHTML(){
     ${one("Temps", minTxt(s.min), minTxt(s.minGoal), 2, more>0 ? `Il reste ${minTxt(more)}.` : "C'est fait pour cette semaine.")}
     ${one("Muscles", s.mus, s.musGoal, 3, s.musTop ? `${MUSCLE_TOP} séries pour tes priorités, ${MUSCLE_LOW} pour les autres.` : `Un muscle compte à partir de ${MUSCLE_MIN} séries.`)}
     <div class="wms">${s.mine.map(weekMuscleHTML).join("")}</div>
-    <button class="lnk" data-a="progressGo" data-v="muscles">Voir la carte du corps</button>
-    <div class="group wk-goal">${kvRow('data-a="openObjectif" data-child="1"', "Objectif de la semaine")}</div>
+    <div class="group wk-goal">${kvRow('data-a="progressGo" data-v="muscles"', "Carte du corps")}${kvRow('data-a="openObjectif" data-child="1"', "Objectif de la semaine")}</div>
     ${nextGoalHTML()}`;
 }
 

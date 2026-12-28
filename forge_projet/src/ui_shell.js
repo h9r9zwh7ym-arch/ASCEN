@@ -178,21 +178,37 @@ function renderTabbar(){
 }
 // La goutte de la barre (.tab-l) se tient sous l'onglet ouvert (--i). On peut la traîner du doigt : un ressort la
 // ramène vers lui, et relâcher ouvre l'onglet dessous. Un toucher simple passe par l'action « tab », comme avant.
+// Où peindre la goutte : p, l'onglet (0 à 2) ; st, son étirement. Elle s'étire sans jamais dépasser les bouts de la barre.
+function dropAt(p, st){
+  const n = BAR_TABS.length, c = Math.max(st/2, Math.min(n-st/2, Math.max(0, Math.min(n-1, p))+.5));
+  return `translateX(${((c-.5)*100).toFixed(2)}%) scale(${st.toFixed(3)},${(1.25-st*.25).toFixed(3)})`;
+}
+// Un toucher : elle file et se pose, sans rebond (ressort juste amorti, calculé d'avance pour rester fluide pendant
+// que l'écran se dessine). Le rebond grandissait avec la distance : d'un bout à l'autre, il sortait de l'écran.
+let dropAnim = null;
+function dropGo(d, from, to){
+  if(dropAnim) dropAnim.cancel(); dropAnim = null;
+  if(reducedMotion() || !d.animate || Math.abs(to-from)<.01) return;
+  const W = 17, T = .46, N = 23, k = [];
+  for(let i = 0; i<=N; i++){ const t = T*i/N, e = Math.exp(-W*t), v = Math.abs(to-from)*W*W*t*e; k.push({ transform:i===N ? dropAt(to, 1) : dropAt(to-(to-from)*(1+W*t)*e, 1+Math.min(.12, v*.012)) }); }
+  const an = dropAnim = d.animate(k, { duration:T*1000, easing:"linear" }); an.onfinish = ()=>{ if(dropAnim===an) dropAnim = null; };
+}
 function placeDrop(){
-  const bar = qs(".tabbar"), i = BAR_TABS.indexOf(tabOf(currentTab)), d = qs(".tab-l", bar), was = bar.style.getPropertyValue("--i"); bar.style.setProperty("--i", i);
-  // un toucher : la goutte s'étire en partant et se ramasse en arrivant
-  if(d && was!=="" && +was!==i && !reducedMotion()){ d.classList.remove("hop"); requestAnimationFrame(()=>{ d.classList.add("hop"); clearTimeout(d._h); d._h = setTimeout(()=>d.classList.remove("hop"), 520); }); }
+  const bar = qs(".tabbar"), i = BAR_TABS.indexOf(tabOf(currentTab)), d = qs(".tab-l", bar), was = bar.style.getPropertyValue("--i"); if(was!=="" && +was===i) return;
+  // repartir d'où elle est vraiment, même au milieu d'un trajet
+  const at = d && was!=="" ? (dropAnim ? new DOMMatrix(getComputedStyle(d).transform).e/d.offsetWidth : +was) : i;
+  bar.style.setProperty("--i", i); if(d) dropGo(d, at, i);
 }
 (function tabDrop(){
   const bar = qs(".tabbar"); if(!bar) return;
   let g = null, swallow = false;
   const drop = ()=>qs(".tab-l", bar);
-  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; drop().style.removeProperty("--st"); qsa(".tabbtn", bar).forEach(b=>b.style.removeProperty("--m")); };
+  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; qsa(".tabbtn", bar).forEach(b=>b.style.removeProperty("--m")); };
   const step = t=>{ if(!g) return;
     if(reducedMotion()) g.p = g.i;
     else for(let n = 4, h = Math.min(34, Math.max(0, t-g.t))/4000; n--;){ g.v += (1600*(g.i-g.p)-76*g.v)*h; g.p += g.v*h; }
-    if(!reducedMotion()){ drop().style.setProperty("--st", (1+Math.min(.3, Math.abs(g.v)*.05)).toFixed(3)); qsa(".tabbtn", bar).forEach((b, k)=>b.style.setProperty("--m", Math.max(0, 1-Math.abs(k-g.p)).toFixed(3))); }
-    g.t = t; drop().style.transform = `translateX(${(g.p*100).toFixed(2)}%)`; g.raf = requestAnimationFrame(step); };
+    if(!reducedMotion()){ qsa(".tabbtn", bar).forEach((b, k)=>b.style.setProperty("--m", Math.max(0, 1-Math.abs(k-g.p)).toFixed(3))); }
+    g.t = t; drop().style.transform = dropAt(g.p, reducedMotion() ? 1 : 1+Math.min(.2, Math.abs(g.v)*.035)); g.raf = requestAnimationFrame(step); };
   bar.addEventListener("pointerdown", e=>{
     if(e.pointerType==="mouse" && e.button || !drop()) return;
     if(g) end();
@@ -202,15 +218,15 @@ function placeDrop(){
   });
   document.addEventListener("pointermove", e=>{
     if(!g) return;
-    if(!g.on){ if(Math.abs(e.clientX-g.x)<10) return; g.on = true; bar.classList.add("drag"); g.t = performance.now(); g.raf = requestAnimationFrame(step); }
+    if(!g.on){ if(Math.abs(e.clientX-g.x)<10) return; g.on = true; bar.classList.add("drag"); if(dropAnim){ dropAnim.cancel(); dropAnim = null; } g.t = performance.now(); g.raf = requestAnimationFrame(step); }
     g.i = Math.max(0, Math.min(BAR_TABS.length-1, (e.clientX-g.x0)/g.w));
   }, { passive:true });
   document.addEventListener("pointerup", ()=>{
     if(!g) return;
-    const { on, i } = g; if(!on) return end();
+    const { on, i, p } = g; if(!on) return end();
     swallow = true; setTimeout(()=>{ swallow = false; }, 60);
     const k = Math.round(i), id = BAR_TABS[k];
-    bar.style.setProperty("--i", k); end();
+    bar.style.setProperty("--i", k); end(); dropGo(drop(), p, k);
     if(id!==tabOf(currentTab)) switchTab(id);
   });
   document.addEventListener("pointercancel", ()=>{ if(g) end(); });

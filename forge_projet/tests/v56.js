@@ -31,7 +31,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return { k: (h.querySelector('.hero-eyebrow, .hero-tag') || {}).textContent || '', t: h.querySelector('.hero-title').textContent, meta: h.querySelector('.hero-meta').textContent, pics: h.querySelectorAll('.hero-pics > *').length,
       rows: h.querySelectorAll('.hl-row').length, btns: h.querySelectorAll('button:not(.hero-tip)').length, go: h.querySelector('.hero-go').textContent.trim(), pills: !!document.querySelector('#v-today .stat-pills') }; });
   log('Hero:', JSON.stringify(hero)); await shot('01_home');
-  if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, environ \d+ min$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 3 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
+  if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, \d+\smin$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 3 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
   await page.click('.hero .hero-hd'); await wait(600);
   const all = await page.evaluate(() => ({ rows: document.querySelectorAll('#overlay .hl-row').length, acts: [...document.querySelectorAll('#overlay .hs-act button')].map(b => b.textContent.trim()).join() }));
   if (all.rows !== 5 || all.acts !== 'Modifier') fail('la feuille de la séance : ' + JSON.stringify(all));

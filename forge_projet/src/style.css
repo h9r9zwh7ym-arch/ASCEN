@@ -125,10 +125,9 @@ p.body{margin:0 20px;color:var(--label2);font-size:var(--fs-sub)}
 @media (max-height:700px){:root{--tb-h:56px;--tb-b:max(6px,calc(env(safe-area-inset-bottom,0px) - 10px))}}
 .tabbar{position:fixed;left:12px;right:12px;bottom:var(--tb-b);z-index:30;max-width:480px;height:var(--tb-h);margin:0 auto;padding:4px;display:flex;border-radius:30px;background:var(--verre);-webkit-backdrop-filter:var(--verre-f);backdrop-filter:var(--verre-f);box-shadow:inset 0 0 0 .5px var(--verre-l),var(--verre-o);touch-action:none;transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s}
 /* la goutte : sous l'onglet ouvert (--i), elle glisse avec un ressort et suit le doigt (tabDrop, ui_shell.js) */
-.tab-l{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px) / 3);transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s var(--ressort)}
+.tab-l{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px) / 3);transform:translateX(calc(var(--i,0) * 100%))}
 .tab-l::before{content:"";position:absolute;inset:0;border-radius:26px;background:var(--verre-g);transition:transform .45s var(--ressort)}
 .tabbar.held .tab-l::before{transform:scale(1.06,1.14);transition:transform .16s ease-out}
-.tabbar.drag .tab-l{transition:none}
 .tabbtn{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--verre-d);cursor:pointer;-webkit-user-select:none;user-select:none}
 .tabbtn svg{width:25px;height:25px;transition:transform .25s cubic-bezier(.32,1.5,.4,1)}
 .tabbtn:active svg{transform:scale(.82)}
@@ -139,7 +138,7 @@ p.body{margin:0 20px;color:var(--label2);font-size:var(--fs-sub)}
 /* sans verre : iPhone qui réduit la transparence, ou navigateur qui ne sait pas flouter */
 @media (prefers-reduced-transparency:reduce){.tabbar{background:var(--verre-p);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:var(--verre-p)}}
-@media (prefers-reduced-motion:reduce){.tab-l,.tab-l::before{transition:none!important} .tabbar.held .tab-l::before{transform:none}}
+@media (prefers-reduced-motion:reduce){.tab-l::before{transition:none!important} .tabbar.held .tab-l::before{transform:none}}
 
 /* overlay + sheets */
 #overlay{position:fixed;inset:0;z-index:50;display:none}
@@ -3020,19 +3019,19 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 /* la barre et sa goutte : tenue, la goutte devient une lentille qui grossit ce qu'elle survole */
 .tabbar{box-shadow:var(--bord),var(--verre-o);transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s,scale .45s var(--poser)}
 .tabbar.held{scale:1.018}
-.tabbar.held .tab-l::before{transform:scale(calc(1.06*var(--st,1)),calc(1.14*(1.5 - var(--st,1)*.5)));background:var(--verre-b);box-shadow:var(--bord),var(--verre-s)}
+.tabbar.held .tab-l::before{transform:scale(1.03,1.1);background:var(--verre-b);box-shadow:var(--bord),var(--verre-s)}
 .tabbar.drag .tab-l::before{transition:background .2s,box-shadow .2s}
 .tabbar.drag .tabbtn svg{transform:scale(calc(1 + .16*var(--m,0)));transition:none}
 .tabbar.drag .tabbtn:active svg{animation:none}
-.tab-l.hop::before{animation:glHop .5s cubic-bezier(.3,.7,.4,1)}
-@keyframes glHop{0%{transform:none}32%{transform:scale(1.24,.86)}66%{transform:scale(.96,1.05)}100%{transform:none}}
-/* sélecteurs */
+/* sélecteurs : une pastille claire, comme la barre des menus ; elle s'étire vers l'intérieur */
+:root{--pastille:#fff}:root[data-theme="dark"]{--pastille:#636366}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pastille:#636366}}
 .sg,.seg{touch-action:pan-y}
 .sg{border-radius:25px}.sg::before{border-radius:22px}
 .seg{border-radius:20px}.seg button,.seg-ind,.seg.sm button,.seg.sm .seg-ind{border-radius:18px}
 /* le doigt peut tirer un bouton de côté ; de haut en bas, la page défile toujours */
 :is(.btn,.hero-go,.hero-ch,.hero-mod,.icon-btn,.sx-adj>button,.sx-menu,.sx-end,.as-cancel,.mini-step,.mini-step button,.cap,.cap button){touch-action:pan-y}
-.sg::before{scale:1;transition:transform .38s cubic-bezier(.3,1.25,.4,1),scale .4s var(--poser);transform-origin:center}
+.sg::before{scale:1;transition:transform .32s cubic-bezier(.32,.72,0,1),scale .4s var(--poser);transform-origin:calc(var(--i)/(var(--n) - 1)*100%) 50%;background:var(--pastille);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.sg button.on{color:var(--label)}
 .sg.held::before,.seg.held .seg-ind{scale:calc(1.05*var(--str,1)) 1.1;box-shadow:var(--verre-s)}
 .sg.drag::before{transition:scale .2s}
 .seg-ind{transition:transform .32s cubic-bezier(.32,.72,0,1),scale .4s var(--poser)}
@@ -3061,7 +3060,13 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .as-group,.as-btn.as-cancel{border-radius:28px;box-shadow:var(--bord),0 20px 60px rgba(0,0,0,.18)}
 .center-modal:not(.action-sheet):not(.cel-page),#toast,#updbar{box-shadow:var(--bord),0 20px 60px -8px rgba(0,0,0,.24)}
 @media (prefers-reduced-motion:reduce){
-  .tab-l.hop::before,.gl-lum{animation:none!important} .tabbar.held,.sg.held::before,.seg.held .seg-ind,.switch:active::after{scale:1} .tabbar.drag .tabbtn svg,.tabbar.held .tab-l::before{transform:none}
-  .center-modal.pop,#overlay.show .center-modal.pop-menu{transform:none;transition:opacity .15s}
+  .gl-lum{animation:none!important} .tabbar.held,.sg.held::before,.seg.held .seg-ind,.switch:active::after{scale:1} .tabbar.drag .tabbtn svg,.tabbar.held .tab-l::before{transform:none}
+  .center-modal.pop-menu,#overlay.show .center-modal.pop-menu{transform:none;transition:opacity .15s}
 }
 @media (prefers-reduced-transparency:reduce){.hero-ch,.hero-go.sec,.cap,.sx-adj>button,.sx-adj .btn.big,.sheet-hd .icon-btn[data-a="closesheet"]{background:var(--verre-p)}}
+
+/* ===== 2.29.1 : derniers restes carrés ===== */
+.mini-step{border-radius:18px}.mini-step button{border-radius:16px}
+.mini-step:not(.pl-ctl *,.fm-sets *) button{width:34px;height:32px}
+.tier-tag{padding:2px 9px;border-radius:10px;margin-left:4px;font-weight:600;box-shadow:none}
+.row .mc-bar{margin-left:0;margin-right:0}

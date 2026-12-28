@@ -31,7 +31,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : en bas de « Ma semaine »
   const goal = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent.trim(), a: g.dataset.a, n: document.querySelectorAll('.goal-line').length } : null; });
   log('Next goal:', JSON.stringify(goal));
-  if (!goal || goal.n !== 1 || !/Prochain cap|À surveiller/.test(goal.t)) fail('prochain cap dans Ma semaine');
+  if (!goal || goal.n !== 1 || !/Prochain (cap|trophée)|À surveiller/.test(goal.t)) fail('prochain cap dans Ma semaine');
   await page.evaluate(() => closeSheet()); await wait(500);
   const cands = await page.evaluate(() => {
     const out = {};

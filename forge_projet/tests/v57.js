@@ -64,7 +64,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // les muscles s'ouvrent depuis le détail de la semaine (accueil)
   await page.evaluate(() => { switchTab('today'); ACT.openWeek({}); }); await wait(700); await page.click('#overlay [data-a="progressGo"][data-v="muscles"]'); await wait(900);
   const mus = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, map: !!document.querySelector('#v-progress .mm-card'), sheet: !!document.querySelector('#overlay.open') }));
-  if (mus.t !== 'Muscles' || !mus.map || mus.sheet) fail('« Voir la carte du corps » ouvre l\'écran Muscles');
+  if (mus.t !== 'Muscles' || !mus.map || mus.sheet) fail('« Carte du corps » ouvre l\'écran Muscles');
   await page.evaluate(() => ACT.progressTab({ v: 'exos' })); await wait(500);
   if (await page.evaluate(() => /Derniers records/.test(document.querySelector('#v-progress').textContent))) fail('« Derniers records » n\'est plus répété dans Exercices');
   await page.evaluate(() => ACT.progressTab({ v: 'stats' })); await wait(600);

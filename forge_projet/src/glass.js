@@ -64,7 +64,7 @@ document.addEventListener("pointermove", e=>{
 // Deux familles : .seg (pastille .seg-ind, déplacée par settleSegs) et .sg (pastille ::before, placée par --i).
 (function segDrag(){
   let g = null, swallow = false;
-  const put = p=>{ if(g.ind) g.ind.style.transform = `translateX(${(p*100).toFixed(2)}%)`; else g.el.style.setProperty("--i", p.toFixed(4)); };
+  const put = p=>{ if(g.ind){ g.ind.style.transform = `translateX(${(p*100).toFixed(2)}%)`; g.ind.style.transformOrigin = `${(p/(g.bs.length-1)*100).toFixed(1)}% 50%`; } else g.el.style.setProperty("--i", p.toFixed(4)); };
   const show = k=>g.bs.forEach((b, i)=>b.classList.toggle("on", i===k));
   const clear = ()=>{ g.el.classList.remove("held", "drag"); g.el.style.removeProperty("--str"); g = null; };
   document.addEventListener("pointerdown", e=>{
@@ -72,7 +72,7 @@ document.addEventListener("pointermove", e=>{
     const bs = [...el.querySelectorAll("button")], i = bs.findIndex(b=>b.classList.contains("on")); if(i<0 || bs.length<2) return;
     const r = bs[i].getBoundingClientRect(), on = e.clientX>=r.left && e.clientX<=r.right;
     swallow = false; g = { el, bs, i, p:i, w:r.width, x:e.clientX, y:e.clientY, lx:e.clientX, on, ind:qs(".seg-ind", el) };
-    if(on) el.classList.add("held");
+    if(on){ if(g.ind) g.ind.style.transformOrigin = `${(i/(bs.length-1)*100).toFixed(1)}% 50%`; el.classList.add("held"); }
   }, { passive:true });
   document.addEventListener("pointermove", e=>{
     if(!g || !g.on || !e.isPrimary) return;

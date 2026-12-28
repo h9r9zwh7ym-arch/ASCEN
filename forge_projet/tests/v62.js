@@ -37,7 +37,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const ms = await page.evaluate(() => ({ toggle: document.querySelectorAll('[data-a="toggleSection"]').length, head: document.querySelector('#overlay .sheet-hd .t').textContent,
     cards: document.querySelectorAll('.tpl-row').length, days: [...document.querySelectorAll('.tpl-row .s')].map(e => e.textContent.trim()) }));
   log('Mes séances:', JSON.stringify(ms));
-  if (ms.toggle || ms.head !== 'Mes séances' || ms.cards !== 3 || !/^\d+ exercices?, environ/.test(ms.days[2]) || !/^\S+\., /.test(ms.days[0])) fail('Mes séances : en-tête simple, cartes détaillées');
+  if (ms.toggle || ms.head !== 'Mes séances' || ms.cards !== 3 || !/^\d+ exercices?, \d+\smin/.test(ms.days[2]) || !/^\S+\., /.test(ms.days[0])) fail('Mes séances : en-tête simple, cartes détaillées');
   await page.evaluate(() => closeSheet()); await wait(500);
   const edit = async () => { await tap('.hero .hero-hd'); await wait(600); await tap('#overlay [data-a^="heroEdit"]'); };   // « Modifier » est dans la feuille de la séance
 

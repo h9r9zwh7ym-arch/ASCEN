@@ -84,7 +84,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const [base, done, closed, first, noplan, one, fresh] = await Promise.all(pages.map(look));
     log('Accueil :', JSON.stringify(base)); log('Séance faite :', JSON.stringify(done)); log('Bouclée :', JSON.stringify(closed)); log('Première fois :', JSON.stringify(first)); log('Sans jours :', JSON.stringify(noplan)); log('Une par semaine :', JSON.stringify(one)); log('Lundi :', JSON.stringify(fresh));
     if (base.title !== 'Encore 2 séances' || base.sub !== "Aujourd'hui et samedi" || !/^\d+ séances en tout$/.test(base.centre) || base.nums !== `Séances 1/3 Minutes 40/120 Muscles ${(base.nums.match(/Muscles (\d+)/) || [])[1]}/10`) fail('accueil : ce qui reste, les jours, toutes les séances, trois chiffres');
-    if (base.hero !== 'Bas du corps' || !/^4 exercices, environ \d+ min$/.test(base.meta) || base.go !== 'Commencer' || !base.solid) fail('accueil : la séance du jour et « Commencer »');
+    if (base.hero !== 'Bas du corps' || !/^4 exercices, \d+\smin$/.test(base.meta) || base.go !== 'Commencer' || !base.solid) fail('accueil : la séance du jour et « Commencer »');
     if (base.zones !== 4 || base.small) fail(`accueil : quatre zones à toucher d'au moins 44 px (${base.zones}, ${base.small} trop petites)`);
     if (base.over > 0 || base.words > 32 || base.goBottom < 8) fail('accueil : un seul écran, peu de mots, le bouton au-dessus des onglets');
     if (done.title !== "Plus qu'une séance" || done.sub !== 'Samedi' || done.hero !== 'Tout le corps' || !/^Samedi, 4 exercices/.test(done.meta) || done.go !== 'Commencer maintenant' || done.solid) fail('séance faite : la carte montre la suivante, bouton gris');
