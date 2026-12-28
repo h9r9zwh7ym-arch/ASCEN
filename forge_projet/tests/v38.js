@@ -38,8 +38,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { S.sessions = []; renderView('today'); });
   const pill = await page.evaluate(() => { const mk = w => ({ id: 'p' + w, date: addDaysISO(weekKey(todayISO()), -7 * w + 1), exos: [{ exoId: 'pompes', sets: [{ reps: 10, done: true }] }] });
     S.sessions = [mk(3), mk(2), mk(0)]; save(); renderView('today'); return document.querySelector('.hm-week').textContent.replace(/\s+/g, ' ').trim(); });
-  // 2.16.0 : le joker reste tu ; 2.29.0 : le centre des anneaux compte toutes les séances
-  log('Week rings:', pill); if (/joker/.test(pill) || /affilée/.test(pill) || !/3séances ?en tout/.test(pill)) fail('semaine : toutes les séances au centre, sans joker');
+  // 2.16.0 : le joker reste tu ; 2.29.0 : le centre des anneaux dit où en est la semaine
+  log('Week rings:', pill); if (/joker/.test(pill) || /affilée/.test(pill) || !/\d+\s?% ?de ta semaine/.test(pill)) fail('semaine : le pourcentage au centre, sans joker');
 
   // 2. progrès concrets en fin de séance
   await page.evaluate(() => {

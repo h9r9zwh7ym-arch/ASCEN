@@ -110,7 +110,7 @@ Variables utiles :
 | `v99.js` | 2.28.0 : déplacer un exercice ne tire plus la feuille ; en séance, l'exercice suivant suit le doigt ; lancement continu ; au doigt (tactile), clair, sombre, 320 px, mouvement réduit |
 | `v100.js` | 2.28.0 : sons enregistrés embarqués : justes, immédiats, sans réseau, synthèse en secours |
 | `v101.js` | 2.29.0 : verre liquide : boutons, goutte et sélecteurs qui se déforment, menu qui sort de son bouton, feuilles flottantes ; clair, sombre, 320 px, mouvement réduit |
-| `v102.js` | 2.29.0 : chiffres justes : total de séances au centre des anneaux, gain de force sans faux départ ni gainage, altitude inchangée, « 45 s » |
+| `v102.js` | 2.29.0 : chiffres justes : pourcentage de la semaine au centre des anneaux (2.29.2), gain de force sans faux départ ni gainage, altitude inchangée, « 45 s » |
 | `v103.js` | 2.29.1 : la goutte de la barre des menus ne sort jamais de la barre, au toucher comme au glissé (320, 390, 430 px) |
 | `monkey.js` | Test du singe (aussi dans `run.sh`) : touchers aléatoires pondérés vers les boutons peu essayés, avec changement d'onglet régulier. Toute erreur ou écran en échec est signalé. `SEED`, `N`, `ENGINE=webkit` |
 

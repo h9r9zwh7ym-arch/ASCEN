@@ -65,11 +65,11 @@ function weekTitle(s){
 const weekFigsHTML = s=>[["Séances", s.n, s.goal, 1], ["Minutes", s.min, s.minGoal, 2], ["Muscles", s.mus, s.musGoal, 3]]
   .map(([n, v, of, c])=>`<span class="hm-f"><span><i class="pt c${c}"></i>${n}</span><b>${v}<em>/${of}</em></b></span>`).join("");
 function homeWeekHTML(){
-  const s = weekStats(), [t, sub] = weekTitle(s), n = S.sessions.length;
-  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}${n ? `, ${nb(n, "séance")} en tout` : ""}. Voir ma semaine">
+  const s = weekStats(), [t, sub] = weekTitle(s), n = S.sessions.length, p = weekPct(s);
+  return `<button class="hm-week" data-a="openWeek" aria-label="${esc(t)}. ${esc(sub)}. ${nb(s.n, "séance")} sur ${s.goal}, ${minTxt(s.min)} sur ${minTxt(s.minGoal)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}${n ? `, ${p}\u00a0% de ta semaine` : ""}. Voir ma semaine">
       <span class="hm-hd"><span class="hm-tt"><span class="hm-t">${t}</span><span class="hm-s">${sub}</span></span><span class="chev">${icon("chev")}</span></span>
       <span class="hm-a"><span class="hm-r"><svg id="homeRing" class="ring" aria-hidden="true"></svg>
-        <span class="hm-c">${n ? `<b>${n}</b><span>${n>1 ? "séances" : "séance"}<br>en tout</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
+        <span class="hm-c">${n ? `<b${p>99 ? ' class="full"' : ""}><i>${p}</i><em>\u202f%</em></b><span>de ta semaine</span>` : `<span>Semaine</span><b>1</b>`}</span></span></span>
       <span class="hm-m">${weekFigsHTML(s)}</span>
     </button>`;
 }
@@ -77,16 +77,22 @@ function homeWeekHTML(){
 const homeSeen = ()=>currentTab==="today" && !document.hidden && !qs("#splash") && !qs("#overlay.open") && !(S.draft && S.draft.startedAt);
 // Les anneaux partent de ce qu'ils montraient la dernière fois (rien, au lancement) et avancent une fois vus.
 let homeRing = null, ringSeen = null;
+// le pourcentage monte en même temps que les anneaux
+function homePct(root, from, to, R){
+  const el = qs(".hm-c i", root); if(!el) return; if(!R || from===to){ el.textContent = to; return; }
+  const t0 = performance.now(), f = t=>{ if(homeRing!==R || !el.isConnected) return; const k = Math.min(1, Math.max(0, t-t0)/1200); el.textContent = Math.round(from+(to-from)*(1-(1-k)**3)); if(k<1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
 function homeRingDraw(root){
   const svg = qs("#homeRing", root); if(!svg){ homeRing = null; return; }
-  const s = weekStats(), scene = ringWeek(s), sig = JSON.stringify(scene), R = homeRing = new Ring(svg);
-  if(reducedMotion() || (ringSeen && ringSeen.sig===sig)){ ringSeen = { sig, scene, n:s.n }; R.set(scene); return; }
+  const s = weekStats(), scene = ringWeek(s), sig = JSON.stringify(scene), p = weekPct(s), R = homeRing = new Ring(svg);
+  if(reducedMotion() || (ringSeen && ringSeen.sig===sig)){ ringSeen = { sig, scene, n:s.n, p }; R.set(scene); return; }
   const first = !ringSeen, closed = !first && ringSeen.n<s.goal && s.n>=s.goal;
   R.set(first ? ringWeek({ goal:s.goal, n:0, min:0, minGoal:1, mus:0, musGoal:1 }) : ringSeen.scene);
+  const p0 = first ? 0 : ringSeen.p; homePct(root, p0, p0);
   const go = ()=>{
     if(homeRing!==R || !svg.isConnected) return;
     if(!homeSeen()){ setTimeout(go, 250); return; }
-    ringSeen = { sig, scene, n:s.n };
+    ringSeen = { sig, scene, n:s.n, p }; homePct(root, p0, p, R);
     R.to(scene, { d:1100, r:k=>k[0]==="s" ? parseInt(k.slice(1), 10)*90 : k[0]==="v" ? 140 : 260 }).then(end=>{ if(end && closed && homeRing===R){ R.hit(Object.keys(R.cur).filter(k=>/^s\d+f$/.test(k))); R.burst(); } });
   };
   go();
@@ -95,7 +101,7 @@ function homeRingDraw(root){
 // posé tout de suite à jour (la fin de séance vient de montrer l'avancée)
 function homeRingNow(){
   const svg = qs("#homeRing"); if(!svg) return; if(homeRing) homeRing.stop();
-  const s = weekStats(), scene = ringWeek(s); homeRing = new Ring(svg); homeRing.set(scene); ringSeen = { sig:JSON.stringify(scene), scene, n:s.n };
+  const s = weekStats(), scene = ringWeek(s); homeRing = new Ring(svg); homeRing.set(scene); ringSeen = { sig:JSON.stringify(scene), scene, n:s.n, p:weekPct(s) }; homePct(null, 0, weekPct(s));
 }
 
 // ---------- la carte de la séance ----------

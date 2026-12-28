@@ -14,6 +14,8 @@ function ringMuscles(){
   const list = [...top.map(id=>[id, MUSCLE_TOP]), ...rest.map(id=>[id, top.length ? MUSCLE_LOW : MUSCLE_MIN])];
   return { need:Object.fromEntries(list.length ? list : ids.map(id=>[id, MUSCLE_MIN])), top:top.length };
 }
+// où en est la semaine : la moyenne des trois anneaux ; arrondie vers le bas, 100 veut dire « tous fermés »
+function weekPct(s){ const r = (v, of)=>of>0 ? Math.min(1, v/of) : 1; return Math.floor((r(s.n, s.goal)+r(s.min, s.minGoal)+r(s.mus, s.musGoal))/3*100+1e-6); }
 function weekStats(wk){
   const now = weekKey(todayISO()), key = wk || now;
   return memo("weekStats:"+key+todayISO(), ()=>{
