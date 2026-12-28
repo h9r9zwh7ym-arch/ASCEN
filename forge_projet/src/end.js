@@ -40,7 +40,6 @@ function celDark(on){ if(document.body.classList.contains("cel-on")===on) return
 function showCelebration(session, o){
   const lvl = ascLevel(), asc = lvl==="complete" ? ascent().log[session.id] : null, summit = asc && asc.summit;
   const ups = o.ups||[], hits = o.hits||[], won = o.won||[], a = o.before, b = weekStats(), closed = a.n<b.goal && b.n>=b.goal, vol = Math.round(sessionVolume(session));
-  if(typeof T3D!=="undefined") T3D.holdUntil = performance.now()+3500;   // vignettes 3D après les animations
   openModal(`<div class="cel">
     <h1 class="cel-title">${closed ? "Semaine bouclée" : "Séance terminée"}</h1>
     <p class="cel-sub">${esc(sessionTitle(session))}, ${fmtDuration(session.durationSec||0)}, ${vol ? `${fmtNum(vol)}\u00a0kg soulevés` : nb(sessionReps(session), "répétition")}</p>

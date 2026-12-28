@@ -103,6 +103,8 @@ Variables utiles :
 | `v90.js` | 2.22.0 : mouvement des anneaux (tête lumineuse, impact à l'arrivée, fête d'un record, d'une séance et d'une semaine), plus de question après une série, taille de l'anneau stable, mouvement réduit. `film` en 2e argument : captures successives |
 | `v91.js` | 2.22.0 : couleur que iOS 26 lit pour la barre d'état : toujours celle de la page (feuille ouverte, qui se ferme, séance, fin), clair et sombre |
 | `v92.js` | 2.22.0 : changer le nombre de séries et corriger une série pendant la séance, au doigt |
+| `v93.js` | 2.23.0 : nombre de séries et charge par exercice dans l'éditeur et à l'accueil, enregistrés, repris au lancement ; « Auto » au départ |
+| `v94.js` | 2.23.0 : trophées : rien de lourd pendant que la page glisse, fiche ouverte au toucher, un seul moteur 3D, médaille jamais vide, touchers rapides |
 | `monkey.js` | Test du singe (aussi dans `run.sh`) : touchers aléatoires pondérés vers les boutons peu essayés, avec changement d'onglet régulier. Toute erreur ou écran en échec est signalé. `SEED`, `N`, `ENGINE=webkit` |
 
 Les tests partent d'un état vierge. Ils passent le premier lancement avec `ACT.obSkip()` ou injectent leurs données avec `addInitScript`.

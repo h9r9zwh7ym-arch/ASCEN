@@ -17,5 +17,5 @@ const path = require('path'), { chromium } = require('playwright'), APP = 'file:
   // corriger une série faite : le chiffre et la séance changent
   await p.tap('#overlay [data-a="editDoneSets"]'); await w(700); const a = await p.evaluate(() => S.draft.exos[0].sets[0].reps); await p.tap('#dsBody [data-d="1"]'); await w(900);
   const z = await p.evaluate(() => [S.draft.exos[0].sets[0].reps, document.querySelector('#dsBody .mini-step').children[1].innerText.trim()]); ok(z[0] === a + 5 && z[1] === String(a + 5), 'corriger une série faite', [a, z]);
-  await b.close(); process.exit(bad ? 1 : 0);
+  console.log(bad ? 'ERRORS: ' + bad : '=== NO ERRORS ==='); await b.close(); process.exit(bad ? 1 : 0);
 })();

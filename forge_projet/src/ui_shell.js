@@ -806,6 +806,7 @@ let navRun = null, navQuiet = false, navSheetDir = null;
 // copie figée d'un écran, avec ses positions de défilement (posée plus tard, l'original peut disparaître)
 function navSnap(el){
   const g = el.cloneNode(true), body = el.querySelector(".sheet-body"), st = el.scrollTop, bst = body ? body.scrollTop : 0;
+  if(typeof t3dStill==="function") t3dStill(el, g);
   g.removeAttribute("id"); g.classList.remove("enter", "sh-in");
   g.querySelectorAll(".pane-in").forEach(x=>x.classList.remove("pane-in"));   // état final sans recréer d'animations
   if(el.id) g.classList.add("vg-"+el.id.replace(/^v-/, ""));

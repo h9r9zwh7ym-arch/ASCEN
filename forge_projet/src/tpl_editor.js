@@ -4,7 +4,24 @@
 // nom, jours de la semaine, exercices et séries. Le programme de la semaine génère
 // plusieurs séances d'un coup (répartition selon le nombre de jours) et les place.
 
-let tplEdit = null; // { id, n, days, exos:[{exoId,sets}], fromCustom, lite, dirty }
+// ---------- une ligne d'exercice : séries et charge ----------
+// ce qu'une séance enregistrée garde d'un exercice (w : charge choisie ; absente, l'app choisit : « Auto »)
+const planExo = x=>x.w>0 ? { exoId:x.exoId, sets:x.sets, w:x.w } : { exoId:x.exoId, sets:x.sets };
+// les réglages d'une ligne : sets et load sont les actions, key l'attribut qui porte le rang
+function planCtlHTML(x, i, sets, load, key){
+  const d = EXO_MAP[x.exoId], b = (a, k, t, l, off)=>`<button data-a="${a}" data-${key}="${i}" data-d="${k}" aria-label="${l}, ${esc(d.n)}"${off ? " disabled" : ""}>${t}</button>`;
+  return `<div class="pl-ctl"><div class="mini-step">${b(sets, -1, "−", "Une série de moins", x.sets<=1)}<span><b>${x.sets}</b> série${x.sets>1 ? "s" : ""}</span>${b(sets, 1, "+", "Une série de plus", x.sets>=10)}</div>
+    ${loadableTypeOf(d) ? `<div class="mini-step">${b(load, -1, "−", "Charge plus légère", !(x.w>0))}<span>${x.w>0 ? loadableTypeOf(d)==="bands" ? esc(bandLabel(x.w)) : `<b>${fmtDec(x.w)}</b> kg` : "Auto"}</span>${b(load, 1, "+", "Charge plus lourde")}</div>` : ""}</div>`;
+}
+// « Auto » : le premier toucher prend la charge du moment ; sous la plus légère, retour à « Auto »
+function planLoad(x, dir){
+  const d = EXO_MAP[x.exoId];
+  if(!(x.w>0)){ if(dir<0) return; const w = suggestForExo(d, x.sets).weight; if(w>0) x.w = w; return; }
+  const v = stepWeightValue(d, x.w, dir);
+  if(dir<0 && (v===x.w || !(v>0))) delete x.w; else x.w = v;
+}
+
+let tplEdit = null; // { id, n, days, exos:[{exoId,sets,w?}], fromCustom, lite, dirty }
 
 function openTplEditor(id, preset){
   const t = id && S.templates.find(x=>x.id===id);
@@ -24,8 +41,7 @@ function tplEdBodyHTML(){
   const stolen = e.days.filter(d=>taken[d]);
   const rows = e.exos.map((x,i)=>{
     const d = EXO_MAP[x.exoId]; if(!d) return "";
-    const ctl = `<div class="mini-step"><button aria-label="Une série de moins pour ${esc(d.n)}" data-a="tplEdSets" data-i="${i}" data-d="-1">−</button><span>${x.sets}×</span><button aria-label="Plus de séries" data-a="tplEdSets" data-i="${i}" data-d="1">+</button></div>
-         <button class="icon-btn" aria-label="Retirer ${esc(d.n)}" data-a="tplEdRemove" data-i="${i}">${icon("close")}</button>`;
+    const ctl = `<button class="icon-btn" aria-label="Retirer ${esc(d.n)}" data-a="tplEdRemove" data-i="${i}">${icon("close")}</button>${planCtlHTML(x, i, "tplEdSets", "tplEdLoad", "i")}`;
     return `<div class="row te-row ${x.fresh?"fresh":""}">${exoIcon(d)}<div class="grow"><div class="t">${esc(d.n)}</div><div class="s">${esc(MUSCLE_MAP[d.muscles[0]].n)}</div></div>${ctl}</div>`;
   }).join("");
   e.exos.forEach(x=>delete x.fresh);
@@ -39,7 +55,7 @@ function tplEdBodyHTML(){
     }).join("")}</div>
     ${stolen.length ? `<div class="te-hint">${ii("warn","warn")} ${stolen.map(d=>JOURS[(d+1)%7]).join(", ")} : remplacera « ${esc(taken[stolen[0]])} ».</div>` : ""}
     ${e.lite ? `<div class="te-sec te-sec-row"><span>Exercices</span><span class="te-sum">${e.exos.length} · ${nb(sets, "série")} · ≈ ${tplMinutes(e)} min</span></div>
-      <div class="te-lite">${e.exos.map(x=>EXO_MAP[x.exoId]?`<span>${esc(EXO_MAP[x.exoId].n)} <b>${x.sets}×</b></span>`:"").join("")}</div>` : `
+      <div class="te-lite">${e.exos.map(x=>EXO_MAP[x.exoId]?`<span>${esc(EXO_MAP[x.exoId].n)} <b>${x.sets}×${x.w>0 ? " "+esc(fmtLoad(EXO_MAP[x.exoId], x.w)) : ""}</b></span>`:"").join("")}</div>` : `
     <div class="te-sec te-sec-row"><span>Exercices</span>${e.exos.length?`<span class="te-sum">${e.exos.length} · ${nb(sets, "série")} · ≈ ${tplMinutes(e)} min</span>`:""}</div>
     ${e.exos.length ? `<div class="group builder te-list" data-sort="tpl">${rows}</div>` : `<div class="te-empty">${appPicksOn() ? "Ajoute des exercices, ou laisse l'app en proposer." : "Ajoute des exercices à cette séance."}</div>`}
     <div class="te-actions">
@@ -121,6 +137,7 @@ Object.assign(ACT, {
     const x = tplEdit.exos[+d.i]; x.sets = Math.max(1, Math.min(10, x.sets+parseInt(d.d,10)));
     tplEdit.dirty = true; sfx("step", parseInt(d.d,10)>0); refreshTplEditor();
   },
+  tplEdLoad(d){ planLoad(tplEdit.exos[+d.i], +d.d); tplEdit.dirty = true; sfx("step", +d.d>0); refreshTplEditor(); },
   tplEdRemove(d, el){
     const row = el && el.closest(".row"), ed = tplEdit;
     if(!ed || (row && row.classList.contains("leaving"))) return;   // double toucher : une seule ligne retirée
@@ -161,7 +178,7 @@ Object.assign(ACT, {
     const name = (e.n||"").trim() || `Séance ${S.templates.length+(e.id?0:1)}`;
     // un jour de la semaine ne porte qu'une seule séance
     S.templates.forEach(x=>{ if(x.id!==e.id) x.days = (x.days||[]).filter(k=>!e.days.includes(k)); });
-    const exos = e.exos.map(x=>({ exoId:x.exoId, sets:x.sets }));
+    const exos = e.exos.map(planExo);
     let t = e.id && S.templates.find(x=>x.id===e.id);
     const days = e.days.slice().sort();
     if(t){ if(days.join()!==(t.days||[]).join()) t.since = todayISO(); t.n = name; t.days = days; t.exos = exos; }

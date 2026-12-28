@@ -42,5 +42,5 @@ const APP = 'file://' + path.resolve(process.argv[2]), FILM = process.argv[3] ==
   const q = await open({ reducedMotion: 'reduce' }), m = await valid(q);
   ok(!m.tips && !m.fx.length && !q.errs.length, 'mouvement réduit : ni tête lumineuse, ni impact', m); await q.context().close();
   if (FILM) { const f = await open(); await film(f, 'serie', [40, 130, 220, 310, 380, 450, 560, 700, 900]); await f.context().close(); }
-  await b.close(); process.exit(bad ? 1 : 0);
+  console.log(bad ? 'ERRORS: ' + bad : '=== NO ERRORS ==='); await b.close(); process.exit(bad ? 1 : 0);
 })();

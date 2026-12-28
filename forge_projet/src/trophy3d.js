@@ -7,9 +7,11 @@
 //   pour qu'il ressorte nettement ;
 // - reflets d'un studio généré (aucune image téléchargée).
 // Three.js (vendor/three-forge.js) n'est chargé qu'à l'affichage des trophées.
-// Un contexte WebGL « vivant » (carte mise en avant + fiche détaillée, même canvas) et un
-// contexte hors écran qui dessine les vignettes de la grille, gardées en mémoire seulement
-// (rien n'est stocké sur l'appareil).
+// Un seul contexte WebGL, partagé entre la carte mise en avant et la fiche détaillée (même canvas). Les grilles et
+// les listes montrent la médaille dessinée (SVG) : les vignettes 3D demandaient un second moteur et changeaient
+// d'aspect une par une sous les yeux.
+// Rien n'attend la 3D : la page ou la fiche s'ouvre avec la médaille dessinée, le moteur se prépare quand plus
+// rien ne bouge (T3D_CALM), et la 3D prend la place du dessin une fois sa première image prête.
 
 // Le palier donne tout le caractère de la médaille : un métal et un émail profond assorti
 // (bronze sur cognac, argent sur bleu nuit, or sur noir, platine et cristal sur nuit ; irisé sur violet
@@ -22,20 +24,9 @@ const T3D_METALS = {        // couleur sRGB, rugosité de la couronne, émail
   4: { c:"#F6FBFF", r:.02, e:"#0A1628", diamond:true },   // cristal taillé sur fond platine (voir t3dMats)
   s: { c:"#EDE6FF", r:.14, e:"#1F1340", iris:true },   // secrets découverts
 };
-const T3D = { loading:null, ctx:null, snap:null, failed:false, cache:new Map(), queue:[], busy:false, geo:new Map(), mats:new Map(), syms:new Map(), holdUntil:0 };
-// Le travail lourd des vignettes (charger Three.js, compiler les shaders, encoder l'image) se fait au calme :
-// jamais pendant la fin de séance qui s'anime (compteurs, montée du grimpeur : T3D.holdUntil, .ca-trk.go).
-// Safari n'a pas requestIdleCallback : son repli attend un peu au lieu de partir 16 ms après.
-function t3dQuiet(fn){
-  const busy = ()=>performance.now()<T3D.holdUntil || !!qs(".ca-trk.go");
-  const go = ()=>{ if(busy()) return setTimeout(go, 400);
-    if(window.requestIdleCallback) requestIdleCallback(fn, { timeout:2500 }); else setTimeout(fn, 250); };
-  go();
-}
-// Géométries, matériaux et symboles partagés entre toutes les médailles (vignettes et rendu vivant) :
-// construits une fois par session et jamais libérés. Avant, chaque vignette reconstruisait tout
-// puis le détruisait (programmes de rendu recompilés, mémoire qui fait le yo-yo) : c'était le
-// coût principal de la grille des trophées.
+const T3D = { loading:null, ctx:null, failed:false, seq:0, geo:new Map(), mats:new Map(), syms:new Map() };
+const T3D_CALM = 520;   // les feuilles et les fiches ont fini de glisser
+// Géométries, matériaux et symboles partagés entre toutes les médailles : construits une fois par session.
 function t3dGeo(key, make){ if(!T3D.geo.has(key)){ const g = make(); g.userData.keep = true; T3D.geo.set(key, g); } return T3D.geo.get(key); }
 
 function t3dReduced(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
@@ -296,7 +287,7 @@ function t3dDispose(obj){
   });
 }
 
-// ---------- scène (commune au rendu vivant et aux vignettes) ----------
+// ---------- scène ----------
 function t3dScene(T, renderer){
   const scene = new T.Scene();
   const pmrem = new T.PMREMGenerator(renderer);
@@ -307,8 +298,8 @@ function t3dScene(T, renderer){
   scene.add(new T.AmbientLight("#ffffff", .12));
   return scene;
 }
-function t3dRenderer(T, canvas, keep){
-  const r = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:"low-power", preserveDrawingBuffer:!!keep });
+function t3dRenderer(T, canvas){
+  const r = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:"low-power" });
   r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
   // pas de lecture des journaux de compilation des shaders : elle force la carte graphique à finir de compiler
   // tout de suite (longue pause à l'ouverture des trophées) ; les shaders d'ASCEN sont fixes et testés
@@ -321,76 +312,15 @@ function t3dRenderer(T, canvas, keep){
 }
 // au retour dans l'app : un contexte perdu (et pas rendu) est remplacé par un neuf
 function t3dRevive(){
-  if(T3D.snap && T3D.snap.canvas._lost){ try{ T3D.snap.renderer.dispose(); }catch(e){} T3D.snap = null; }
   const c = T3D.ctx; if(!c || !c.canvas._lost) return;
   try{ if(c.medal) t3dDispose(c.medal); c.renderer.dispose(); }catch(e){}
   T3D.ctx = null;
   c.canvas.remove();
   const stage = qs("#t3dStage"), full = qs(".t3d-full");
-  if(stage){ stage.classList.remove("live"); delete stage.dataset.mounted; }   // la médaille dessinée reprend sa place
-  if(full && c.detail){ full.remove(); const card = qs(".t3d-card"); if(card) card.classList.remove("lifted"); showMedalModal(c.detail); }
-  else if(stage) mountTrophy3D(stage.parentNode);
+  if(stage) stage.classList.remove("live");   // la médaille dessinée reprend sa place
+  if(full && full.dataset.id){ const id = full.dataset.id; full.remove(); const card = qs(".t3d-card"); if(card) card.classList.remove("lifted"); showMedalModal(id); }
+  else if(stage) mountTrophy3D(stage.parentNode, 0);
 }
-
-// ---------- vignettes (grille, listes, célébration) ----------
-// Rendu hors écran, une médaille par image, file d'attente sans à-coups ; images gardées
-// en mémoire (URL d'objet) pendant la session uniquement.
-async function t3dSnapCtx(){
-  if(T3D.snap) return T3D.snap;
-  const T = await loadThree(), S_ = 256;
-  const canvas = document.createElement("canvas"); canvas.width = canvas.height = S_;
-  const renderer = t3dRenderer(T, canvas, true); renderer.setPixelRatio(1); renderer.setSize(S_, S_, false);
-  const scene = t3dScene(T, renderer);
-  const camera = new T.PerspectiveCamera(26, 1, .1, 50); camera.position.set(0, 0, 5.4);
-  return (T3D.snap = { T, renderer, scene, camera, canvas });
-}
-function t3dSnapshot(id, tier){
-  const k = id+":"+tier;
-  if(T3D.cache.has(k)) return T3D.cache.get(k);
-  const p = new Promise((ok, ko)=>{ T3D.queue.push({ id, tier, ok, ko }); t3dPump(); });
-  T3D.cache.set(k, p);
-  return p;
-}
-function t3dPump(){
-  if(T3D.busy || !T3D.queue.length) return;
-  T3D.busy = true;
-  const job = T3D.queue.shift();
-  t3dQuiet(async ()=>{
-    try{
-      const s = await t3dSnapCtx(), m = MEDAL_MAP[job.id];
-      const medal = t3dBuildMedal(s.T, m, job.tier);
-      medal.rotation.set(-.12, .42, 0);
-      s.scene.add(medal); s.renderer.render(s.scene, s.camera); s.scene.remove(medal);
-      t3dDispose(medal);
-      s.canvas.toBlob(b=>{ b ? job.ok(URL.createObjectURL(b)) : job.ko(new Error("blob")); T3D.busy = false; t3dPump(); }, "image/webp", .92);
-    }catch(e){ T3D.failed = true; job.ko(e); T3D.busy = false; T3D.queue.splice(0).forEach(j=>j.ko(e)); }
-  });
-}
-// remplace le dessin SVG par la vignette 3D quand l'élément devient visible
-let t3dSnapIO = null;
-function upgradeMedals(root){
-  const els = qsa(".medal[data-mid]:not(.m3d):not(.big)", root||document);
-  if(!els.length || !t3dUsable()) return;   // test WebGL seulement s'il y a une médaille à améliorer
-  if(!t3dSnapIO) t3dSnapIO = "IntersectionObserver" in window ? new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ t3dSnapIO.unobserve(e.target); t3dFill(e.target); } }), { rootMargin:"200px" }) : null;
-  els.forEach(el=>{ el.classList.add("m3d"); t3dSnapIO ? t3dSnapIO.observe(el) : t3dFill(el); });
-}
-function t3dFill(el){
-  const id = el.dataset.mid, tier = +el.dataset.tier; if(!MEDAL_MAP[id]) return;
-  t3dSnapshot(id, tier).then(url=>{
-    if(!el.isConnected) return;
-    const img = new Image(); img.className = "medal-3d"; img.alt = ""; img.decoding = "async"; img.src = url;
-    img.onload = ()=>{ el.appendChild(img); requestAnimationFrame(()=>el.classList.add("m3d-on")); };
-    // vignette illisible (page quittée, mémoire libérée) : on garde le dessin et on la refera
-    img.onerror = ()=>{ T3D.cache.delete(id+":"+tier); el.classList.remove("m3d"); };
-  }).catch(()=>{});
-}
-// toute médaille ajoutée au document (onglets, célébration, fiches) est améliorée
-// (au calme : la vignette 3D remplace le dessin après coup, jamais pendant un rendu ou le démarrage)
-new MutationObserver(ms=>{
-  const roots = new Set();
-  for(const m of ms) for(const n of m.addedNodes){ if(n.nodeType===1 && (n.matches && n.matches(".medal[data-mid]") || n.querySelector && n.querySelector(".medal[data-mid]"))) roots.add(n.parentNode||n); }
-  if(roots.size) t3dQuiet(()=>{ if(t3dUsable()) roots.forEach(r=>{ if(r.isConnected) upgradeMedals(r); }); });
-}).observe(document.documentElement, { childList:true, subtree:true });
 
 // ---------- rendu vivant (carte mise en avant + fiche détaillée) ----------
 async function t3dContext(){
@@ -421,6 +351,35 @@ function t3dSparkles(T, medal){
     const pt = new T.Points(geo, mat); pt.userData.phase = i*1.13; medal.add(pt); list.push(pt);
   });
   medal.userData.sparks = list;
+}
+// Prépare la 3D pour un emplacement (carte ou fiche) puis la fait apparaître. `host` peut disparaître ou une autre
+// médaille être demandée entre-temps : le dernier appel gagne (T3D.seq), les autres s'arrêtent.
+async function t3dShow(host, id, tier, wait){
+  const n = ++T3D.seq, stale = ()=>n!==T3D.seq || !host.isConnected;
+  if(!t3dUsable()) return false;
+  if(wait) await new Promise(r=>setTimeout(r, wait));
+  if(stale()) return false;
+  let ctx;
+  try{
+    ctx = await t3dContext(); if(stale()) return false;
+    ctx.unlock = null; ctx.flip = 0; ctx.glow.intensity = 0; ctx.drag = ctx.vel = 0; ctx.dragging = false;
+    t3dSetMedal(ctx, id, tier);
+    // compilés par la carte graphique en parallèle : la page reste fluide pendant ce temps
+    if(ctx.renderer.compileAsync) await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise(r=>setTimeout(r, 1500))]);
+  }catch(e){ T3D.failed = true; return false; }
+  if(stale()) return false;
+  host.appendChild(ctx.canvas); ctx.w = 0; t3dResize(ctx);
+  ctx.visible = true; ctx.t0 = performance.now();
+  ctx.renderer.render(ctx.scene, ctx.camera);
+  host.classList.add("live"); t3dStart();
+  return true;
+}
+// La 3D quitte son emplacement : le dessin est déjà revenu dessous.
+function t3dLeave(){ const h = T3D.ctx && T3D.ctx.canvas.parentElement; if(h) h.classList.remove("live"); }
+// Copie fixe de la médaille, pour un écran qui s'en va en glissant (une copie de canvas est vide).
+function t3dStill(from, to){
+  const c = T3D.ctx, a = from.querySelector(".t3d-canvas"), b = to.querySelector(".t3d-canvas"); if(!c || !a || a!==c.canvas || !b || !c.medal || c.canvas._lost) return;
+  try{ c.renderer.render(c.scene, c.camera); b.width = a.width; b.height = a.height; b.getContext("2d").drawImage(a, 0, 0); }catch(e){}
 }
 function t3dResize(ctx){
   const host = ctx.canvas.parentElement; if(!host) return;
@@ -506,28 +465,20 @@ function trophy3dCardHTML(){
     <div class="t3d-info"><span class="t3d-k">${f.d ? "Dernier trophée" : "Ton premier trophée"}</span><b>${esc(m.n)}</b>${f.tier ? `<span>${tierLabel(m, f.tier)}</span>` : ""}</div>
   </button>`;
 }
-async function mountTrophy3D(root){
-  const stage = qs("#t3dStage", root); if(!stage || stage.dataset.mounted) return;
-  stage.dataset.mounted = "1";
-  if(!t3dUsable()) return;         // repli : médaille SVG déjà affichée
-  let ctx;
-  try{ ctx = await t3dContext(); }catch(e){ T3D.failed = true; return; }
-  if(!stage.isConnected || qs(".t3d-full")) return;
+async function mountTrophy3D(root, wait){
+  const stage = qs("#t3dStage", root); if(!stage || qs(".t3d-full")) return;
   const f = t3dFeatured();
-  t3dSetMedal(ctx, f.id, f.tier);
-  stage.appendChild(ctx.canvas); stage.classList.add("live");
-  ctx.w = 0; t3dResize(ctx);
+  if(!await t3dShow(stage, f.id, f.tier, wait==null ? T3D_CALM : wait)) return;
   t3dWatch(stage);
   // premier affichage depuis ce palier : animation de déblocage
   const key = f.id+":"+f.tier;
   if(f.tier && S.meta.t3dSeen!==key){ S.meta.t3dSeen = key; save(); t3dPlayUnlock(); }
-  else t3dStart();
 }
 let t3dIO = null;
 function t3dWatch(el){
   if(!("IntersectionObserver" in window)) return;
   if(t3dIO) t3dIO.disconnect();
-  t3dIO = new IntersectionObserver(es=>{ const c = T3D.ctx; if(!c || qs(".t3d-full")) return; c.visible = es[0].isIntersecting; if(c.visible) t3dStart(); });
+  t3dIO = new IntersectionObserver(es=>{ const c = T3D.ctx; if(!c || qs(".t3d-full")) return; c.visible = es[es.length-1].isIntersecting; if(c.visible) t3dStart(); });
   t3dIO.observe(el);
 }
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ t3dRevive(); t3dStart(); } });
@@ -553,27 +504,23 @@ function t3dDetailHTML(id){
     <div class="t3d-rows">${rows}</div>
     ${p.t ? `<div class="t3d-actions"><button class="btn secondary" data-a="t3dReplay">${icon("repeat")} Revoir le déblocage</button></div>` : ""}`;
 }
-async function showMedalModal(id, fromEl){
+function showMedalModal(id, fromEl){
   if(!t3dUsable()) return showMedalModal2D(id);
-  let ctx;
-  try{ ctx = await t3dContext(); }catch(e){ T3D.failed = true; return showMedalModal2D(id); }
   const m = MEDAL_MAP[id]; if(!m) return;
-  const stage = qs("#t3dStage");
-  const src = (fromEl && (fromEl.querySelector(".medal") || fromEl)) || (stage && stage.contains(ctx.canvas) ? stage : null);
+  const stage = qs("#t3dStage"), src = (fromEl && (fromEl.querySelector(".t3d-stage, .medal") || fromEl)) || stage;
   const from = src ? src.getBoundingClientRect() : null;
-  if(qs(".t3d-full")) qs(".t3d-full").remove();
-  t3dSetMedal(ctx, id, medalTier(m));
-  ctx.detail = id;
-  const full = document.createElement("div"); full.className = "t3d-full";
+  qsa(".t3d-full").forEach(x=>x.remove());
+  const tier = medalTier(m);
+  t3dLeave();
+  const full = document.createElement("div"); full.className = "t3d-full"; full.dataset.id = id;
   full.innerHTML = `<div class="t3d-scrim" data-a="t3dClose"></div>
-    <div class="t3d-panel" role="dialog" aria-label="Détail du trophée" data-tier="${medalTint(m, medalTier(m))}">
+    <div class="t3d-panel" role="dialog" aria-label="Détail du trophée" data-tier="${medalTint(m, tier)}">
       <button class="t3d-x" data-a="t3dClose" aria-label="Fermer">${icon("close")}</button>
-      <div class="t3d-big" id="t3dBig"></div>
+      <div class="t3d-big" id="t3dBig"><div class="t3d-fallback">${medalSVG(m, tier, true)}</div></div>
       <div class="t3d-body">${t3dDetailHTML(id)}</div>
     </div>`;
   document.body.appendChild(full);
   const big = qs("#t3dBig", full);
-  big.appendChild(ctx.canvas); ctx.w = 0; t3dResize(ctx);
   // FLIP : la médaille part de là où on l'a touchée et grandit jusqu'à sa place
   if(from){
     const to = big.getBoundingClientRect();
@@ -584,29 +531,25 @@ async function showMedalModal(id, fromEl){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ full.classList.add("show"); big.style.transition = ""; big.style.transform = ""; }));
   const card = qs(".t3d-card"); if(card) card.classList.add("lifted");
   t3dBindDrag(big);
-  ctx.visible = true; ctx.t0 = performance.now(); t3dStart();
   sfx("seg");
+  const c = T3D.ctx; if(c) c.detail = id;
+  t3dShow(big, id, tier, T3D_CALM).then(ok=>{ if(ok) T3D.ctx.detail = id; });
 }
 function t3dClose(){
-  const full = qs(".t3d-full"), ctx = T3D.ctx; if(!full) return;
+  const full = qs(".t3d-full:not(.closing)"); if(!full) return;
   const big = qs("#t3dBig", full), stage = qs("#t3dStage"), back = T3D.from && T3D.from.isConnected ? T3D.from : stage;
+  T3D.seq++;   // une 3D encore en préparation pour cette fiche n'a plus lieu d'être
+  if(T3D.ctx) T3D.ctx.detail = null;
   if(back && big){
     const to = back.getBoundingClientRect(), from = big.getBoundingClientRect();
     big.style.transform = `translate(${to.left-from.left + (to.width-from.width)/2}px, ${to.top-from.top + (to.height-from.height)/2}px) scale(${Math.max(.15, Math.min(to.width/from.width, to.height/from.height))})`;
   }
   full.classList.remove("show"); full.classList.add("closing");
+  const card = qs(".t3d-card"); if(card) card.classList.remove("lifted");
   setTimeout(()=>{
-    full.remove(); const card = qs(".t3d-card"); if(card) card.classList.remove("lifted");
-    if(ctx){
-      ctx.detail = null;
-      const st = qs("#t3dStage");
-      if(st && st.isConnected){
-        const f = t3dFeatured(); t3dSetMedal(ctx, f.id, f.tier); st.appendChild(ctx.canvas); st.classList.add("live"); st.dataset.mounted = "1"; ctx.w = 0; t3dResize(ctx);
-        // la carte peut être hors de l'écran (fiche ouverte depuis le bas de la liste)
-        const r = st.getBoundingClientRect(); ctx.visible = r.bottom>0 && r.top<innerHeight;
-        if(ctx.visible) t3dStart(); else ctx.renderer.render(ctx.scene, ctx.camera);
-      }
-    }
+    full.remove();
+    // la carte retrouve sa médaille, sauf si une autre fiche a été ouverte entre-temps
+    const st = qs("#t3dStage"); if(st && !qs(".t3d-full")) mountTrophy3D(st.parentNode, 0);
   }, 380);
 }
 function t3dBindDrag(el){
@@ -637,5 +580,4 @@ Object.assign(ACT, {
 });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && qs(".t3d-full")) t3dClose(); });
 
-// (la carte 3D mise en avant vit dans la feuille Trophées du Profil, qui la monte à l'ouverture ;
-// les vignettes 3D des médailles sont posées par l'observateur plus haut, au calme)
+// (la carte 3D mise en avant vit dans la feuille Trophées du Profil, qui la monte à l'ouverture ;)

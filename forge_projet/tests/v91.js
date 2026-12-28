@@ -19,5 +19,5 @@ const path = require('path'), { chromium } = require('playwright'), APP = 'file:
     for (let i = 0; i < 2; i++) { await p.evaluate(() => document.querySelector('#focusRegion .validate').click()); await wait(i ? 3500 : 200); if (!i) { await p.evaluate(() => document.querySelector('.sx-skip').click()); await wait(300); } }
     await lu('fin de séance'); await c.close(); };
   await Promise.all([run('light', false), run('light', true), run('dark', true)]);
-  await b.close(); process.exit(bad ? 1 : 0);
+  console.log(bad ? 'ERRORS: ' + bad : '=== NO ERRORS ==='); await b.close(); process.exit(bad ? 1 : 0);
 })();

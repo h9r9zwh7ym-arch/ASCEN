@@ -86,9 +86,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     S.draft.exos.forEach(e => e.sets.forEach(s => { s.done = true; })); stopRestTimer();
     const id = S.draft.id; ACT.finishSession(); ACT.finishSession(); finalizeSession(); ACT.validateSet({ exi: '0' });
     await new Promise(r => setTimeout(r, 300)); const s = S.sessions.find(x => x.id === id);
-    return { n: S.sessions.filter(x => x.id === id).length, dur: s && s.durationSec, hold: T3D.holdUntil > performance.now() }; });
+    return { n: S.sessions.filter(x => x.id === id).length, dur: s && s.durationSec, trois: !!window.FORGE_THREE }; });
   log('Finish:', JSON.stringify(fin));
-  if (fin.n !== 1 || !(fin.dur >= 3600 && fin.dur <= 3700) || !fin.hold) fail('fin de séance : double appui, séance oubliée, vignettes 3D après les animations');
+  if (fin.n !== 1 || !(fin.dur >= 3600 && fin.dur <= 3700) || fin.trois) fail('fin de séance : double appui, séance oubliée, aucun moteur 3D pendant les animations');
   await wait(2500); await shot('01_finish');
   await page.evaluate(() => closeSheet()); await wait(500);
 

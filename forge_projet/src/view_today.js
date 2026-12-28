@@ -244,7 +244,7 @@ function pendingDaysLabel(){ return (S.custom.pendingDays||[]).slice().sort().ma
 SORTS.custom = (i, j)=>ACT.customMove({ idx:i, d:j-i });
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?
 function customTpl(){ return S.custom.tplId && S.templates.find(x=>x.id===S.custom.tplId) || null; }
-const exoSig = list=>JSON.stringify(list.map(e=>[e.exoId, e.sets]));
+const exoSig = list=>JSON.stringify(list.map(e=>e.w>0 ? [e.exoId, e.sets, e.w] : [e.exoId, e.sets]));
 function customDiffers(t){ return !!t && exoSig(t.exos)!==exoSig(S.custom.exos); }
 function saveRowHTML(){
   // déjà dans Mes séances : le choix (aujourd'hui seulement ou aussi les prochaines fois) se fait à « OK »
@@ -256,10 +256,7 @@ function saveRowHTML(){
 function customPaneHTML(){
   const rows = S.custom.exos.map((e,i)=>{
     const def = EXO_MAP[e.exoId]; if(!def) return "";
-    const actions = `<div class="mini-step">
-        <button aria-label="Moins de séries" data-a="customSets" data-idx="${i}" data-d="-1">−</button><span>${e.sets}×</span><button aria-label="Plus de séries" data-a="customSets" data-idx="${i}" data-d="1">+</button>
-      </div>
-      <button class="icon-btn" aria-label="Retirer ${esc(def.n)}" data-a="customRemove" data-idx="${i}">${icon("close")}</button>`;
+    const actions = `<button class="icon-btn" aria-label="Retirer ${esc(def.n)}" data-a="customRemove" data-idx="${i}">${icon("close")}</button>${planCtlHTML(e, i, "customSets", "customLoad", "idx")}`;
     return exoRowHTML(def, `${catLabel(def)} · ${MUSCLE_MAP[def.muscles[0]].n}`, i, actions, e.app);
   }).join("");
   freshIds = new Set();
@@ -597,7 +594,7 @@ Object.assign(ACT, {
       return actionSheet({ label:"Garder les modifications", msg:`Tu as modifié « ${esc(t.n)} ». Ces changements valent :`,
         actions:[{ t:"Pour aujourd'hui seulement", run:()=>{ S.custom.oneOff = exoSig(S.custom.exos); save(); ACT.heroEditDone(); } },
           { t:"Aussi pour les prochaines fois", run:()=>{
-            t.exos = S.custom.exos.map(e=>({ exoId:e.exoId, sets:e.sets })); delete S.custom.oneOff; save();
+            t.exos = S.custom.exos.map(planExo); delete S.custom.oneOff; save();
             ACT.heroEditDone();
             toast(`« ${t.n} » mise à jour dans Mes séances`, "check"); } }],
         cancel:"Annuler les modifications", cancelA:"heroRevert", cancelDanger:true });
@@ -873,6 +870,7 @@ Object.assign(ACT, {
     e.sets = Math.max(1, Math.min(10, e.sets+parseInt(d.d,10)));
     changed();
   },
+  customLoad(d){ planLoad(S.custom.exos[+d.idx], +d.d); sfx("step", +d.d>0); changed(); },
   customRemove(d, el){
     const row = el && el.closest(".row");
     if(row && row.classList.contains("leaving")) return;   // double toucher : une seule ligne retirée
@@ -904,7 +902,7 @@ Object.assign(ACT, {
   },
   saveTemplateOpen(){
     // « Ma séance » s'enregistre via l'éditeur, pré-rempli (et relié à sa séance si elle en vient)
-    openTplEditor(S.custom.tplId || null, { n:S.custom.name||"", exos:S.custom.exos.map(e=>({ exoId:e.exoId, sets:e.sets })), fromCustom:true, lite:true,
+    openTplEditor(S.custom.tplId || null, { n:S.custom.name||"", exos:S.custom.exos.map(planExo), fromCustom:true, lite:true,
       ...(S.custom.tplId ? {} : { days:(S.custom.pendingDays||[]).slice() }) });
   },
 

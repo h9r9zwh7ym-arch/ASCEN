@@ -58,5 +58,5 @@ const { chromium } = require('playwright');
   const p2 = await b.newPage({ reducedMotion: 'reduce' }); await p2.goto('file://' + file); await p2.waitForFunction(() => typeof exoAnimSVG === 'function');
   ok(await p2.evaluate(() => !/<animate/.test(exoAnimSVG(EXO_MAP.squat_pdc))), 'mouvement réduit : silhouette figée');
   ok(!errs.length, 'aucune erreur', errs[0]);
-  await b.close(); process.exit(bad ? 1 : 0);
+  console.log(bad ? 'ERRORS: ' + bad : '=== NO ERRORS ==='); await b.close(); process.exit(bad ? 1 : 0);
 })();

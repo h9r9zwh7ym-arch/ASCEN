@@ -1,8 +1,8 @@
 // Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.2.0 : glisser moins sensible, plus de saisie au clavier ; exercice tenu : règle des secondes à la place du − / +
-// (chiffre blanc), « S'arrêter » enregistre le temps tenu, rappelé et adapté la fois suivante ; ressenti
-// Difficile / Moyen / Facile ; plus de faux « Record » (1RM exact) ; carte d'ascension de fin simplifiée.
+// (chiffre blanc), « S'arrêter » enregistre le temps tenu, rappelé et adapté la fois suivante ;
+// plus de question sur le ressenti (2.22.0) ; plus de faux « Record » (1RM exact) ; carte d'ascension de fin simplifiée.
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
 const OUT = path.join(OUT_ROOT, 'v69'); fs.mkdirSync(OUT, { recursive: true });
 const APP = 'file://' + path.resolve(process.argv[2]);
@@ -49,9 +49,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { hold.phase = 'hold'; hold.t0 = Date.now() - 32200; refreshFocusRegion(); }); await page.waitForTimeout(300);
   const stopTxt = await page.evaluate(() => document.querySelector('[data-a="holdStop"]').textContent.trim());
   await page.evaluate(() => ACT.holdStop()); await page.waitForTimeout(500);
-  const st = await page.evaluate(() => { const s = S.draft.exos[0].sets[0]; return { reps: s.reps, goal: s.goal, opts: [...document.querySelectorAll('.ef-opts button')].map(b => b.textContent) }; });
+  const st = await page.evaluate(() => { const s = S.draft.exos[0].sets[0]; return { reps: s.reps, goal: s.goal, opts: document.querySelectorAll('.ef-opts').length }; });
   log('Arrêt :', stopTxt, JSON.stringify(st)); if (stopTxt !== "S'arrêter" || ![32, 33].includes(st.reps) || st.goal !== 45) fail('arrêt avant la fin enregistré');
-  if (st.opts.join('/') !== 'Difficile/Moyen/Facile') fail('ressenti Difficile / Moyen / Facile');
+  if (st.opts) fail('plus de question sur le ressenti (2.22.0)');
   // enregistrement compact : la durée visée survit au rechargement
   const packed = await page.evaluate(() => { const s = { id: 'z', date: todayISO(), exos: [{ exoId: 'planche', sets: [{ reps: 32, goal: 45, done: true }] }] }; return unpackSession(JSON.parse(JSON.stringify(packSession(compactSession(s))))).exos[0].sets[0]; });
   if (packed.goal !== 45) fail('durée visée gardée dans le stockage');

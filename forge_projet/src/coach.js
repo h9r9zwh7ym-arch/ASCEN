@@ -111,16 +111,16 @@ function coachProfile_raw(){
 }
 
 // ---------- séances construites dans l'ordre : chaque exercice connaît la fatigue de ceux d'avant ----------
-// list : [[exo, séries?]]
+// list : [[exo, séries?, charge choisie?]]
 function entriesInOrder(list){
   const out = [];
-  list.forEach(([exo, n])=>{ out.push(entryAt(out, exo, out.length, n)); });
+  list.forEach(([exo, n, w])=>{ out.push(entryAt(out, exo, out.length, n, w)); });
   return out;
 }
 // entrée pour l'exercice exo placé en position idx parmi exos (séries prévues des précédents)
-function entryAt(exos, exo, idx, n){
+function entryAt(exos, exo, idx, n, w){
   const tmp = { exos: exos.slice(0, idx).concat([{ exoId:exo.id, sets:[] }]) };
-  return sessionEntryFor(exo, n, isStretch(exo) ? 0 : preFatigue(tmp, idx, true));
+  return sessionEntryFor(exo, n, isStretch(exo) ? 0 : preFatigue(tmp, idx, true), w);
 }
 
 // « à battre » en séance : plus fatigué que la dernière fois (exercice placé plus tard, muscle déjà

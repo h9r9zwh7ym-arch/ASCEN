@@ -17,7 +17,7 @@ function defaultState(){
     sessions: [],
     draft: null,
     custom: { exos:[] },   // « Ma séance » : [{exoId, sets}]
-    templates: [],         // modèles enregistrés : [{id, n, exos:[{exoId, sets}]}]
+    templates: [],         // modèles enregistrés : [{id, n, exos:[{exoId, sets, w?}]}] ; w : charge choisie (absente : l'app choisit)
     importedProgram: [],
     challenges: [],         // défis [{id, start:"AAAA-MM-JJ", doneAt?, missedAt?}] (challenges.js)
     targets: [],            // objectifs chiffrés [{id, exoId, kind:"reps"|"kg"|"sec", value, start, createdAt, doneAt}]
@@ -336,7 +336,8 @@ function normalizeState(parsed){
     // séances enregistrées, Ma séance, séance en cours : seulement des exercices connus ; un doublon
     // fusionné (4.0) passe sur l'exercice gardé, sans apparaître deux fois dans la même séance
     const plan = list=>{ const seen = new Set();
-      return list.filter(known).map(ex=>EXO_MERGED[ex.exoId] ? Object.assign({}, ex, { exoId:EXO_MERGED[ex.exoId] }) : ex).filter(ex=>!seen.has(ex.exoId) && seen.add(ex.exoId)); };
+      return list.filter(known).map(ex=>EXO_MERGED[ex.exoId] ? Object.assign({}, ex, { exoId:EXO_MERGED[ex.exoId] }) : ex).filter(ex=>!seen.has(ex.exoId) && seen.add(ex.exoId))
+        .map(ex=>{ if(ex.w===undefined) return ex; const { w, ...o } = ex; return typeof w==="number" && w>0 && w<=500 ? { ...o, w } : o; }); };
     merged.templates = (Array.isArray(parsed.templates)?parsed.templates:[]).filter(t=>t && t.id && Array.isArray(t.exos))
       .map(t=>Object.assign({}, t, { n:String(t.n||"Séance"), days:Array.isArray(t.days)?t.days.filter(x=>x>=0 && x<=6):[], exos:plan(t.exos) }));
     merged.custom.exos = plan(Array.isArray(merged.custom.exos)?merged.custom.exos:[]);

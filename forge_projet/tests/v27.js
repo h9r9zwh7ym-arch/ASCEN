@@ -35,15 +35,14 @@ const OUT = path.join(OUT_ROOT, 'v27'); fs.mkdirSync(OUT, { recursive: true });
   // opacité : vue de dos, le centre est plein (pas de transparence)
   const backPx = await page.evaluate(() => { const c = T3D.ctx; c.running = false; c.medal.rotation.set(0, Math.PI, 0); c.renderer.render(c.scene, c.camera); const g = c.renderer.getContext(); const px = new Uint8Array(4); g.readPixels(g.drawingBufferWidth >> 1, g.drawingBufferHeight >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); t3dStart(); return Array.from(px); });
   log('Back center pixel:', JSON.stringify(backPx)); if (backPx[3] < 250) fail('dos transparent');
-  // vignettes 3D de la grille (dessinées quand elles approchent de l'écran ; la grille est sous les objectifs et les défis)
+  // la grille montre les médailles dessinées (2.23.0 : plus de vignettes 3D qui remplacent le dessin sous les yeux)
   await page.click('.trophies-body [data-a="allMedals"]'); await wait(1200);   // la grille complète : feuille « Tous les trophées »
   await page.evaluate(() => { const g = document.querySelector('.medal-grid'); if (g) g.scrollIntoView({ block: 'start' }); });
-  await page.waitForFunction(() => document.querySelectorAll('.medal.m3d-on img.medal-3d').length >= 5, null, { timeout: 60000 }).catch(() => {});
-  const thumbs = await page.evaluate(() => document.querySelectorAll('.medal.m3d-on img.medal-3d').length); log('3D thumbnails shown:', thumbs);
-  if (thumbs < 5) fail('vignettes 3D');
+  const thumbs = await page.evaluate(() => ({ svg: document.querySelectorAll('.medal-grid .medal-svg').length, img: document.querySelectorAll('img.medal-3d').length })); log('Grid medals:', JSON.stringify(thumbs));
+  if (thumbs.svg < 5 || thumbs.img) fail('grille : médailles dessinées, stables');
   await page.evaluate(() => document.querySelectorAll('.medal-grid')[0].scrollIntoView({ block: 'start' })); await wait(2500); await shot('03_grid_3d');
   // fiche détaillée depuis la grille (Records, or)
-  await page.click('.medal-card[data-id="prs"]'); await page.waitForSelector('.t3d-full.show', { timeout: 15000 }); await wait(700); await shot('04_detail_prs');
+  await page.click('.medal-card[data-id="prs"]'); await page.waitForSelector('#t3dBig.live', { timeout: 15000 }); await wait(700); await shot('04_detail_prs');
   const det = await page.evaluate(() => ({ name: document.querySelector('.t3d-name').textContent, id: T3D.ctx.id, tier: T3D.ctx.tier, rows: document.querySelectorAll('.t3d-row').length, inBig: !!document.querySelector('#t3dBig canvas') }));
   log('Detail:', JSON.stringify(det)); if (det.id !== 'prs' || det.tier !== 3 || det.rows !== 4 || !det.inBig) fail('fiche 3D du trophée');
   // rotation au doigt
@@ -70,11 +69,11 @@ const OUT = path.join(OUT_ROOT, 'v27'); fs.mkdirSync(OUT, { recursive: true });
   if (await page.evaluate(() => !!document.querySelector('.t3d-full'))) fail('fermeture');
   // secret non découvert : indice
   await page.evaluate(() => document.querySelector('.secret-card:not(.found)').scrollIntoView({ block: 'center' })); await wait(600);
-  await page.click('.secret-card:not(.found)'); await page.waitForSelector('.t3d-full.show', { timeout: 15000 }); await wait(700); await shot('07_secret_locked');
+  await page.click('.secret-card:not(.found)'); await page.waitForSelector('#t3dBig.live', { timeout: 15000 }); await wait(700); await shot('07_secret_locked');
   const hint = await page.$eval('.t3d-desc', e => e.textContent); log('Secret hint:', hint); if (!/^Indice/.test(hint)) fail('indice du secret');
   await page.keyboard.press('Escape'); await wait(700);
   // « Retour » : la feuille Trophées revient, la médaille 3D reprend sa place dans la carte mise en avant
-  await page.click('#overlay .te-cancel'); await wait(900);
+  await page.click('#overlay .te-cancel'); await page.waitForSelector('#t3dStage.live', { timeout: 15000 }); await wait(300);
   // la carte mise en avant montre le dernier palier gagné (un palier gagné en cours de test la change, à raison)
   const back = await page.evaluate(() => ({ closed: !document.querySelector('.t3d-full'), inCard: !!document.querySelector('#t3dStage canvas'), id: T3D.ctx.id, featured: t3dFeatured().id }));
   log('Back & canvas on featured:', JSON.stringify(back)); if (!back.closed || !back.inCard || back.id !== back.featured) fail('retour à la carte mise en avant');
@@ -83,7 +82,7 @@ const OUT = path.join(OUT_ROOT, 'v27'); fs.mkdirSync(OUT, { recursive: true });
   const idle = await page.evaluate(() => T3D.ctx.running); log('Render loop running when scrolled away:', idle);
   if (idle) fail('boucle de rendu active hors écran');
   // changement d'onglet et retour : un seul canvas vivant
-  await page.evaluate(() => { closeSheet(); switchTab('today'); }); await wait(600); await page.evaluate(() => { switchTab('profil'); ACT.openTrophies(); }); await wait(900);
+  await page.evaluate(() => { closeSheet(); switchTab('today'); }); await wait(600); await page.evaluate(() => { switchTab('profil'); ACT.openTrophies(); }); await page.waitForSelector('#t3dStage.live', { timeout: 15000 }); await wait(300);
   const reuse = await page.evaluate(() => ({ canvases: document.querySelectorAll('canvas.t3d-canvas').length, live: !!document.querySelector('#t3dStage.live') }));
   log('After tab round-trip:', JSON.stringify(reuse)); if (reuse.canvases !== 1 || !reuse.live) fail('réutilisation du contexte');
   // rien de stocké : vignettes en mémoire seulement

@@ -506,13 +506,22 @@ function engineSearch(n, pool, avoid, typeId){
   const ref = tailorRefine(spec, pool, best, ctx, base);
   return { exos:tailorOrder(spec, ref.exos), tries:ENGINE_TRIES, refined:ref.tested, ms:Math.max(1, Math.round(performance.now() - t0)), spec, ctx };
 }
-function sessionEntryFor(exo, setsN, pre){
+// charge choisie dans la séance enregistrée (w) : elle remplace celle que l'app propose. Les répétitions suivent :
+// même charge que la dernière fois, une de plus ; plus lourd, le bas de la fourchette ; plus léger, le milieu.
+function fixLoad(exo, sug, w, dl){
+  if(!(w>0) || !loadableTypeOf(exo) || sug.weight===w) return sug;
+  const [last] = recentPerformances(exo.id, 1), [a, b] = sug.targetReps, done = last ? last.exo.sets.filter(s=>s.done) : [], lw = Math.max(0, ...done.map(s=>s.weight||0));
+  const at = i=>(done[Math.min(i, done.length-1)]||{}).reps||a;
+  const reps = dl || !lw ? sug.reps : sug.reps.map((_, i)=>w===lw ? Math.min(b+4, at(i)+1) : w>lw ? a : Math.round((a+b)/2));
+  return Object.assign({}, sug, { weight:w, reps, note:dl ? sug.note : null, harder:null });
+}
+function sessionEntryFor(exo, setsN, pre, w){
   // semaine allégée : environ 40 % de séries en moins (3 → 2, 5 → 3), jamais moins de 2
   const dl = typeof deloadActive==="function" && deloadActive() && !isStretch(exo);
   const n0 = setsN || exo.sets, n = dl ? Math.max(2, Math.min(n0, Math.round(n0*.6))) : n0;
-  const sug = suggestForExo(exo, n, dl, pre);
+  const sug = fixLoad(exo, suggestForExo(exo, n, dl, pre), w, dl);
   const e = { exoId:exo.id, targetSets:n, targetReps:sug.targetReps, note:sug.note, sets:buildSetsFor(Object.assign({},exo,{sets:n}),sug) };
-  if(kgType(exo) && sug.weight>0) e.pw = sug.weight;   // charge proposée (apprentissage du rythme)
+  if(kgType(exo) && sug.weight>0 && !(w>0)) e.pw = sug.weight;   // charge proposée (apprentissage du rythme)
   if(sug.harder) e.harder = sug.harder;
   if(dl) e.deload = true;
   return e;
@@ -572,7 +581,7 @@ function buildExpressSession(){
 function buildCustomSession(entries, name){
   return {
     id: uid(), date: todayISO(), source:"custom", name: name||null, startedAt:null, completedAt:null,
-    exos: entriesInOrder(entries.filter(e=>EXO_MAP[e.exoId]).map(e=>[EXO_MAP[e.exoId], e.sets]))
+    exos: entriesInOrder(entries.filter(e=>EXO_MAP[e.exoId]).map(e=>[EXO_MAP[e.exoId], e.sets, e.w]))
   };
 }
 

@@ -223,12 +223,12 @@ function rollText(el, from, to, dir){
 // tous les petits − / + de l'app : la valeur est relevée avant l'action, puis roule vers la nouvelle
 document.addEventListener("click", e=>{
   const btn = e.target.closest && e.target.closest(".mini-step button[data-a]"); if(!btn || btn.disabled) return;
-  const box = btn.closest(".mini-step"), span = box && box.querySelector("span"); if(!span) return;
+  const box = btn.closest(".mini-step"), num = b=>{ const s = b && b.querySelector("span"); return s && (s.querySelector("b") || s); }, span = num(box); if(!span) return;   // « <b>12</b> kg » : seul le chiffre roule
   const keys = ["a","i","exi","si","f","k","id"].filter(k=>btn.dataset[k]!=null).map(k=>`[data-${k}="${CSS.escape(btn.dataset[k])}"]`).join("");
   const from = rollVal(span), dir = +btn.dataset.d || 1;
   requestAnimationFrame(()=>{
     // l'écran a pu être redessiné : on retrouve le même compteur par son bouton
-    const b2 = document.querySelector(`.mini-step button${keys}`), s2 = b2 && b2.closest(".mini-step").querySelector("span");
-    const now = s2 && rollVal(s2); if(s2 && now!==from) rollText(s2, from, now, dir);
+    const b2 = document.querySelector(`.mini-step button${keys}`), s2 = b2 && num(b2.closest(".mini-step"));
+    const now = s2 && rollVal(s2); if(s2 && now!==from && s2.tagName===span.tagName) rollText(s2, from, now, dir);
   });
 }, true);

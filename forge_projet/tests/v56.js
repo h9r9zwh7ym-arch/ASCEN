@@ -29,7 +29,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 1. carte du jour (2.16.0) : titre, durée, mouvements en images, « Commencer » ; la liste est dans sa feuille
   const hero = await page.evaluate(() => { const h = document.querySelector('#v-today .hero');
     return { k: (h.querySelector('.hero-eyebrow, .hero-tag') || {}).textContent || '', t: h.querySelector('.hero-title').textContent, meta: h.querySelector('.hero-meta').textContent, pics: h.querySelectorAll('.hero-pics > *').length,
-      rows: h.querySelectorAll('.hl-row').length, btns: h.querySelectorAll('button').length, go: h.querySelector('.hero-go').textContent.trim(), pills: !!document.querySelector('#v-today .stat-pills') }; });
+      rows: h.querySelectorAll('.hl-row').length, btns: h.querySelectorAll('button:not(.hero-tip)').length, go: h.querySelector('.hero-go').textContent.trim(), pills: !!document.querySelector('#v-today .stat-pills') }; });
   log('Hero:', JSON.stringify(hero)); await shot('01_home');
   if (hero.k || hero.t !== 'Haut du corps' || !/^5 exercices, environ \d+ min$/.test(hero.meta) || hero.pics !== 5 || hero.rows || hero.btns !== 2 || hero.go !== 'Commencer' || hero.pills) fail('carte du jour');
   await page.click('.hero .hero-hd'); await wait(600);
