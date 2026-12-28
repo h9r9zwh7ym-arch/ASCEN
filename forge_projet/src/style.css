@@ -3070,3 +3070,4 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .mini-step:not(.pl-ctl *,.fm-sets *) button{width:34px;height:32px}
 .tier-tag{padding:2px 9px;border-radius:10px;margin-left:4px;font-weight:600;box-shadow:none}
 .row .mc-bar{margin-left:0;margin-right:0}
+@media (max-width:350px){.mini-step:not(.pl-ctl *,.fm-sets *) button{width:28px}}
