@@ -26,5 +26,5 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(/45\s?s$/.test(t.a), 'la dernière fois : 45 s, avec l\'unité', t.a);
   ok(/estimée depuis tes débuts/.test(t.l || ''), 'le pourcentage dit qu\'il est estimé', t.l);
   ok(!errs.length, 'aucune erreur', errs[0]);
-  await b.close(); console.log('ERRORS:', bad); process.exit(bad ? 1 : 0);
+  await b.close(); console.log(bad ? 'ERRORS: ' + bad : '=== NO ERRORS ==='); process.exit(bad ? 1 : 0);
 })();

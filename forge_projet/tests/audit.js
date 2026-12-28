@@ -63,7 +63,7 @@ const W = +(process.env.W || 375), DARK = process.env.DARK === '1', wk = process
     if (r.length) issues.push(`--- ${label}\n  ` + r.slice(0, 14).join('\n  '));
     await page.screenshot({ path: `${OUT}/${W}${DARK ? 'd' : ''}_${label}.png` });
   };
-  const close = async () => { const c = await page.$('#overlay.open .sheet-hd [data-a="closesheet"]') || await page.$('#overlay.open .center-modal [data-a="closesheet"]'); if (c) await c.click(); else await page.evaluate(() => closeSheet()); await wait(450); };
+  const close = async () => { const c = await page.$('#overlay.open .sheet-hd [data-a="closesheet"]') || await page.$('#overlay.open .center-modal:not(.pop-menu) [data-a="closesheet"]'); if (await page.$('#overlay.open .pop-menu')) await page.mouse.click(20, await page.evaluate(() => innerHeight - 60)); else if (c) await c.click(); else await page.evaluate(() => closeSheet()); await wait(450); };
   const act = (a, d = {}) => page.evaluate(([a, d]) => ACT[a](d, document.querySelector(`[data-a="${a}"]`)), [a, d]);
 
   await audit('today_custom');

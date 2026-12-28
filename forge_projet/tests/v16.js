@@ -54,7 +54,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.click('.fc-menu'); await wait(350);
   log('Menu items:', await page.$$eval('.menu-list button', e => e.map(x => x.textContent.trim())));
   await shot('05_menu');
-  await page.click('.center-modal [data-a="closesheet"]'); await wait(350);
+  await page.mouse.click(30, 780); await wait(350);
   for (let i=0;i<4 && !(await page.$('.cel-page'));i++){ const v = await page.$('[data-a="validateSet"]'); if (v) await v.click(); else if (await page.$('[data-a="holdStart"]')) { await page.click('.fc-menu'); await wait(400); await page.click('#overlay [data-a="validateSet"]'); await wait(300); } await wait(200); const sk = await page.$('.focus-card [data-a="restSkip"]'); if (sk){ await sk.click(); await wait(150);} }
   await wait(600);
   // 2.3 : plus de carte « Séance complète » ni de bouton à toucher : la séance se termine toute seule
