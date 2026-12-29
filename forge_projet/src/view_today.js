@@ -197,7 +197,7 @@ function templatesHTML(){
   return `${S.templates.length ? `<div class="group">${S.templates.map(t=>`<button class="row tap tpl-row" data-a="tplOpenEditor" data-id="${t.id}">${tplIcon(t)}<span class="grow"><span class="t">${esc(t.n)}</span><span class="s">${tplMeta(t)}</span></span><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`
     : `<p class="tpl-none">Prépare une séance une fois, elle t'attendra à l'accueil.</p>`}
     <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${tplWizHTML()}</div>
-    <div class="group">${swRow("Séances créées par l'app", appPicksOn(), "toggleAppPicks")}</div>`;
+    <div class="group">${swRow("Séances créées par l'app", appPicksOn(), "toggleAppPicks")}${swRow("Aide pour finir la semaine", finOn(), "toggleFinWeek")}</div>`;
 }
 
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?

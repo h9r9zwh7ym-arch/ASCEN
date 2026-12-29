@@ -281,8 +281,9 @@ const SFX = {
   medal(){ if(sample("medal", 1, 0, .4, 0, 1)) return;
     [NT.G5, NT.C6, NT.E6, NT.G6].forEach((f,i)=>bell(f, i*0.09, 0.9, 0.12)); tone(NT.C5, 0.27, 1.1, { gain:0.06, type:"triangle", att:0.04, wet:1 }); },
   count(){ if(SMP.lame) return mallet(NT.A5, 0, .2, .42); tone(NT.A5, 0, 0.16, { gain:0.42, type:"triangle" }); tone(NT.A5*2, 0, 0.08, { gain:0.14 }); }, // net : les chiffres se suivent vite
-  go(){ if(sample("go", 1, 0, .2, 0, 1)) return;
-    whoosh(0, 0.5, 400, 4000, 0.16); [NT.C5, NT.G5, NT.C6, NT.E6].forEach((f,i)=>tone(f, 0.05+i*0.03, 0.9, { gain:0.1, type:"triangle", att:0.02, wet:1 })); },
+  // départ : un souffle grave qui monte, sur ré et sol. Ni cloche ni accord posé : ça lance, ça ne conclut pas
+  go(){ whoosh(0, 0.5, 350, 2400, 0.05);
+    if(!sample("go", NT.G5/2/415.3, 0, .2, 0, 0)) [NT.D5/2, NT.G5/2].forEach(f=>tone(f, 0, 0.6, { gain:0.08, att:0.12 })); },
   restTick(){ if(SMP.lame) return mallet(NT.E5, 0, .2, .32); tone(NT.E5, 0, 0.12, { gain:0.28 }); tok(0, 330, 0.5); },
   restEnd(){ if(sample("rest", 1, 0, .5, 0, 1)) return;
     mallet(NT.A5, 0, .6, .34); mallet(NT.E6, .14, .7, .3); bell(NT.A5, 0, 1.2, .09); bell(NT.E6, .14, 1.2, .08); },

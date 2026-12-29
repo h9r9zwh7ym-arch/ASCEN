@@ -32,7 +32,7 @@ function finScore(d, n, open){
 // base : la séance à compléter ; sans elle, une séance à part. Rend { list:[{ exoId, sets, more, fin }], muscles, min } ou null.
 // more : séries en plus sur un exercice déjà dans la séance ; fin : le muscle visé
 function finPlan(base, tplId){
-  if(!appPicksOn() || !S.sessions.length || deloadActive()) return null;
+  if(!finOn() || !S.sessions.length || deloadActive()) return null;
   const alone = !base, cur = base||[], { have, need, mine } = finState(cur, tplId), tired = finTired(), emph = S.goals.emphasis||{};
   const pool = engineExos(), used = new Set(cur.map(e=>e.exoId)), fams = new Set(cur.map(e=>EXO_MAP[e.exoId]).filter(Boolean).map(exoFamily));
   const max = alone ? sessionSize() : FIN_ADD, cap = alone ? Infinity : FIN_MIN, list = [], muscles = [], none = new Set(tired); let min = 0;
@@ -67,7 +67,7 @@ const finWhy = m=>`pour ${leMuscle(m)}`;
 const finTxt = x=>x.fin ? `${nb(x.sets, "série")}, ${finWhy(x.fin)}` : x.finN>0 && x.sets>x.finN ? `${nb(x.sets, "série")}, dont ${x.finN} ${finWhy(x.finM)}` : "";
 // des cercles restent ouverts, mais leurs muscles viennent de travailler : le dire plutôt que ne rien montrer
 function finNote(base, tplId){
-  if(!appPicksOn() || !S.sessions.length || deloadActive()) return "";
+  if(!finOn() || !S.sessions.length || deloadActive()) return "";
   const { have, need, mine } = finState(base||[], tplId), tired = finTired(), l = mine.map(z=>z.id).filter(m=>need[m]-have[m]>.25 && tired.has(m));
   return !l.length ? "" : l.length>3 ? `Pour finir la semaine, ${l.length} muscles récupèrent encore.` : `Pour finir la semaine : ${listFr(l.map(leMuscle))} ${l.length>1 || l[0]!=="dos" ? "récupèrent" : "récupère"} encore.`;
 }

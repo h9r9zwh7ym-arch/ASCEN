@@ -674,6 +674,10 @@ Object.assign(ACT, {
     if(wiz && !S.settings.appPicks) wiz.remove(); else if(!wiz && add) add.insertAdjacentHTML("afterend", tplWizHTML());
     changed(); renderView("today");
   },
+  toggleFinWeek(d, el){
+    S.settings.finWeek = !finOn(); el.classList.toggle("on", S.settings.finWeek); el.setAttribute("aria-checked", S.settings.finWeek);
+    changed(); renderView("today");
+  },
   toggleWarmup(d, el){
     S.settings.warmup = !S.settings.warmup; el.classList.toggle("on", S.settings.warmup); el.setAttribute("aria-checked", S.settings.warmup); save(); sfx("toggle", S.settings.warmup);
   },

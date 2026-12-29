@@ -90,8 +90,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.sheet [data-a="toggleAppPicks"]'); await wait(300); await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('.tabbtn[data-id="today"]'); await wait(500);
   const after = { n: await suggested(), set: await page.evaluate(() => S.settings.appPicks) }; await wait(500);
+  // 2.33.0 : l'aide pour finir la semaine reste, elle a son propre interrupteur
+  await page.evaluate(() => { S.settings.finWeek = false; save(); }); after.sans = await suggested(); await page.evaluate(() => { S.settings.finWeek = true; save(); }); await wait(500);
   log('App picks:', before, '→', JSON.stringify(after));
-  if (before !== 3 || after.n || after.set !== false) fail('suggestions de l\'app désactivables');
+  if (before !== 3 || after.n !== 1 || after.sans || after.set !== false) fail('suggestions de l\'app désactivables');
   await page.evaluate(() => { S.custom = { exos: [] }; save(); renderView('today'); }); await wait(400); await shot('07_home_no_picks');
 
   await browser.close();

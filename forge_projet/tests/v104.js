@@ -36,7 +36,7 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
     S.prefs.excluded = ['curl_marteau']; save(); o.excl = !has('curl_marteau'); S.prefs.excluded = [];
     S.goals.emphasis = { biceps: 'eviter' }; save(); o.avoid = !biceps(); S.goals.emphasis = { mollets: 'prioriser' }; save(); o.top = finPlan(S.custom.exos, 'T').list.some(x => x.fin === 'mollets'); S.goals.emphasis = {};
     S.sessions.push({ id: 'hier', date: '2026-12-16', durationSec: 600, exos: [{ exoId: 'curl_marteau', sets: [{ reps: 10, weight: 10, done: true }] }] }); save(); o.rest = !biceps(); S.sessions.pop(); save();
-    S.settings.appPicks = false; save(); o.off = finPlan(null) === null; S.settings.appPicks = true; save(); return o; });
+    S.settings.finWeek = false; save(); o.off = finPlan(null) === null; S.settings.finWeek = true; S.settings.appPicks = false; save(); o.sansApp = !!finPlan(null) && !!finPlan(S.custom.exos, 'T'); S.settings.appPicks = true; save(); return o; });
   for (const k in rules) ok(rules[k], 'règle ' + k);
 
   // ---- ajouter à la séance ----
@@ -72,6 +72,15 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
   await ev(() => { S.sessions[S.sessions.length - 1].exos = ['dc_haltere', 'rowing_uni_haltere', 'squat_gobelet', 'curl_marteau'].map(exoId => ({ exoId, sets: [{ reps: 10, weight: 10, done: true }] })); S.goals.emphasis = Object.fromEntries(VOL_GROUPS.map(([id]) => [id, ['dos', 'biceps'].includes(id) ? 'normal' : 'eviter'])); save(); ACT.chooseSession(); }); await w(700); await shot('recupere');
   ok(await ev(() => !document.querySelector('.cs-body [data-a="finSession"]') && document.querySelector('.fin-note').textContent) === 'Pour finir la semaine : le dos et les biceps récupèrent encore.', 'muscles qui récupèrent : c\'est dit');
   await ev(() => { closeSheet(); S.sessions.length = __n; S.goals.emphasis = {}; save(); }); await w(500);
+
+  // ---- sans les séances de l'app : l'aide reste, avec son propre interrupteur ----
+  const seen = async () => { await ev(() => ACT.chooseSession()); await w(600); const c = await ev(() => document.querySelector('.cs-body').innerText); await ev(() => closeSheet()); await w(500); await ev(() => ACT.heroEdit()); await w(700); const m = await ev(() => ({ rows: document.querySelectorAll('.fin-rows .row').length, fill: !!document.querySelector('#overlay [data-a="tplEdFill"]') })); await ev(() => closeSheet()); await w(500); return { fin: /Finir la semaine/.test(c), app: /express|sur mesure|Laisse l'app/.test(c), ...m }; };
+  const was = await ev(() => { const c = { name: S.custom.name, n: S.custom.exos.length, plan: !!finPlan(S.custom.exos) }; window.__c = S.custom; S.custom = { exos: S.templates[0].exos.map(e => ({ ...e })), name: 'Haut du corps', tplId: 'T' }; save(); return c; }); console.log('avant :', JSON.stringify(was));
+  const flip = async a => { await ev(() => ACT.openMyTpls({})); await w(700); await p.click('.my-tpls [data-a="' + a + '"]'); await w(400); await shot('reglages'); await ev(() => closeSheet()); await w(500); };
+  await flip('toggleAppPicks'); const aide1 = await seen(); ok(aide1.fin && !aide1.app && aide1.rows === 2 && !aide1.fill, 'propositions coupées : « Finir la semaine » reste, seul', aide1);
+  await flip('toggleFinWeek'); const aide2 = await seen(); ok(!aide2.fin && !aide2.app && aide2.rows === 0, 'son interrupteur la coupe', aide2);
+  await flip('toggleAppPicks'); await flip('toggleFinWeek'); const aide3 = await seen(); ok(aide3.fin && aide3.app && aide3.rows === 2, 'tout rallumé', aide3);
+  await ev(() => { S.custom = window.__c; save(); renderView('today'); });
 
   // ---- programme importé : jamais d'office sur l'accueil ----
   const imp = await ev(() => { const P = [{ nom: '', exercices: [{ nom: 'Pompes', series: 3 }] }, { nom: 'B', exercices: [{ nom: 'Squat gobelet', series: 3 }] }], t = () => { renderView('today'); return document.querySelector('.hero-title').textContent; }, o = {};
