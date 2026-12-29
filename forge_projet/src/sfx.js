@@ -275,7 +275,8 @@ const SFX = {
     [NT.G5, NT.C6, NT.E6, NT.G6, NT.C7].forEach((f,i)=>bell(f, 0.62+i*0.09, 1.6, 0.075));
     whoosh(0.5, 1.2, 1200, 8000, 0.035); sparkle(1.05, 8, 0.04);
   },
-  medal(){ [NT.G5, NT.C6, NT.E6, NT.G6].forEach((f,i)=>bell(f, i*0.09, 0.9, 0.12)); tone(NT.C5, 0.27, 1.1, { gain:0.06, type:"triangle", att:0.04, wet:1 }); },
+  medal(){ if(sample("medal", 1, 0, .4, 0, 1)) return;
+    [NT.G5, NT.C6, NT.E6, NT.G6].forEach((f,i)=>bell(f, i*0.09, 0.9, 0.12)); tone(NT.C5, 0.27, 1.1, { gain:0.06, type:"triangle", att:0.04, wet:1 }); },
   count(){ if(SMP.lame) return mallet(NT.A5, 0, .2, .42); tone(NT.A5, 0, 0.16, { gain:0.42, type:"triangle" }); tone(NT.A5*2, 0, 0.08, { gain:0.14 }); }, // net : les chiffres se suivent vite
   go(){ if(sample("go", 1, 0, .2, 0, 1)) return;
     whoosh(0, 0.5, 400, 4000, 0.16); [NT.C5, NT.G5, NT.C6, NT.E6].forEach((f,i)=>tone(f, 0.05+i*0.03, 0.9, { gain:0.1, type:"triangle", att:0.02, wet:1 })); },
