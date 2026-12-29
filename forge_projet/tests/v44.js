@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (retours) : roue abdominale debout de retour, rangées de filtres sans rebond vertical, « Retour »
 // séparé du titre, carte des muscles contrastée (gainage en violet) avec légende lisible, stimulus épuré

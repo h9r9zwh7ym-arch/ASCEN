@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Trophées (2.1.4) : moins de texte (plus de descriptions qui répètent l'unité, ni de phrases sur le diamant, ni
 // « Complet » / « Secret » sous les vignettes) ; paliers à venir verrouillés (plus d'« Aperçu des paliers » : seul un

@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (réorganisation) : Progrès en 4 onglets (Résumé, Muscles, Exercices, Objectifs), progression de
 // force en % depuis 0, stimulus par muscle (séries pondérées, repères 4 et 10), tonnage dans l'historique,

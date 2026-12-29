@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.17.0 : la séance (l'anneau du jour, le chiffre au centre, la validation, le repos, l'exercice tenu, l'échauffement)
 // et l'écran de fin (l'anneau rejoint la semaine, gains et records, une seule action).

@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Audit 2.13 : six mois simulés dans le vrai code (propositions du jour, séances sur mesure, séance composée,
 // une pause de 4 semaines, des pesées), avec un pratiquant qui progresse vraiment. On vérifie à chaque

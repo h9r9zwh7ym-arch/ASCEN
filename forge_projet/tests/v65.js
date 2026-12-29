@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Passe finale (2.1.3) : pile de feuilles « vivante » (l'écran d'avant reste dans la page sous le sous-écran, révélé tel
 // quel au retour, sans copie pendant le geste) ; son créé au lâcher, pas au contact ; roue abdominale qui roule (mains

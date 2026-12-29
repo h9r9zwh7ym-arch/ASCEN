@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.8 : accessibilité (contraste, zones de toucher 44 pt), « Annuler » après une suppression,
 // première charge réaliste, barre d'onglets effacée en séance, identifiants piégés neutralisés (XSS), CSP

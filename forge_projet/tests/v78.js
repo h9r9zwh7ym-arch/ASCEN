@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.12.2 : « Autre séance sur mesure » depuis « Choisir une autre séance » couvre l'écran (plus de
 // superposition), séries plafonnées par exercice et par muscle (le temps se remplit avec des exercices),

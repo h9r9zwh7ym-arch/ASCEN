@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Retours iPhone (3), version 2.1.2 : en édition la carte du jour et sa liste forment un seul bloc, « OK » seul (et
 // « Annuler » d'un toast quand il n'y a pas de modèle à mettre à jour) ; les phrases d'explication retirées ; À propos

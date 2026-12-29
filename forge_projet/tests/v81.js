@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.14 : copies du jour (7 gardées, restauration et annulation), stockage IndexedDB quand localStorage est
 // plein (relancement, puis retour à localStorage), bandeau « Nouvelle version » (jamais pendant une séance,

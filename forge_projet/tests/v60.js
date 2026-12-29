@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Passe de vérification : contraste AA du texte orange et gris, vraies cibles de 44 pt (contrôles segmentés,
 // calendrier, boutons − / +, puces défilantes), derniers records sans doublon, claviers des champs, import de

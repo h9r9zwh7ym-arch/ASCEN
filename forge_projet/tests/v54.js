@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (loi de Hick : moins de choix à la fois) : un seul chemin pour démarrer (plus de bascule Ma séance /
 // Proposée, une action forte et une alternative par carte), un message à la fois sur l'accueil, la séance

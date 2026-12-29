@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.1.8 : deux onglets (une écriture en attente qui ne contient que des trophées recalculés n'empêche plus de reprendre
 // la version de l'autre onglet) ; thème choisi appliqué avant tout affichage ; bulles de séance visibles 2,2 s ;

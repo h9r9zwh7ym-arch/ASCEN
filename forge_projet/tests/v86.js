@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.18.0 : Progrès (le gain de force, la courbe à parcourir, les 12 dernières semaines en anneaux, zones, records),
 // Toutes les séances, le Profil en sept lignes, et les petits défauts (cibles, contrastes, retours à la ligne).

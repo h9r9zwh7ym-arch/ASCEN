@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.2 : une seule façon de créer une séance (Ma séance → Enregistrer, facultatif), plus d'export
 // Calendrier, bulle des graphiques dans le graphique, reprise après arrière-plan, pas de zoom au double appui

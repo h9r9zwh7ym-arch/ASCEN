@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.19.0 : la barre d'onglets en verre dépoli (une capsule qui flotte, la page passe dessous, la goutte suit l'onglet et le doigt).
 // Parties au choix : node tests/v87.js dist/forge.html forme,lisible,geste,place,repli

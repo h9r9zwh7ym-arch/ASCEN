@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (animations et justesse) : barre d'état à la couleur de la barre de navigation, carte de force
 // vide sans chevauchement, histogramme qui glisse d'une mesure à l'autre, étoile animée, sons du

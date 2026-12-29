@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (ascension, lot « dopamine » 2) : retour en force (après une semaine sans séance, la séance suivante compte
 // double jusqu'à l'altitude perdue : moteur, bande d'altitude, fin de séance, Vitesse), accueil (la série de

@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (indice de force sourcé) : 1RM estimé (Epley/Brzycki + répétitions en réserve), pompes en part du
 // poids du corps, indice par muscle, désentraînement après 21 jours (−3 %/sem, ×1,5 à 65 ans et plus,

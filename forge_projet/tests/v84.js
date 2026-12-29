@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.16.0 : les anneaux de la semaine et le nouvel accueil (un écran, trois zones, un bouton plein), « Ma semaine »,
 // la feuille de la séance, Mes séances et le rappel de sauvegarde dans le Profil, la couleur réservée aux résultats.

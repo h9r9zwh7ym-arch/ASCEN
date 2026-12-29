@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.9.1 : propositions selon le profil (séries par muscle selon objectif, niveau, âge, fréquence et durée ;
 // première charge selon ta force réelle ; exercices sautés ou remplacés évités ; séries jamais très lourdes

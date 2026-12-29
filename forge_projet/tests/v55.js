@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Refonte (séance en cours et repos) : écran sombre pendant la séance (réglage « Séance en sombre »), un seul
 // écran par état (série, repos, exercice terminé) qui tient sans défiler de l'iPhone SE au Pro Max, séries en

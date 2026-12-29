@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v4.0 : onglet re-touché (remonte, pas de reconstruction), changement d'onglet sans rendu inutile,
 // séries faites corrigeables, repos réglable, séance express, export CSV, unités des exercices tenus

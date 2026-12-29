@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (ascension) : l'ascension remplace le niveau XP. Règles du moteur (série, gel, paliers, descente au camp
 // précédent, pause, semaine allégée, série requise, dernière ligne droite, étirements), camps rapprochés

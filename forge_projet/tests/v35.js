@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.6 : carte des muscles (fiche d'exercice, semaine dans Progrès), défis (lancement, suivi,
 // réussite fêtée et comptée dans un trophée, délai dépassé, abandon, persistance) et robustesse

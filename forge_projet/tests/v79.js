@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.12.4 : Rewind proposé sur l'accueil — sous la séance du jour, avant le rappel de sauvegarde, 10 jours
 // pour celui du mois, et celui de l'année écoulée pendant les deux premières semaines de janvier.

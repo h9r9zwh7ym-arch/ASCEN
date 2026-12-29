@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.2.0 : glisser moins sensible, plus de saisie au clavier ; exercice tenu : règle des secondes à la place du − / +
 // (chiffre blanc), « S'arrêter » enregistre le temps tenu, rappelé et adapté la fois suivante ;

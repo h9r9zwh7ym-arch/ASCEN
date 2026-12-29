@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.9 : motivation — joker de série (une semaine vide par mois pardonnée), progrès concrets en fin
 // de séance (comparés à il y a un mois)

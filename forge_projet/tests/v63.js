@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Retours iPhone (2) : carte du jour sans « Prête à démarrer » (titre et « Modifier » sur la même ligne), « Annuler » en
 // édition, textes alignés ; « Choisir une séance » en deux groupes ; maintenir une ligne pour changer l'ordre

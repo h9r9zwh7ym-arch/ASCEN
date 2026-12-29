@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Retours sur iPhone : « Mes séances » sans faux repli ; la séance du jour se modifie, puis « OK », puis
 // « Commencer » (à « OK », « pour aujourd'hui seulement » ou « aussi pour les prochaines fois ») ; « Mon ascension »

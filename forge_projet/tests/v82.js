@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.14 : moteur de propositions face à des profils piégeux, simulés semaine après semaine dans le vrai code
 // (séance du jour, sur mesure, composée) avec un pratiquant qui suit, rate ou dépasse ce qu'on lui propose.

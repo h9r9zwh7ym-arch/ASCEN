@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.7 : l'app ouverte dans deux onglets — chacun reprend ce que l'autre enregistre (au lieu de
 // l'écraser), un onglet avec des changements en attente garde les siens, un effacement fait recharger

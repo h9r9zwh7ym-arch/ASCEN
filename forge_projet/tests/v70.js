@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.2.1 : sons distincts (série, mieux que la dernière fois, exercice terminé, record, fin de séance), glisser et règle
 // moins sensibles, prochain camp « Camp 2 – Alpage » avec un délai dit en clair.

@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (ascension, lot « dopamine » 1), au niveau « Complète » : camp atteint montré en fin de séance ; élan de
 // départ (premier sommet en ≈ 5 semaines) ; records et séries battues font monter plus haut ; le compte des

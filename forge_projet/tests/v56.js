@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Refonte (accueil, fin de séance) : carte du jour blanche avec la liste (3, puis « Voir les N ») et « Commencer »,
 // « Choisir une autre séance » en feuille d'actions, « Modifier » qui ouvre la liste éditable ; carte « Cette semaine »

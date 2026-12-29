@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.15.0 : l'ascension à trois niveaux (Désactivée, Discrète par défaut, Complète) sur chaque écran, son réglage
 // (Profil, Mon ascension), et les messages flottants de la séance qui restent dans l'écran.

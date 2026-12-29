@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // v3.3 : fiabilité et performances — encodage de l'historique mis en cache (et toujours juste
 // après une modification), résumés de séance, séance abîmée écartée sans perdre le reste,

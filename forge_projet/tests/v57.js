@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Refonte 5 (Progrès, Historique, Profil, Apparence) et chasse aux doublons : Résumé en 4 blocs (Ta force, Muscles,
 // Derniers records, Avant et maintenant) + liens vers Exercices, Statistiques, Objectifs et défis ; Historique en

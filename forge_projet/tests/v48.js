@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (progrès et intelligence) : records non confirmés qui s'estompent (un jour sans ne compte pas),
 // forme de chaque séance et statut « Fatigue », séance prévue manquée à rattraper, régularité du mois,

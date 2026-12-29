@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (retouches) : Rewind sur le mois en cours, légende des muscles aux couleurs des régions et
 // décimales à virgule, accueil centré sur « Ma séance », catalogue (doublons fusionnés, exotiques

@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 2.8.0 : séance sur mesure (critères, vraie réflexion, résultat modifiable) et valeur d'une série selon
 // l'objectif (stimulus, ascension, choix des exercices ; le cardio sort de l'indice de force).

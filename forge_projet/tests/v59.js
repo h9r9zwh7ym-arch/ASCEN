@@ -1,4 +1,3 @@
-// Généré pour le dépôt : dossiers de sortie et navigateur configurables (voir tests/README.md)
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // Harmonisation des écrans secondaires : un seul orange (plus de couleurs de région, d'ancien orange ni de
 // teintes iOS), choix exclusifs en encre, champs de texte alignés à gauche, sélections visibles au premier
