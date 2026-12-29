@@ -1,4 +1,4 @@
-APP_VERSION 2.29.2 · cache sw.js forge-v129 · 29 décembre 2026
+APP_VERSION 2.30.0 · cache sw.js forge-v130 · 29 décembre 2026
 
 # ASCEN : l'essentiel
 
@@ -32,6 +32,7 @@ App web d'un seul fichier, pour une seule personne, sur iPhone (Safari, install�
 ## S'y retrouver (`src/`)
 - `core.js` état et stockage, `engine.js` charges et propositions, `ui_shell.js` onglets, feuilles, glisser-déposer.
 - `home.js` et `rings.js` accueil et anneaux, `live.js` séance, `end.js` fin, `progress_home.js` et `view_progress.js` Progrès, `view_profil.js` Profil, `tpl_editor.js` éditeur, `strength.js` force, `glass.js` verre.
+- `finish.js` finir la semaine : ce qui ferme les cercles, dans « Modifier » (ajouté à la séance du jour, ou séance à part).
 - Un bouton `data-a="nom"` appelle `ACT.nom`. Fenêtres : `openSheet`, `openModal`, `actionSheet`, `openPop`.
 
 ## Décidé, ne pas rouvrir

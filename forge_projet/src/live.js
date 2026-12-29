@@ -84,6 +84,9 @@ function restTarget(idx, arrived){
 }
 function restAdvance(idx, arrived){
   if(!S.draft || !S.draft.startedAt) return;
+  // passé à un autre exercice pendant le repos : on y reste (sauf s'il est déjà fini)
+  const here = S.draft.exos[liveFocusIdx];
+  if(liveFocusIdx!==idx && here && here.sets.some(s=>!s.done)) return;
   const t = restTarget(idx, arrived);
   if(t<0) return;
   if(t!==liveFocusIdx){ focusAnimDir = t>liveFocusIdx || (liveFocusIdx===S.draft.exos.length-1 && t===0) ? "r" : "l"; liveFocusIdx = t; }
@@ -603,22 +606,53 @@ function refreshFocusRegion(o){
   if(typeof renderRestBar==="function") renderRestBar();
 }
 
+// Changer la liste pendant la séance (ordre, retrait) : l'exercice affiché, le repos et la dernière série suivent leur
+// exercice, pas son ancienne place.
+function liveReorder(change){
+  const D = S.draft.exos, old = D.slice(), R = restState, wasOn = R && R.exoIdx===liveFocusIdx;
+  change(D);
+  const at = i=>D.indexOf(old[i]), clamp = i=>ringClamp(i, 0, Math.max(0, D.length-1)), f = at(liveFocusIdx);
+  liveFocusIdx = f<0 ? clamp(liveFocusIdx) : f; liveLast = old[liveLast] ? at(liveLast) : -1;
+  if(hold){ const h = at(hold.exi); if(h<0){ clearInterval(holdTimer); hold = null; } else hold.exi = h; }
+  if(liveGain && liveGain.src){ const g = at(liveGain.src.exi); if(g<0) liveGain = null; else liveGain.src = { ...liveGain.src, exi:g }; }
+  if(!R) return;
+  if(R.src){ const r = at(R.src.exi); R.src = r<0 ? null : { ...R.src, exi:r }; }
+  const e = at(R.exoIdx);
+  if(e>=0) R.exoIdx = e; else { R.exoIdx = liveFocusIdx; R.arrived = true; }
+  // exercice fini, repos déjà sur le suivant : le suivant est celui du nouvel ordre
+  if(wasOn && R.arrived && R.src){ const n = nextUndone(R.src.exi); if(n>=0) R.exoIdx = liveFocusIdx = n; }
+}
+let ovOpen = null;   // la ligne dépliée (l'exercice lui-même : il peut changer de place)
+function ovRefresh(){ const b = qs(".ov-body"); if(b) b.innerHTML = overviewBodyHTML(); }
+function ovCtlHTML(ex, i){
+  const n = EXO_MAP[ex.exoId].n, dn = ex.sets.filter(s=>s.done).length, len = ex.sets.length, b = (k, t, l, off)=>`<button data-a="ovSets" data-exi="${i}" data-d="${k}" aria-label="${l}, ${esc(n)}"${off ? " disabled" : ""}>${t}</button>`;
+  return `<div class="pl-ctl"><div class="pl-r"><span>Séries</span><div class="mini-step">${b(-1, "−", "Une série de moins", len<=Math.max(1, dn))}<span><b>${len}</b></span>${b(1, "+", "Une série de plus", len>=12)}</div></div>
+    ${dn<len ? `<button class="pl-rm pl-sw" data-a="swapExoOpen" data-idx="${i}" aria-label="Remplacer ${esc(n)}">Remplacer l'exercice</button>` : ""}
+    <button class="pl-rm" data-a="removeExoOverview" data-idx="${i}" aria-label="Retirer ${esc(n)}">Retirer l'exercice</button></div>`;
+}
+// maintenir une ligne la déplace, parmi les exercices à faire (les terminés gardent leur place)
+SORTS.live = (i, j)=>{
+  if(!S.draft || !S.draft.startedAt) return;
+  const fresh = !liveCounts(S.draft).done;
+  liveReorder(D=>{ const at = D.map((e, k)=>k).filter(k=>D[k].sets.some(s=>!s.done)), a = at.map(k=>D[k]), [x] = a.splice(i, 1); a.splice(j, 0, x); at.forEach((k, n)=>{ D[k] = a[n]; }); });
+  if(fresh && !hold) liveFocusIdx = 0;   // rien de commencé : la séance démarre par le premier
+  save(); refreshFocusRegion(); ovRefresh();
+};
 function overviewBodyHTML(){
   const row = (ex,i)=>{
     const def = EXO_MAP[ex.exoId];
-    const done = ex.sets.filter(s=>s.done).length, n = ex.sets.length, allDone = done===n;
+    const done = ex.sets.filter(s=>s.done).length, n = ex.sets.length, allDone = done===n, on = ovOpen===ex;
     return `<div class="row ov-row ${i===liveFocusIdx?"current":""} ${allDone?"done":""}">
       <button class="row-main" data-a="jumpFromOverview" data-idx="${i}">
         <span class="ls-ring r-${regionOf(def)}" style="--p:${Math.round(done/n*100)}"><span>${allDone?icon("check"):exoPicto(def)}</span></span>
         <div class="grow"><div class="t">${esc(def.n)}</div><div class="s">${allDone?"Terminé":i===liveFocusIdx?`En cours · ${done}/${n} séries`:`${done}/${nb(n,"série")}`}</div></div>
       </button>
-      <button class="icon-btn" aria-label="Remplacer ${esc(def.n)}" data-a="swapExoOpen" data-idx="${i}">${icon("swap")}</button>
-      <button class="icon-btn" aria-label="Retirer ${esc(def.n)}" data-a="removeExoOverview" data-idx="${i}">${icon("close")}</button>
+      <button class="icon-btn ov-more" aria-label="Régler ${esc(def.n)}" aria-expanded="${on}" data-a="ovMore" data-idx="${i}"><span class="sec-chev${on ? " open" : ""}">${icon("chev")}</span></button>${on ? ovCtlHTML(ex, i) : ""}
     </div>`;
   };
   const todo = [], done = [];
   S.draft.exos.forEach((ex,i)=>(ex.sets.every(s=>s.done)?done:todo).push(row(ex,i)));
-  return `${todo.length?`<div class="ov-h">À faire <span>${todo.length}</span></div><div class="group">${todo.join("")}</div>`:""}
+  return `${todo.length?`<div class="ov-h">À faire <span>${todo.length}</span></div><div class="group" data-sort="live">${todo.join("")}</div>`:""}
     ${done.length?`<div class="ov-h done">Terminés <span>${done.length}</span></div><div class="group">${done.join("")}</div>`:""}
     <div class="btnrow"><button class="btn tertiary sm" data-a="addExoOpen">${icon("plus")} Ajouter des exercices</button></div>`;
 }

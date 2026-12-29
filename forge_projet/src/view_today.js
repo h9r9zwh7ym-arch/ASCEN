@@ -106,6 +106,7 @@ function proposalPaneHTML(draft){
       <div class="ec-t"><b>${mainN}</b> exercice${mainN>1?"s":""} · ${main.reduce((t,e)=>t+e.sets.length,0)} séries · ≈ ${estimateMinutes(draft)} min</div>
       <div class="mini-step"><button aria-label="Un exercice de moins" data-a="draftCount" data-d="-1" ${mainN<=1?"disabled":""}>−</button><span>${mainN}</span><button aria-label="Un exercice de plus" data-a="draftCount" data-d="1" ${draft.exos.length>=10?"disabled":""}>+</button></div>
     </div>
+    ${finRowsHTML(draftBase(draft))}
     ${!imported && mainN < Math.min(sessionSize(), draft.resolvedType==="core"?5:10) ? `<div class="ec-limit">Ton matériel limite ce type de séance à ${mainN} exercice${mainN>1?"s":""}. Le « + » ajoute un exercice d'un autre groupe.</div>` : ""}
     ${types}
     ${coolRows ? `<div class="cool-h">${ii("leaf")}<span>Étirements · retour au calme</span></div><div class="group cool-group">${coolRows}</div>` : ""}
@@ -519,7 +520,7 @@ Object.assign(ACT, {
   heroEdit(d){
     const t = d && d.id && S.templates.find(x=>x.id===d.id), c = t ? { exos:t.exos, name:t.n, tplId:t.id } : S.custom;
     tplBack = false; openTplEditor(null, { today:true, tplId:c.tplId, n:c.name||"", exos:c.exos.map(e=>({ ...planExo(e) })) });
-    tplEdit.dirty = false;
+    tplEdit.dirty = false; tplEdit.sig0 = exoSig(tplEdit.exos);
   },
   // « Changer » : toutes tes séances, celle de la carte cochée ; dessous, une autre façon d'en avoir une
   chooseSession(){
@@ -798,19 +799,24 @@ Object.assign(ACT, {
         <button data-a="toggleFlow">${icon("repeat")}<span>${circuitMode() ? "Enchaîner : un exercice après l'autre" : "Enchaîner : toutes les séries d'abord"}</span></button>
       </div>`, el || qs(".sx-menu"));
   },
-  openOverview(){ openSheet(`<div class="sheet-hd"><span class="t">Exercices de la séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body">${overviewBodyHTML()}</div>`); },
+  openOverview(){ ovOpen = null; openSheet(`<div class="sheet-hd"><span class="t">Exercices de la séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body ov-body">${overviewBodyHTML()}</div>`); },
+  // une seule ligne dépliée à la fois
+  ovMore(d, el){
+    const ex = S.draft && S.draft.exos[+d.idx], old = qs(".ov-body .pl-ctl"); if(!ex) return;
+    const shut = ovOpen===ex, open = ()=>{ ovRefresh(); if(ovOpen) fold(qs(".ov-body .pl-ctl"), true, ()=>{ const r = qs(".ov-body .pl-ctl"); if(r) r.closest(".row").scrollIntoView({ block:"nearest", behavior:reducedMotion() ? "auto" : "smooth" }); }); };
+    ovOpen = shut ? null : ex; sfx("open");
+    if(shut && old){ const c = qs(".sec-chev", old.closest(".row")); if(c) c.classList.remove("open"); fold(old, false, ovRefresh); } else open();
+  },
+  ovSets(d){ ACT.focusSets(d); ovRefresh(); },
   removeExoOverview(d){
-    const draft = S.draft, i = +d.idx, [ex] = draft.exos.splice(i,1); if(!ex) return;
+    const draft = S.draft, i = +d.idx, ex = draft.exos[i]; if(!ex) return;
+    liveReorder(D=>D.splice(i, 1));
     toast(`Retiré : ${EXO_MAP[ex.exoId] ? EXO_MAP[ex.exoId].n : "exercice"}`, null, ()=>{
       if(S.draft!==draft || draft.exos.includes(ex)) return;
-      draft.exos.splice(Math.min(i, draft.exos.length), 0, ex); save(); refreshFocusRegion();
-      const b = qs(".sheet-body"); if(b && qs("#overlay").classList.contains("open")) b.innerHTML = overviewBodyHTML();
+      liveReorder(D=>D.splice(Math.min(i, D.length), 0, ex)); save(); refreshFocusRegion(); ovRefresh();
     });
-    if(liveFocusIdx>=S.draft.exos.length) liveFocusIdx = Math.max(0,S.draft.exos.length-1);
     save();
-    refreshFocusRegion();
-    const body = qs(".sheet-body");
-    if(body) body.innerHTML = overviewBodyHTML();
+    refreshFocusRegion(); ovRefresh();
   },
 
   addSetFocus(d){

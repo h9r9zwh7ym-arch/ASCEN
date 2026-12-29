@@ -83,7 +83,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // (2.16.0 : dans « Mes séances », « Choisir une séance » et la liste éditable)
   const suggested = () => page.evaluate(() => { let n = 0; const count = s => { n += document.querySelectorAll(s).length; };
     ACT.openMyTpls(); count('#overlay [data-a="weekWizard"]'); ACT.chooseSession(); n += [...document.querySelectorAll('#overlay .cs-row')].filter(r => /Laisse l'app choisir/.test(r.textContent)).length; closeSheet();
-    S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; renderView('today'); ACT.heroEdit(); count('#overlay [data-a="tplEdFill"]'); tplEdit = null; closeSheet(); S.custom = { exos: [] }; renderView('today'); return n; });
+    S.custom = { exos: [{ exoId: 'dc_haltere', sets: 3 }] }; renderView('today'); ACT.heroEdit(); count('#overlay [data-a="tplEdFill"], #overlay [data-a="finAdd"]'); tplEdit = null; closeSheet(); S.custom = { exos: [] }; renderView('today'); return n; });
   const before = await suggested(); await wait(500);
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
   await page.click('[data-a="openMyTpls"]'); await wait(500);   // 2.25.0 : Profil › Mes séances

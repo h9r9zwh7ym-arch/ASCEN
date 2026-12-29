@@ -3073,3 +3073,9 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 @media (max-width:350px){.mini-step:not(.pl-ctl *,.fm-sets *) button{width:28px}}
 .hm-c i{font-style:normal;font-variant-numeric:tabular-nums}.hm-c em{font-style:normal;font-size:.48em;font-weight:600;letter-spacing:0;color:var(--label2)}
 .hm-c b.full{font-size:calc(var(--R)*.21)}
+/* « Pour finir la semaine » dans « Ajuster » : aligné sur les autres titres */
+#v-today .seg-pane .te-sec{margin-left:20px;margin-right:20px}
+/* « Exercices de la séance » : une ligne se déplie sur ses réglages */
+.ov-row{flex-wrap:wrap}
+.ov-row .row-main{flex:1 1 0;min-width:0}
+.pl-rm.pl-sw{color:var(--label)}

@@ -41,14 +41,14 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Proposal line:', line); if (!/En priorité cette semaine/.test(line)) fail('ligne d\'explication dans la proposition');
   await shot('01_proposal'); await page.evaluate(() => closeSheet()); await wait(500);
 
-  // 2. carte Stimulus : « Séance pour les muscles oubliés » remplit Ma séance
+  // 2. carte Stimulus : « Séance pour finir la semaine » : les cercles encore ouverts (2.30.0)
   await page.click('.tabbtn[data-id="progress"]'); await wait(500);
   await page.evaluate(() => ACT.progressTab({ v: 'muscles' })); await wait(700);
-  const btn = await page.evaluate(() => (document.querySelector('[data-a="stimSession"]') || {}).textContent || '');
-  await page.click('[data-a="stimSession"]'); await wait(700);
-  const comp = await page.evaluate(() => ({ tab: currentTab, mode: S.settings.todayTab, muscles: S.custom.exos.map(e => EXO_MAP[e.exoId].muscles[0]), toast: document.getElementById('toast').textContent }));
+  const btn = await page.evaluate(() => (document.querySelector('[data-a="finSession"]') || {}).textContent || '');
+  await page.click('[data-a="finSession"]'); await wait(700); await page.click('#tplEdSaveBtn'); await wait(700);
+  const comp = await page.evaluate(() => ({ tab: currentTab, mode: S.settings.todayTab, muscles: S.custom.exos.map(e => EXO_MAP[e.exoId].muscles[0]), open: weekStats().mine.filter(z => z.sets < z.need).map(z => z.id), toast: document.getElementById('toast').textContent }));
   log('Compose for lagging muscles:', btn.trim(), JSON.stringify(comp));
-  if (!/Séance pour les muscles oubliés/.test(btn) || comp.tab !== 'today' || comp.mode !== 'custom' || !comp.muscles.length || comp.muscles.includes('quadriceps') || comp.muscles.length > 6 || !/dans Ma séance/.test(comp.toast)) fail('séance composée pour les muscles en retard');
+  if (!/Séance pour finir la semaine/.test(btn) || comp.tab !== 'today' || comp.mode !== 'custom' || !comp.muscles.length || !comp.muscles.every(m => comp.open.includes(m)) || comp.muscles.length > 6 || !/Séance prête/.test(comp.toast)) fail('séance composée pour les muscles en retard');
   await page.evaluate(() => { S.custom = { exos: [] }; S.settings.todayTab = 'proposal'; save(); renderView('today'); }); await wait(300);
 
   // 3. semaine allégée : conseillée après 6 semaines chargées, explication sourcée

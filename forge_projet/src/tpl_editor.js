@@ -46,7 +46,7 @@ function tplEdBodyHTML(){
   const e = tplEdit, taken = tplEdTakenDays(), stolen = e.days.filter(d=>taken[d]);
   const rows = e.exos.map((x, i)=>{
     const d = EXO_MAP[x.exoId]; if(!d) return ""; const on = e.open===x.exoId;
-    return `<div class="row te-row${x.fresh ? " fresh" : ""}${on ? " open" : ""}"><button class="row-main" data-a="planOpen" data-id="${d.id}" aria-expanded="${on}">${exoIcon(d)}<span class="grow"><span class="t">${esc(d.n)}</span><span class="s">${esc(planTxt(x))}</span></span><span class="sec-chev${on ? " open" : ""}">${icon("chev")}</span></button>${on ? planCtlHTML(x, i) : ""}</div>`;
+    return `<div class="row te-row${x.fresh ? " fresh" : ""}${on ? " open" : ""}"><button class="row-main" data-a="planOpen" data-id="${d.id}" aria-expanded="${on}">${exoIcon(d)}<span class="grow"><span class="t">${esc(d.n)}</span><span class="s">${esc(finTxt(x) || planTxt(x))}</span></span><span class="sec-chev${on ? " open" : ""}">${icon("chev")}</span></button>${on ? planCtlHTML(x, i) : ""}</div>`;
   }).join("");
   e.exos.forEach(x=>delete x.fresh);
   const sum = e.exos.length ? `<span class="te-sum">environ ${tplMinutes(e)} min</span>` : "";
@@ -58,10 +58,12 @@ function tplEdBodyHTML(){
     ${stolen.length ? `<div class="te-hint">${ii("warn","warn")} ${stolen.map(d=>JOURS[(d+1)%7]).join(", ")}\u00a0: remplacera « ${esc(taken[stolen[0]])} ».</div>` : ""}`;
   if(e.lite) return `${name}${days}<div class="te-sec te-sec-row"><span>${nb(e.exos.length, "exercice")}</span>${sum}</div>
       <div class="te-lite">${e.exos.map(x=>EXO_MAP[x.exoId] ? `<span>${esc(EXO_MAP[x.exoId].n)} <b>${x.sets}×${x.w>0 ? " "+esc(fmtLoad(EXO_MAP[x.exoId], x.w)) : ""}</b></span>` : "").join("")}</div>`;
+  const fin = e.today && !e.finish ? finRowsHTML(e.exos, e.tplId) : "";   // les cercles à fermer (finish.js) ; « Compléter » sinon
   return `${e.today ? "" : name}
     <div class="te-sec te-sec-row"><span>Exercices</span>${sum}</div>
     ${e.exos.length ? `<div class="group builder te-list" data-sort="tpl">${rows}</div>` : ""}
-    <div class="group te-add"><button class="row tap" data-a="tplEdAdd">${sfIcon("plus", "blue")}<span class="grow t">Ajouter un exercice</span></button>${appPicksOn() ? `<button class="row tap" data-a="tplEdFill">${sfIcon("sparkles", "orange")}<span class="grow t">Compléter pour moi</span></button>` : ""}</div>
+    <div class="group te-add"><button class="row tap" data-a="tplEdAdd">${sfIcon("plus", "blue")}<span class="grow t">Ajouter un exercice</span></button>${appPicksOn() && !fin && !e.finish ? `<button class="row tap" data-a="tplEdFill">${sfIcon("sparkles", "orange")}<span class="grow t">Compléter pour moi</span></button>` : ""}</div>
+    ${fin}
     ${e.today ? "" : days}
     ${e.id ? `<div class="te-end"><button class="lnk" data-a="tplEdDuplicate">Dupliquer</button><button class="lnk te-del" data-a="tplEdDelete">Supprimer</button></div>` : ""}`;
 }
@@ -92,7 +94,13 @@ function bindTplEdName(){
 // enregistrer la séance du jour : pour aujourd'hui, ou aussi pour les prochaines fois
 function tplEdToday(e){
   const t = e.tplId && S.templates.find(x=>x.id===e.tplId), exos = e.exos.map(planExo);
-  const put = ()=>{ S.custom = { exos:clone(exos), name:e.n||null, planDate:todayISO(), ...(t ? { tplId:t.id } : {}) }; S.settings.todayTab = "custom"; tplEdit = null; closeSheet(); save(); renderTodaySoft(); sfx("set"); };
+  const put = ()=>{ S.custom = { exos:clone(exos), name:e.n||null, planDate:todayISO(), ...(t ? { tplId:t.id } : {}) }; S.settings.todayTab = "custom"; propAdjust = false; tplEdit = null; closeSheet(); save(); if(currentTab!=="today") switchTab("today"); renderTodaySoft(); sfx("set"); };
+  // séance de fin de semaine, ou seulement des ajouts pour finir : pour aujourd'hui, sans question ; ta séance enregistrée ne change pas
+  const own = e.exos.filter(x=>!x.fin).map(x=>x.finN ? { ...x, sets:x.sets-x.finN } : x);
+  if(e.finish || (own.length<e.exos.length || e.exos.some(x=>x.finN)) && exoSig(own)===e.sig0){
+    const was = clone(S.custom), tab = S.settings.todayTab; put();
+    toast(e.finish ? "Séance prête" : "Ajouté pour aujourd'hui", "check", ()=>{ if(S.draft && S.draft.startedAt) return; S.custom = was; S.settings.todayTab = tab; save(); renderTodaySoft(); }); return;
+  }
   if(t && !e.dirty){ tplEdit = null; closeSheet(); return; }
   if(t && exoSig(t.exos)===exoSig(exos)) return put();
   actionSheet({ label:"Garder les modifications", msg:t ? `Ces changements de « ${esc(t.n)} » valent\u00a0:` : "Cette séance vaut\u00a0:",
@@ -191,6 +199,7 @@ Object.assign(ACT, {
     const t = stimTargets(add); if(t.length) toast(`Priorité aux muscles en retard : ${t.slice(0,2).map(r=>r.n.toLowerCase()).join(" et ")}`, "target");
   },
   tplEdCancel(){
+    if(tplEdit && tplEdit.prev){ tplEdit = tplEdit.prev; renderTplEditor(); return; }   // séance de fin de semaine : retour à la tienne
     // la feuille d'enregistrement ne perd rien : les exercices restent dans Ma séance
     if(!tplEdit || !tplEdit.dirty || tplEdit.lite){ tplEdit = null; tplLeave(); return; }
     actionSheet({ label:"Modifications non enregistrées", msg:"Ce que tu as changé dans cette séance ne sera pas enregistré.",
