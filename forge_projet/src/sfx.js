@@ -251,6 +251,7 @@ const SFX = {
     [NT.C5, NT.E5, NT.G5, NT.C6].forEach((f,i)=>mallet(f, i*0.07, 0.5, 0.17)); tone(NT.C5/2, 0.2, 0.9, { gain:0.07, type:"triangle", att:0.03, wet:1 }); bell(NT.E6, 0.3, 0.9, 0.08); },
   // record : souffle qui monte, double coup de cuivre (da-DAAM) et étincelles
   pr(){
+    if(sample("pr", 1, .12, .4, 0, 1)){ whoosh(0, 0.32, 600, 5000, 0.08); sparkle(0.36, 9, 0.07); return; }
     whoosh(0, 0.32, 600, 5000, 0.08);
     [NT.C5, NT.E5, NT.G5].forEach(f=>brass(f/2, 0.12, 0.16, 0.05));
     [NT.C5, NT.G5, NT.C6].forEach(f=>brass(f/2, 0.3, 0.9, 0.06));
@@ -259,8 +260,13 @@ const SFX = {
   // fin de séance : coup sourd, accord ample qui s'ouvre (cuivres + nappe), cascade de cloches, souffle d'air
   // fin de séance : fanfare de cors « ta-ta-DAAAM » (sol, sol, puis accord de do ample), timbale,
   // nappe chaude dessous, et une pluie de cloches qui s'ouvre sur la tenue
+  // enregistrée : l'arpège, tenu par la nappe et suivi des cloches
   complete(){
     const G4 = NT.G5/2, C4 = NT.C5/2, E4 = NT.E5/2;
+    if(sample("fin", 1, 0, .44, 0, 1)){
+      [C4/2, C4, G4].forEach((f,i)=>pad(f, 0.3+i*0.02, 2.2, 0.04));
+      [NT.G5, NT.C6, NT.E6, NT.G6].forEach((f,i)=>bell(f, 0.7+i*0.09, 1.5, 0.06)); return;
+    }
     horn(G4, 0, 0.16, 0.05, -0.15); horn(NT.D5, 0, 0.16, 0.03, 0.15);
     horn(G4, 0.17, 0.16, 0.05, -0.15); horn(NT.D5, 0.17, 0.16, 0.03, 0.15);
     timpani(C4/2, 0.36, 0.42);
@@ -273,7 +279,8 @@ const SFX = {
   count(){ if(SMP.lame) return mallet(NT.A5, 0, .2, .42); tone(NT.A5, 0, 0.16, { gain:0.42, type:"triangle" }); tone(NT.A5*2, 0, 0.08, { gain:0.14 }); }, // net : les chiffres se suivent vite
   go(){ whoosh(0, 0.5, 400, 4000, 0.16); [NT.C5, NT.G5, NT.C6, NT.E6].forEach((f,i)=>tone(f, 0.05+i*0.03, 0.9, { gain:0.1, type:"triangle", att:0.02, wet:1 })); },
   restTick(){ if(SMP.lame) return mallet(NT.E5, 0, .2, .32); tone(NT.E5, 0, 0.12, { gain:0.28 }); tok(0, 330, 0.5); },
-  restEnd(){ mallet(NT.A5, 0, .6, .34); mallet(NT.E6, .14, .7, .3); bell(NT.A5, 0, 1.2, .09); bell(NT.E6, .14, 1.2, .08); },
+  restEnd(){ if(sample("rest", 1, 0, .5, 0, 1)) return;
+    mallet(NT.A5, 0, .6, .34); mallet(NT.E6, .14, .7, .3); bell(NT.A5, 0, 1.2, .09); bell(NT.E6, .14, 1.2, .08); },
   remove(){ tone(170, 0, 0.12, { gain:0.3, to:95, att:0.003 }); tok(0, 140, 0.7); },
   // étoile des favoris : deux notes claires qui montent (retirer : le « close » habituel)
   fav(){ bell(NT.E6, 0, 0.45, 0.09); bell(NT.A6, 0.06, 0.6, 0.08); },
