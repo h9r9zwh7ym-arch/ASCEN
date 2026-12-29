@@ -1,4 +1,4 @@
-APP_VERSION 2.31.0 · cache sw.js forge-v132 · 29 décembre 2026
+APP_VERSION 2.31.1 · cache sw.js forge-v133 · 29 décembre 2026
 
 # ASCEN : l'essentiel
 
@@ -40,7 +40,7 @@ App web d'un seul fichier, pour une seule personne, sur iPhone (Safari, install�
 - Centre des anneaux : pourcentage de la semaine. Pas de « semaines d'affilée ».
 - Trophées sans 3D. Pas de question après une série, de niveau XP, de « Ton pourquoi », ni de bilan de la semaine.
 - Muscles : 5 séries pour une priorité, 2 pour les autres, 3 sans priorité ; « À éviter » ne compte pas.
-- Sons : six prises ElevenLabs gratuites (pas d'usage commercial) : marimba, exercice terminé, clic, record, fin de séance, fin du repos ; toutes en do majeur ou accordées dessus. Le reste est synthétisé et prend le relais si elles manquent.
+- Sons : sept prises ElevenLabs gratuites (pas d'usage commercial) : marimba, exercice terminé, clic, record, fin de séance, fin du repos, départ ; toutes en do majeur ou accordées dessus. Le reste est synthétisé et prend le relais si elles manquent.
 
 ## Pièges iPhone
 - La barre d'état prend la couleur de l'élément fixe tout en haut : ne rien poser devant `#sbtop`.
