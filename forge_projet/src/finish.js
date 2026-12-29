@@ -65,9 +65,16 @@ function finPlan(base, tplId){
 const finWhy = m=>`pour ${leMuscle(m)}`;
 // la ligne d'un ajout dans l'éditeur : ce qu'il finit
 const finTxt = x=>x.fin ? `${nb(x.sets, "série")}, ${finWhy(x.fin)}` : x.finN>0 && x.sets>x.finN ? `${nb(x.sets, "série")}, dont ${x.finN} ${finWhy(x.finM)}` : "";
+// des cercles restent ouverts, mais leurs muscles viennent de travailler : le dire plutôt que ne rien montrer
+function finNote(base, tplId){
+  if(!appPicksOn() || !S.sessions.length || deloadActive()) return "";
+  const { have, need, mine } = finState(base||[], tplId), tired = finTired(), l = mine.map(z=>z.id).filter(m=>need[m]-have[m]>.25 && tired.has(m));
+  return !l.length ? "" : l.length>3 ? `Pour finir la semaine, ${l.length} muscles récupèrent encore.` : `Pour finir la semaine : ${listFr(l.map(leMuscle))} ${l.length>1 || l[0]!=="dos" ? "récupèrent" : "récupère"} encore.`;
+}
 // les deux choix, dans « Modifier » (et « Ajuster » pour la séance proposée) ; rien s'il ne manque rien
 function finRowsHTML(base, tplId){
-  const add = base.length ? finPlan(base, tplId) : null, solo = finPlan(null); if(!add) return "";
+  const add = base.length ? finPlan(base, tplId) : null, solo = finPlan(null);
+  if(!add){ const n = base.length ? finNote(base, tplId) : ""; return n ? `<div class="te-sec">Pour finir la semaine</div><p class="te-hint fin-note">${esc(n)}</p>` : ""; }
   const row = (a, ic, t, s)=>`<button class="row tap" data-a="${a}">${ic}<span class="grow"><span class="t">${t}</span><span class="s">${esc(s)}</span></span></button>`;
   return `<div class="te-sec">Pour finir la semaine</div><div class="group fin-rows">
     ${row("finAdd", sfIcon("sparkles", "orange"), "Ajouter à ma séance", `${capFr(listFr(add.muscles.map(mName)))}, +${add.min}\u00a0min`)}

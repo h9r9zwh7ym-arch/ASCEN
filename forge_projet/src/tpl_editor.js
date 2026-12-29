@@ -62,7 +62,7 @@ function tplEdBodyHTML(){
   return `${e.today ? "" : name}
     <div class="te-sec te-sec-row"><span>Exercices</span>${sum}</div>
     ${e.exos.length ? `<div class="group builder te-list" data-sort="tpl">${rows}</div>` : ""}
-    <div class="group te-add"><button class="row tap" data-a="tplEdAdd">${sfIcon("plus", "blue")}<span class="grow t">Ajouter un exercice</span></button>${appPicksOn() && !fin && !e.finish ? `<button class="row tap" data-a="tplEdFill">${sfIcon("sparkles", "orange")}<span class="grow t">Compléter pour moi</span></button>` : ""}</div>
+    <div class="group te-add"><button class="row tap" data-a="tplEdAdd">${sfIcon("plus", "blue")}<span class="grow t">Ajouter un exercice</span></button>${appPicksOn() && !fin.includes("finAdd") && !e.finish ? `<button class="row tap" data-a="tplEdFill">${sfIcon("sparkles", "orange")}<span class="grow t">Compléter pour moi</span></button>` : ""}</div>
     ${fin}
     ${e.today ? "" : days}
     ${e.id ? `<div class="te-end"><button class="lnk" data-a="tplEdDuplicate">Dupliquer</button><button class="lnk te-del" data-a="tplEdDelete">Supprimer</button></div>` : ""}`;

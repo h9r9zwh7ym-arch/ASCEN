@@ -463,7 +463,7 @@ function refreshExoPrefs(){
 
 // ---------- Export / import IA ----------
 function exportImportBodyHTML(){
-  const importedRows = S.importedProgram.map((s,i)=>`<div class="row"><div class="grow t">${esc(s.nom||("Séance "+(i+1)))}</div>${i===0?'<span class="chip on">Prochaine</span>':""}</div>`).join("");
+  const importedRows = S.importedProgram.map((s,i)=>`<button class="row tap" data-a="impUse" data-i="${i}"><span class="grow t">${esc(s.nom||("Séance "+(i+1)))}</span><span class="chip">Choisir</span></button>`).join("");
   return `<p class="body">Copie cette demande dans une IA : elle te renverra un programme à importer ici.</p>
     <div class="btnrow" style="margin-top:16px"><button class="btn" data-a="copyPrompt">Copier la demande</button></div>
     <div class="field" style="margin-top:12px"><textarea readonly rows="6" style="width:100%;border:0;background:transparent;font-size:calc(13rem/17);padding:10px 0;resize:vertical">${esc(buildExportPrompt())}</textarea></div>
@@ -646,7 +646,11 @@ Object.assign(ACT, {
   },
   triggerImport(){ const f = qs("#fileImport"); if(f) f.click(); },
   clearImported(){
-    confirmSheet({ title:"Supprimer le programme importé ?", ok:"Supprimer", danger:true, onOk:()=>{ S.importedProgram=[]; save(); closeSheet(); changed(); } });
+    confirmSheet({ title:"Supprimer le programme importé ?", ok:"Supprimer", danger:true, onOk:()=>{ S.importedProgram=[]; if(S.draft && S.draft.source==="imported" && !S.draft.startedAt) S.draft = null; save(); closeSheet(); changed(); } });
+  },
+  impUse(d){
+    if(S.draft && S.draft.startedAt){ toast("Termine d'abord la séance en cours"); return; }
+    useImported(+d.i); propAdjust = false; closeSheet(); switchTab("today"); renderView("today"); sfx("set");
   },
 
   toggleHaptic(d, el){

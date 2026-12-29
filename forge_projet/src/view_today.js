@@ -370,7 +370,7 @@ function finalizeSession(){
   const stop = last && last>start && end-last>30*60e3 ? last+60e3 : end;
   draft.completedAt = new Date(stop).toISOString();
   draft.durationSec = isFinite(start) ? Math.max(0, Math.round((stop-start)/1000)) : 0;
-  delete draft.lastSetAt; delete draft.warm;
+  delete draft.lastSetAt; delete draft.warm; delete draft.pick;
   draft.exos = draft.exos.filter(ex=>ex.sets.some(s=>s.done));
   // rangés dans l'ordre où ils ont été faits : la fatigue de chaque exercice se lit dans cet ordre (coach.js)
   draft.exos.sort((a, b)=>(a.first ?? 1e9)-(b.first ?? 1e9));
@@ -530,11 +530,14 @@ Object.assign(ACT, {
     const mine = S.templates.map(t=>row("csTemplate", tplIcon(t), esc(t.n), tplMeta(t), t.id===cur, t.id));
     if(own) mine.unshift(row("csMine", tplIcon(S.custom), esc(S.custom.name||"Ma séance"), tplMeta({ exos:S.custom.exos }), cur==="mine"));
     const more = [row("csCompose", sfIcon("pencil", "blue"), "Composer une séance")];
+    // de quoi fermer les cercles : toujours à portée, même quand la séance du jour est faite (finish.js)
+    const fin = finPlan(null), note = fin ? "" : finNote();
+    if(fin) more.push(row("finSession", sfIcon("target", "green"), "Finir la semaine", `${nb(fin.list.length, "exercice")}, ${tplMinutes({ exos:fin.list })}\u00a0min`));
     if(appPicksOn()) more.push(row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min, tout le corps"), row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Le type, la zone et la durée"));
     if(prop && draft.source!=="imported") more.push(row("csRegen", sfIcon("sparkles", "orange"), draft.tailored ? "Autre séance sur mesure" : "Autre proposition", draft.tailored ? "Mêmes critères, d'autres exercices" : ""));
     else if(proposalOk() && !prop) more.push(row("csApp", sfIcon("sparkles", "orange"), appPicksOn() ? "Laisse l'app choisir" : "Programme importé"));
     openSheet(`<div class="sheet-hd"><span class="t" id="ovTitle">Choisir une séance</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body cs-body">${mine.length ? `<div class="group">${mine.join("")}</div><h2 class="sh">Une autre séance</h2>` : ""}<div class="group">${more.join("")}</div></div>`, { restore:()=>ACT.chooseSession() });
+      <div class="sheet-body cs-body">${mine.length ? `<div class="group">${mine.join("")}</div><h2 class="sh">Une autre séance</h2>` : ""}<div class="group">${more.join("")}</div>${note ? `<p class="te-hint fin-note">${esc(note)}</p>` : ""}</div>`, { restore:()=>ACT.chooseSession() });
   },
   // la séance déjà chargée garde ses changements du jour
   csTemplate(d){

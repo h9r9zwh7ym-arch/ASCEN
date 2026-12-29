@@ -65,6 +65,23 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
   await p.click('#v-progress [data-a="finSession"]'); await w(800); await p.click('#tplEdSaveBtn'); await w(900);
   ok(await ev(() => currentTab === 'today' && S.custom.name === 'Fin de semaine'), 'depuis Muscles, on arrive sur l\'accueil');
 
+  // ---- « Choisir une séance » : finir la semaine, même après la séance du jour ----
+  await ev(() => { S.custom = { exos: [] }; S.settings.todayTab = 'custom'; save(); renderView('today'); window.__n = S.sessions.length; S.sessions.push({ id: 'auj', date: todayISO(), durationSec: 900, exos: [{ exoId: 'dc_haltere', sets: [{ reps: 10, weight: 12, done: true }] }] }); save(); renderView('today'); ACT.chooseSession(); }); await w(800); await shot('choisir');
+  ok(/^Finir la semaine \d exercices?, \d+ min$/.test(await ev(() => (document.querySelector('.cs-body [data-a="finSession"]') || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim())), 'proposé dans « Choisir une séance » après la séance du jour');
+  await p.click('.cs-body [data-a="finSession"]'); await w(700); ok(await ev(() => tplEdit && tplEdit.n) === 'Fin de semaine', 'il ouvre la séance'); await p.click('#overlay .te-cancel'); await w(600);
+  await ev(() => { S.sessions[S.sessions.length - 1].exos = ['dc_haltere', 'rowing_uni_haltere', 'squat_gobelet', 'curl_marteau'].map(exoId => ({ exoId, sets: [{ reps: 10, weight: 10, done: true }] })); S.goals.emphasis = Object.fromEntries(VOL_GROUPS.map(([id]) => [id, ['dos', 'biceps'].includes(id) ? 'normal' : 'eviter'])); save(); ACT.chooseSession(); }); await w(700); await shot('recupere');
+  ok(await ev(() => !document.querySelector('.cs-body [data-a="finSession"]') && document.querySelector('.fin-note').textContent) === 'Pour finir la semaine : le dos et les biceps récupèrent encore.', 'muscles qui récupèrent : c\'est dit');
+  await ev(() => { closeSheet(); S.sessions.length = __n; S.goals.emphasis = {}; save(); }); await w(500);
+
+  // ---- programme importé : jamais d'office sur l'accueil ----
+  const imp = await ev(() => { const P = [{ nom: '', exercices: [{ nom: 'Pompes', series: 3 }] }, { nom: 'B', exercices: [{ nom: 'Squat gobelet', series: 3 }] }], t = () => { renderView('today'); return document.querySelector('.hero-title').textContent; }, o = {};
+    S.settings.todayTab = 'proposal'; S.importedProgram = cleanImportedProgram(P); S.draft = buildSessionFromImported(S.importedProgram[0]); save(); o.old = t();   // l'état laissé par la 2.30.0
+    S.settings.appPicks = false; S.draft = buildSessionFromImported(S.importedProgram[0]); o.off = homeMode(); S.settings.appPicks = true;
+    ACT.impUse({ i: '1' }); o.pick = t(); o.first = S.importedProgram[0].nom; S.draft.date = '2026-12-16'; o.next = t(); o.kept = S.importedProgram.length;
+    const r = importProgramJSON(JSON.stringify({ sessions: P })); o.imp = r.ok && t(); S.importedProgram = []; S.draft = null; save(); return o; });
+  ok(imp.old !== 'Séance importée' && imp.off === 'custom', 'elle ne s\'impose plus', imp); ok(imp.pick === 'B' && imp.first === 'B' && imp.next !== 'B' && imp.kept === 2, 'choisie dans Profil : pour aujourd\'hui seulement'); ok(imp.imp === 'Séance importée', 'un programme qu\'on vient d\'importer s\'affiche');
+  await w(500);
+
   // ---- le repos ne ramène plus ----
   await ev(() => { S.settings.warmup = false; S.custom = { exos: ['dc_haltere', 'rowing_uni_haltere', 'squat_gobelet', 'curl_marteau'].map(exoId => ({ exoId, sets: 2 })) }; S.settings.todayTab = 'custom'; save(); renderView('today'); ACT.startCustom(); }); await w(1500);
   await ev(() => { if (S.draft.warm) warmFinish(); }); await w(500);

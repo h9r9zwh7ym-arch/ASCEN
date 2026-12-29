@@ -4,8 +4,8 @@
 // plus dans la carte. « Changer » ouvre la liste des séances ; « Modifier », dans le détail, ouvre l'éditeur
 // (tpl_editor.js). « Ajuster » (séance de l'app) prend tout l'écran, puis « OK » rend les anneaux.
 
-// la séance de l'app, seulement si on la veut (Profil, Mes séances) ; un programme importé reste toujours possible
-const proposalOk = ()=>appPicksOn() || (S.draft ? S.draft.source==="imported" : (S.importedProgram||[]).length>0);
+// la séance de l'app, seulement si on la veut (Profil, Mes séances) ; une séance importée qu'on vient de choisir reste possible
+const proposalOk = ()=>appPicksOn() || !!(S.draft && S.draft.source==="imported" && S.draft.pick);
 const homeMode = ()=>S.settings.todayTab==="proposal" && proposalOk() ? "proposal" : "custom";
 function renderTodayPreview(draft){
   const mode = homeMode();

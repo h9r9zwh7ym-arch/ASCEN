@@ -50,7 +50,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.click('.hero [data-a="chooseSession"]'); await wait(600);
   const acts = await page.evaluate(() => [...document.querySelectorAll('.cs-body .group')].map(g => [...g.querySelectorAll('.cs-row')].map(r => r.querySelector('.t').textContent + (r.getAttribute('aria-current') ? '*' : '')).join(',')));
   log('Choose:', JSON.stringify(acts)); await shot('03_choose');
-  if (acts.join('|') !== "Haut du corps*,Jambes|Composer une séance,Séance express,Séance sur mesure,Laisse l'app choisir") fail('« Choisir une séance » : les miennes, celle du jour cochée, puis les autres façons');
+  if (acts.join('|') !== "Haut du corps*,Jambes|Composer une séance,Finir la semaine,Séance express,Séance sur mesure,Laisse l'app choisir") fail('« Choisir une séance » : les miennes, celle du jour cochée, puis les autres façons');
   await page.evaluate(t => [...document.querySelectorAll('.cs-row')].find(r => r.textContent.includes(t)).click(), 'Jambes'); await wait(800);
   const loaded = await page.evaluate(() => ({ t: document.querySelector('.hero .hero-title').textContent, n: document.querySelectorAll('.hero .hero-pics > *').length, tab: S.settings.todayTab }));
   log('Loaded:', JSON.stringify(loaded)); if (loaded.t !== 'Jambes' || loaded.n !== 1 || loaded.tab !== 'custom') fail('séance enregistrée chargée dans la carte du jour');

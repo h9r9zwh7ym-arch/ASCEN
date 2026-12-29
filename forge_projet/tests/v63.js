@@ -59,7 +59,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const cs = await page.evaluate(() => [...document.querySelectorAll('.cs-body .group')].map(g => [...g.querySelectorAll('.cs-row')].map(r => r.querySelector('.t').textContent + (r.getAttribute('aria-current') ? '*' : '')).join(',')));
   const sub = await page.evaluate(() => (document.querySelector('.cs-row .s') || {}).textContent);
   log('Choose:', JSON.stringify(cs), sub); await shot('03_choose');
-  if (cs.join('|') !== "Pectoraux*,Jambes|Composer une séance,Séance express,Séance sur mesure,Laisse l'app choisir" || !/exercices?, \d+\smin/.test(sub || '')) fail('« Choisir une séance » en deux groupes');
+  if (cs.join('|') !== "Pectoraux*,Jambes|Composer une séance,Finir la semaine,Séance express,Séance sur mesure,Laisse l'app choisir" || !/exercices?, \d+\smin/.test(sub || '')) fail('« Choisir une séance » en deux groupes');
   await page.evaluate(() => closeSheet()); await wait(500);
 
   // 4. éditeur de séance : plus de note de planning ni de répartition ; « Ordre » remplacé par le glissement ; l'avertissement de jour pris reste

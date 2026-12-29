@@ -651,12 +651,9 @@ function buildSessionFromImported(prog){
 
 function getOrCreateDraft(){
   // une séance démarrée reste active même si minuit passe pendant l'entraînement
-  if(S.draft && (S.draft.date===todayISO() || S.draft.startedAt)) return S.draft;
-  if(S.importedProgram && S.importedProgram.length){
-    S.draft = buildSessionFromImported(S.importedProgram[0]);
-  } else {
-    S.draft = generateEngineSession();
-  }
+  // une séance importée n'arrive jamais d'elle-même : seulement si on vient de la choisir (useImported)
+  if(S.draft && (S.draft.startedAt || S.draft.date===todayISO() && (S.draft.source!=="imported" || S.draft.pick))) return S.draft;
+  S.draft = generateEngineSession();
   save();
   return S.draft;
 }
@@ -731,12 +728,14 @@ function importProgramJSON(text){
     if(built.warnings) warnings.push(...built.warnings);
   });
   S.importedProgram = sessions;
-  S.settings.todayTab = "proposal"; // le programme importé s'affiche dans « Proposée »
-  if(S.draft && S.draft.date===todayISO() && !S.draft.startedAt){
-    S.draft = buildSessionFromImported(S.importedProgram[0]);
-  }
-  save();
+  useImported(0);
   return { ok:true, count:sessions.length, warnings };
+}
+// une séance du programme importé, choisie pour aujourd'hui : elle passe en tête (retirée une fois faite)
+function useImported(i){
+  const p = S.importedProgram, [x] = p.splice(i, 1); if(!x) return; p.unshift(x);
+  if(!(S.draft && S.draft.startedAt)){ S.draft = buildSessionFromImported(x); S.draft.pick = true; S.settings.todayTab = "proposal"; }
+  save();
 }
 
 // « Compléter avec l'app » : ajoute des exercices à une séance composée à la main,
