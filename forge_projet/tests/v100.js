@@ -15,7 +15,8 @@ const path = require('path'), { chromium } = require('playwright');
       out[n] = { pk: +pk.toFixed(2), on: Math.round(on / 44.1), end: Math.round(end / 44.1), f: bf }; }
     [AC, SFX_OUT, SFX_WET, NOISE] = keep; return out; });
   console.log(JSON.stringify(r));
-  ok(Math.abs(r.set.f - 784) < 25 && r.set.on < 12 && r.set.pk > .1 && r.set.end < 700, 'série validée : un sol juste, immédiat et court', r.set);
+  ok(Math.abs(r.set.f - 523) < 12 && r.set.on < 12 && r.set.pk > .05 && r.set.end < 700, 'série validée : un do juste, immédiat et court', r.set);
+  ok(['set', 'beat', 'exo'].every(n => r[n].pk < .2 && r[n].pk < r.restEnd.pk / 2), 'séries et exercice terminé : discrets, bien plus doux que la fin du repos', r);
   ok(Object.values(r).every(x => x.pk > .02 && x.pk < 1), 'aucun son muet ni saturé', r);
   ok(['tick', 'step', 'seg'].every(n => r[n].end < 160 && r[n].on < 15), 'les clics de l\'interface sont secs', r);
   const fb = await p.evaluate(async () => { const k = SMP; SMP = {}; let e = null; try { ['set', 'exo', 'tick', 'restEnd'].forEach(n => SFX[n]()); } catch (x) { e = x.message; } SMP = k; return e; }); ok(!fb, 'sans les sons embarqués, la synthèse prend le relais', fb);

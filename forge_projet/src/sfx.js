@@ -176,6 +176,10 @@ function mallet(f, t, dur, gain){
   tone(f*3.99, t, dur*0.16, { gain:gain*0.22, att:0.001 });
   tone(f*9.8, t, 0.02, { gain:gain*0.05, att:0.001 });
 }
+// note feutrée : attaque ronde, presque sans harmoniques
+function felt(f, t, gain){
+  if(!sample("doux", f/(NT.C5/2), t, gain, 0, 1)) tone(f, t, 0.4, { gain, att:0.012, wet:1 });
+}
 // cuivre doux : deux dents de scie à peine désaccordées, filtre qui s'ouvre à l'attaque puis se referme
 function brass(f, t, dur, gain){
   const t0 = AC.currentTime + t, g = AC.createGain(), lp = AC.createBiquadFilter();
@@ -242,13 +246,12 @@ const SFX = {
   close(){ tone(430, 0, 0.08, { gain:0.12, to:240, att:0.004 }); tok(0, 170, 0.5); },
   seg(){ pop(0, 300, 430, 0.07, 0.1, 205); },
   swipe(){ whoosh(0, 0.2, 700, 2200, 0.18); },
-  // série validée : un « tic-ding » de marimba, court (on l'entend 20 fois par séance)
-  set(){ mallet(NT.G5, 0, 0.32, 0.2); mallet(NT.D6, 0.065, 0.42, 0.15); },
-  // mieux que la dernière fois : la même chose, qui monte d'une note de plus
-  beat(){ mallet(NT.G5, 0, 0.3, 0.18); mallet(NT.D6, 0.06, 0.34, 0.15); mallet(NT.G6, 0.12, 0.5, 0.13); },
-  // exercice terminé : arpège qui monte et se pose sur une basse chaude
-  exo(){ if(sample("arp", 4/3, 0, .3, 0, 1)) return;   // joué une quarte plus haut : do majeur, comme le reste
-    [NT.C5, NT.E5, NT.G5, NT.C6].forEach((f,i)=>mallet(f, i*0.07, 0.5, 0.17)); tone(NT.C5/2, 0.2, 0.9, { gain:0.07, type:"triangle", att:0.03, wet:1 }); bell(NT.E6, 0.3, 0.9, 0.08); },
+  // série validée : une seule note feutrée, discrète (on l'entend 20 fois par séance)
+  set(){ felt(NT.C5, 0, 0.11); },
+  // mieux que la dernière fois : la même, suivie d'une note plus haute
+  beat(){ felt(NT.C5, 0, 0.08); felt(NT.G5, 0.1, 0.07); },
+  // exercice terminé : trois notes feutrées qui montent
+  exo(){ [NT.G5/2, NT.C5, NT.E5].forEach((f,i)=>felt(f, i*0.11, 0.09)); },
   // record : souffle qui monte, double coup de cuivre (da-DAAM) et étincelles
   pr(){
     if(sample("pr", 1, .12, .4, 0, 1)){ whoosh(0, 0.32, 600, 5000, 0.08); sparkle(0.36, 9, 0.07); return; }
