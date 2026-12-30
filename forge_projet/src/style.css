@@ -2778,20 +2778,13 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .pg-start{display:flex;align-items:center;gap:14px;margin:4px var(--sp-5) 0}
 .pg-start .tr-dots i{width:12px;height:12px}
 .pg-wait{margin:0;font-size:var(--fs-body);line-height:1.35;color:var(--label2);text-wrap:pretty}
-.pg-goal{margin:-4px var(--sp-5) 12px;font-size:var(--fs-sub);line-height:1.35;color:var(--label2)}
-.pg-weeks,.pg-mo{display:grid;grid-template-columns:repeat(var(--n),minmax(0,48px));margin:0 calc(var(--sp-5) - 3px)}
-.pg-weeks{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.pg-weeks::after{content:"";position:absolute;left:3px;right:3px;bottom:calc(6px + 96px*var(--g));border-top:1.5px dashed var(--label3);pointer-events:none}
-.pg-weeks button{display:flex;align-items:flex-end;height:108px;min-width:0;padding:6px 3px;border-radius:10px;background:none}
-.pg-weeks button[aria-pressed="true"]{background:var(--fill2)}
-.pg-weeks i{display:block;width:100%;border-radius:6px;background:color-mix(in srgb,var(--c1) 42%,var(--bg));transform-origin:bottom}
-.pg-weeks i.full{background:var(--c1)}
-.pg-weeks i.none{min-height:4px;border-radius:2px;background:var(--fill)}
-.enter .pg-weeks i{animation:barGrowY .6s cubic-bezier(.2,.8,.2,1) both}
-@keyframes barGrowY{from{transform:scaleY(0)}}
-@media (prefers-reduced-motion:reduce){.enter .pg-weeks i{animation:none}}
-.pg-mo{margin-top:4px;font-size:calc(14rem/17);color:var(--label2)}
-.pg-mo span{padding-left:3px;white-space:nowrap}
+.pg-weeks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 4px;margin:0 var(--gutter)}
+.pg-weeks button{display:grid;justify-items:center;gap:4px;min-width:0;min-height:44px;padding:6px 0 5px;border-radius:16px;background:none;color:var(--label)}
+.pg-weeks button[aria-pressed="true"]{background:var(--bg2)}
+.pg-weeks button:active{background:var(--fill2)}
+.pg-weeks svg{display:block;width:min(46px,100%);height:auto}
+.pg-weeks small{font-size:min(calc(12rem/17),3.5vw);line-height:1.25;white-space:nowrap;color:var(--label2);font-variant-numeric:tabular-nums}
+.pg-weeks [aria-pressed="true"] small{color:var(--label)}
 .pg-wk{margin:12px var(--sp-5) 0;font-size:var(--fs-sub);line-height:1.35;color:var(--label2);font-variant-numeric:tabular-nums}
 .pg-wk b{display:block;font-size:var(--fs-body);font-weight:600;color:var(--label)}
 .pg-more .row{min-height:56px}

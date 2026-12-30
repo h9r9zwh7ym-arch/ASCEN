@@ -1,6 +1,6 @@
 // ================= PROGRÈS =================
 // Deux questions : est-ce que je suis plus fort (le gain, sa courbe à parcourir du doigt), est-ce que je suis régulier
-// (une barre par semaine, face à l'objectif). Le détail est derrière les lignes du bas : pas d'exercices ici.
+// (les anneaux de chaque semaine, datés : on voit lesquels sont fermés). Le détail est derrière les lignes du bas : pas d'exercices ici.
 
 const PG_WEEKS = 12;
 const pgDay = iso=>{ const d = parseISO(iso), y = d.getFullYear(); return `${d.getDate()===1 ? "1er" : d.getDate()} ${MOIS_LONG[d.getMonth()]}${y!==parseISO(todayISO()).getFullYear() ? " "+y : ""}`; };
@@ -78,14 +78,11 @@ function pgWeekKeys(){
 const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${minTxt(s.min)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}` : "Aucune séance";
 const pgWeekHTML = key=>`<b>${key===weekKey(todayISO()) ? "Cette semaine" : pgSpan(key)}</b> <span>${pgWeekSum(weekStats(key))}</span>`;
 function pgWeeksHTML(){
-  const keys = pgWeekKeys(), now = keys[keys.length-1], n = keys.length; if(n<2) return "";   // la première semaine est déjà sur l'accueil
+  const keys = pgWeekKeys(), now = keys[keys.length-1]; if(keys.length<2) return "";   // la première semaine est déjà sur l'accueil
   if(!keys.includes(pgSel)) pgSel = now;
-  const st = keys.map(weekStats), goal = st[n-1].goal, top = Math.max(goal, ...st.map(s=>s.n)), h = x=>(x/top*100).toFixed(1);
-  // un mois est nommé sous sa première semaine ; pas de nom collé au suivant
-  const mo = keys.map(k=>parseISO(k).getMonth()), at = keys.map((_, i)=>!i || mo[i]!==mo[i-1]), lab = i=>at[i] && !(at[i+1] && i+1<n) ? MOIS[mo[i]] : "";
-  return `<h2 class="sh">Ta régularité</h2><p class="pg-goal">Objectif\u00a0: ${nb(goal, "séance")} par semaine</p>
-    <div class="pg-weeks" style="--n:${n};--g:${(goal/top).toFixed(3)}">${keys.map((k, i)=>`<button data-a="pgWeek" data-k="${k}" aria-pressed="${k===pgSel}" aria-label="${k===now ? "Cette semaine" : pgSpan(k)} : ${pgWeekSum(st[i])}"><i class="${!st[i].n ? "none" : st[i].n>=goal ? "full" : ""}" style="height:${h(st[i].n)}%"></i></button>`).join("")}</div>
-    <div class="pg-mo" style="--n:${n}" aria-hidden="true">${keys.map((_, i)=>`<span>${lab(i)}</span>`).join("")}</div>
+  const day = k=>{ const d = parseISO(k); return `${d.getDate()} ${MOIS[d.getMonth()]}`; };
+  return `<h2 class="sh">Ta régularité</h2>
+    <div class="pg-weeks">${keys.map(k=>{ const s = weekStats(k); return `<button data-a="pgWeek" data-k="${k}" aria-pressed="${k===pgSel}" aria-label="${k===now ? "Cette semaine" : pgSpan(k)} : ${pgWeekSum(s)}">${ringMini(s)}<small>${day(k)}</small></button>`; }).join("")}</div>
     <p class="pg-wk" aria-live="polite">${pgWeekHTML(pgSel)}</p>`;
 }
 
@@ -107,9 +104,3 @@ Object.assign(ACT, {
     const p = qs(".pg-wk", root.parentElement); if(p) p.innerHTML = pgWeekHTML(d.k);
   },
 });
-// le doigt glisse d'une barre à l'autre, comme sur la courbe
-document.addEventListener("pointermove", ev=>{
-  const root = ev.buttons && ev.target.closest && ev.target.closest(".pg-weeks"); if(!root) return;
-  const b = qsa("button", root).find(x=>{ const r = x.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<r.right; });
-  if(b && b.dataset.k!==pgSel) ACT.pgWeek(b.dataset, b);
-}, { passive:true });

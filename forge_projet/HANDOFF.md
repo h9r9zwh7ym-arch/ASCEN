@@ -1,4 +1,4 @@
-APP_VERSION 2.35.0 · cache sw.js forge-v140 · 29 décembre 2026
+APP_VERSION 2.35.1 · cache sw.js forge-v141 · 29 décembre 2026
 
 # ASCEN : l'essentiel
 
@@ -33,7 +33,7 @@ App web d'un seul fichier, pour une seule personne, sur iPhone (Safari, install�
 - `core.js` état et stockage, `engine.js` charges et propositions, `ui_shell.js` onglets, feuilles, glisser-déposer.
 - `home.js` et `rings.js` accueil et anneaux, `live.js` séance, `end.js` fin, `progress_home.js` et `view_progress.js` Progrès, `view_profil.js` Profil, `tpl_editor.js` éditeur, `strength.js` force, `glass.js` verre.
 - Réglages (2.34.0) : Objectif = rythme, but et niveau, muscles, défis, poids, semaine allégée. Mes séances = séances, programme par IA, interrupteurs ; durée et nombre d'exercices n'y apparaissent que si les séances de l'app sont activées. Pendant la séance = tout ce qui agit en séance, sombre et comparaison compris. Un réglage sans effet visible ne reste pas.
-- Progrès (2.35.0) : la force, la régularité (barres par semaine), puis des lignes ; pas d'exercices sur cette page (demandé). Tes exercices = une liste rangée par En progrès, Stables, En baisse, Fait une seule fois ; la courbe est dans la page de l'exercice.
+- Progrès (2.35.0) : la force, la régularité (12 petits anneaux datés : on doit voir quels cercles ont été fermés, les barres ont été refusées), puis des lignes ; pas d'exercices sur cette page (demandé). Tes exercices = une liste rangée par En progrès, Stables, En baisse, Fait une seule fois ; la courbe est dans la page de l'exercice.
 - `finish.js` finir la semaine : ce qui ferme les cercles, dans « Modifier » (ajouté à la séance du jour, ou séance à part). Un muscle n'est écarté que s'il a fait 4 séries hier ou aujourd'hui, ou si une séance prévue le finit, et l'écran le dit toujours (finNote). Son interrupteur (settings.finWeek, Profil, Mes séances) est indépendant des séances créées par l'app (settings.appPicks).
 - Un bouton `data-a="nom"` appelle `ACT.nom`. Fenêtres : `openSheet`, `openModal`, `actionSheet`, `openPop`.
 

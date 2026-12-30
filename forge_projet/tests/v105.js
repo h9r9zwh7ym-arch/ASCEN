@@ -24,15 +24,10 @@ const errors = []; const ok = (c, t, d) => { const m = t + (d === undefined ? ''
   const n = await swipe(50, '#overlay #objBody'); ok(n.loin > 15 && n.retour < 1.5 && fini(n, 0) && await p.evaluate(() => sheetStack.length === 1), 'geste à peine amorcé : Objectif revient, une seule fois', n);
   await p.evaluate(() => { closeSheet(); switchTab('progress'); progSet('exos'); }); await w(700);
   const g = await swipe(260, '#v-progress'); ok(g.retour < 1.5 && fini(g, 1), 'Tes exercices → Progrès : arrive une seule fois', g);
-  // 2.35.0 : Tes exercices rangés par ce qu'ils disent ; le doigt glisse d'une semaine à l'autre
+  // 2.35.0 : Tes exercices rangés par ce qu'ils disent
   await p.evaluate(() => { const D = n => addDaysISO(todayISO(), -n), st = (reps, weight) => [1, 2].map(() => ({ reps, ...(weight ? { weight } : {}), done: true })), mk = (k, exos) => ({ id: 'z' + k, date: D(k), durationSec: 1500, exos });
     S.sessions = [mk(40, [{ exoId: 'pompes', sets: st(8) }, { exoId: 'planche', sets: st(40) }, { exoId: 'curl_marteau', sets: st(10, 10) }, { exoId: 'fentes_avant', sets: st(12) }]), ...[12, 8].map(k => mk(k, [{ exoId: 'pompes', sets: st(16) }, { exoId: 'fentes_avant', sets: st(10) }])), mk(3, [{ exoId: 'pompes', sets: st(16) }, { exoId: 'planche', sets: st(45) }, { exoId: 'curl_marteau', sets: st(10, 10) }, { exoId: 'fentes_avant', sets: st(10) }, { exoId: 'superman', sets: st(13) }])]; sessionTouched(); ACT.progressTab({ v: 'exos', instant: true }); }); await w(500);
   const gr = await p.evaluate(() => [...document.querySelectorAll('#v-progress .xt-h')].map(h => h.innerText + ':' + [...h.nextElementSibling.querySelectorAll('.xt')].map(e => e.dataset.id).join('+')).join(' '));
   ok(gr === 'En progrès:pompes+planche Stables:curl_marteau En baisse:fentes_avant Fait une seule fois:superman', 'les quatre groupes, le plus gros gain d\'abord', gr);
-  await p.evaluate(() => ACT.progressTab({ v: 'overview', instant: true })); await w(500); await p.evaluate(() => document.querySelector('.pg-weeks').scrollIntoView({ block: 'center' })); await w(200);
-  const bx = await p.locator('.pg-weeks').boundingBox(), F = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: bx.y + 50 }] });
-  const nW = await p.locator('.pg-weeks button').count(); const cw = await p.evaluate(() => document.querySelector('.pg-weeks button').offsetWidth);
-  await F('touchStart', bx.x + cw * (nW - .5)); for (let i = nW - 1; i >= 1; i--) { await F('touchMove', bx.x + cw * (i + .5)); await w(20); } await F('touchEnd'); await w(200);
-  const sel = await p.evaluate(() => ({ i: [...document.querySelectorAll('.pg-weeks button')].findIndex(b => b.getAttribute('aria-pressed') === 'true'), t: document.querySelector('.pg-wk b').innerText, tab: currentTab + progressTab })); ok(sel.i === 1 && /^Du /.test(sel.t) && sel.tab === 'progressoverview', 'glisser sur les barres change de semaine', sel);
   await b.close(); console.log(errors.length ? 'ERRORS: ' + errors.length + '\n' + errors.join('\n') : '=== NO ERRORS ==='); process.exit(errors.length ? 1 : 0);
 })();
