@@ -531,7 +531,7 @@ Object.assign(ACT, {
     if(own) mine.unshift(row("csMine", tplIcon(S.custom), esc(S.custom.name||"Ma séance"), tplMeta({ exos:S.custom.exos }), cur==="mine"));
     const more = [row("csCompose", sfIcon("pencil", "blue"), "Composer une séance")];
     // de quoi fermer les cercles : toujours à portée, même quand la séance du jour est faite (finish.js)
-    const fin = finPlan(null), note = fin ? "" : finNote();
+    const fin = finPlan(null), note = finNote(null, null, !!fin);
     if(fin) more.push(row("finSession", sfIcon("target", "green"), "Finir la semaine", `${nb(fin.list.length, "exercice")}, ${tplMinutes({ exos:fin.list })}\u00a0min`));
     if(appPicksOn()) more.push(row("csExpress", sfIcon("stopwatch", "green"), "Séance express", "10 min, tout le corps"), row("csTailor", sfIcon("ruler", "purple"), "Séance sur mesure", "Le type, la zone et la durée"));
     if(prop && draft.source!=="imported") more.push(row("csRegen", sfIcon("sparkles", "orange"), draft.tailored ? "Autre séance sur mesure" : "Autre proposition", draft.tailored ? "Mêmes critères, d'autres exercices" : ""));

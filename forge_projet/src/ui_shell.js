@@ -962,6 +962,8 @@ function navMove(e){
   const t = e.touches[0], dx = t.clientX-d.x0, dy = t.clientY-d.y0;
   if(!d.on){
     if(Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)){ navDrag = null; navUnlisten(d); return; }   // défilement vertical
+    // geste de côté : le réclamer dès le premier mouvement, sinon iOS peut le prendre pour un défilement et l'interrompre
+    if(dx>0 && dx>=Math.abs(dy) && e.cancelable) e.preventDefault();
     if(dx<6) return;
     if(navRun) navRun();
     // fournisseur « vivant » : l'écran touché glisse lui-même (pas de copie à créer au premier mouvement)
@@ -991,7 +993,9 @@ function navDragEnd(e, cancel){
   // glissé court et vif : un ou deux points seulement, la vitesse se lit depuis le premier contact
   if(win.length<2 && b && b[1]>d.t0) v = Math.max(v, b[0]/(b[1]-d.t0));
   const peak = Math.max(...win.map(q=>q[0]), 0); if(b && peak - b[0] < 14 && v<0) v = 0;
-  const done = cancel!==true && (v>.3 || (d.p>.3 && v>-.45) || d.p>.6);
+  // là où l'élan porterait l'écran : passé un quart de la largeur, le retour se fait. Un glissé normal, même interrompu
+  // par iOS (touchcancel), va donc au bout ; à peine tiré, ou ramené vers la gauche, l'écran reste.
+  const done = cancel!==true && !!b && (v>.3 || d.p>.6 || b[0]+v*150 > d.L.w*.25);
   const ms = Math.max(180, Math.round(NAV_MS*(done ? 1-d.p : d.p)));
   if(done) haptic(8);
   navTween(d.L, d.p, done ? 1 : 0, ms, ()=>{

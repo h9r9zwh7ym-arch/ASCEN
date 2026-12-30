@@ -35,9 +35,16 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
     S.prefs.included = [other]; save(); o.fav = biceps() === other; S.prefs.included = [];
     S.prefs.excluded = ['curl_marteau']; save(); o.excl = !has('curl_marteau'); S.prefs.excluded = [];
     S.goals.emphasis = { biceps: 'eviter' }; save(); o.avoid = !biceps(); S.goals.emphasis = { mollets: 'prioriser' }; save(); o.top = finPlan(S.custom.exos, 'T').list.some(x => x.fin === 'mollets'); S.goals.emphasis = {};
-    S.sessions.push({ id: 'hier', date: '2026-12-16', durationSec: 600, exos: [{ exoId: 'curl_marteau', sets: [{ reps: 10, weight: 10, done: true }] }] }); save(); o.rest = !biceps(); S.sessions.pop(); save();
+    S.sessions.push({ id: 'hier', date: '2026-12-16', durationSec: 600, exos: [{ exoId: 'curl_marteau', sets: [{ reps: 10, weight: 10, done: true }] }] }); S.goals.emphasis = { biceps: 'prioriser' }; save(); o.peu = !!biceps(); const h = S.sessions[S.sessions.length - 1].exos[0]; h.sets = Array.from({ length: 4 }, () => ({ ...h.sets[0] })); save(); o.rest = !biceps() && /biceps récupèrent/.test(finNote(null, null, true)); S.sessions.pop(); S.goals.emphasis = {}; save();
     S.settings.finWeek = false; save(); o.off = finPlan(null) === null; S.settings.finWeek = true; S.settings.appPicks = false; save(); o.sansApp = !!finPlan(null) && !!finPlan(S.custom.exos, 'T'); S.settings.appPicks = true; save(); return o; });
   for (const k in rules) ok(rules[k], 'règle ' + k);
+
+  // signalé : épaules 2 sur 5 travaillées hier, ischios 0 sur 2, et seul le soulevé de terre était proposé
+  const ep = await ev(() => { const keep = [S.sessions, S.templates, S.goals.emphasis], o = {}, r = date => { S.sessions = [{ id: 'e', date, durationSec: 600, exos: [{ exoId: 'elevations_laterales', sets: Array.from({ length: 2 }, () => ({ reps: 10, weight: 8, done: true })) }] }]; save(); return finPlan(null).list.map(x => x.fin).sort().join(); };
+    S.goals.emphasis = Object.fromEntries(VOL_GROUPS.map(([id]) => [id, id === 'epaules' ? 'prioriser' : id === 'ischios' ? 'normal' : 'eviter'])); S.templates = []; o.hier = r('2026-12-16'); o.jour = r('2026-12-17');
+    S.templates = [{ id: 'V', n: 'E', days: [4], since: '2026-11-01', exos: [{ exoId: 'elevations_laterales', sets: 4 }] }]; o.prevu = r('2026-12-15'); o.dit = finNote(null, null, true); [S.sessions, S.templates, S.goals.emphasis] = keep; save(); return o; });
+  ok(ep.hier === 'epaules,ischios' && ep.jour === ep.hier, 'peu de séries hier ou aujourd\'hui : le muscle est proposé', ep);
+  ok(ep.prevu === 'ischios' && ep.dit === 'Déjà au programme d\'ici dimanche : les épaules.', 'laissé à une séance prévue : c\'est dit', ep);
 
   // ---- ajouter à la séance ----
   const rows = () => ev(() => [...document.querySelectorAll('.fin-rows .row')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
@@ -69,8 +76,8 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
   await ev(() => { S.custom = { exos: [] }; S.settings.todayTab = 'custom'; save(); renderView('today'); window.__n = S.sessions.length; S.sessions.push({ id: 'auj', date: todayISO(), durationSec: 900, exos: [{ exoId: 'dc_haltere', sets: [{ reps: 10, weight: 12, done: true }] }] }); save(); renderView('today'); ACT.chooseSession(); }); await w(800); await shot('choisir');
   ok(/^Finir la semaine \d exercices?, \d+ min$/.test(await ev(() => (document.querySelector('.cs-body [data-a="finSession"]') || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim())), 'proposé dans « Choisir une séance » après la séance du jour');
   await p.click('.cs-body [data-a="finSession"]'); await w(700); ok(await ev(() => tplEdit && tplEdit.n) === 'Fin de semaine', 'il ouvre la séance'); await p.click('#overlay .te-cancel'); await w(600);
-  await ev(() => { S.sessions[S.sessions.length - 1].exos = ['dc_haltere', 'rowing_uni_haltere', 'squat_gobelet', 'curl_marteau'].map(exoId => ({ exoId, sets: [{ reps: 10, weight: 10, done: true }] })); S.goals.emphasis = Object.fromEntries(VOL_GROUPS.map(([id]) => [id, ['dos', 'biceps'].includes(id) ? 'normal' : 'eviter'])); save(); ACT.chooseSession(); }); await w(700); await shot('recupere');
-  ok(await ev(() => !document.querySelector('.cs-body [data-a="finSession"]') && document.querySelector('.fin-note').textContent) === 'Pour finir la semaine : le dos et les biceps récupèrent encore.', 'muscles qui récupèrent : c\'est dit');
+  await ev(() => { S.sessions[S.sessions.length - 1].exos = ['dc_haltere', 'rowing_uni_haltere', 'squat_gobelet', 'curl_marteau'].map(exoId => ({ exoId, sets: Array.from({ length: exoId === 'rowing_uni_haltere' ? 4 : 1 }, () => ({ reps: 10, weight: 10, done: true })) })); S.goals.emphasis = Object.fromEntries(VOL_GROUPS.map(([id]) => [id, id === 'dos' ? 'prioriser' : 'eviter'])); save(); ACT.chooseSession(); }); await w(700); await shot('recupere');
+  ok(await ev(() => !document.querySelector('.cs-body [data-a="finSession"]') && document.querySelector('.fin-note').textContent) === 'Pour finir la semaine : le dos récupère encore.', 'muscles qui récupèrent : c\'est dit');
   await ev(() => { closeSheet(); S.sessions.length = __n; S.goals.emphasis = {}; save(); }); await w(500);
 
   // ---- sans les séances de l'app : l'aide reste, avec son propre interrupteur ----

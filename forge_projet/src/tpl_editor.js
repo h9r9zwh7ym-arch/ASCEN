@@ -58,7 +58,7 @@ function tplEdBodyHTML(){
     ${stolen.length ? `<div class="te-hint">${ii("warn","warn")} ${stolen.map(d=>JOURS[(d+1)%7]).join(", ")}\u00a0: remplacera « ${esc(taken[stolen[0]])} ».</div>` : ""}`;
   if(e.lite) return `${name}${days}<div class="te-sec te-sec-row"><span>${nb(e.exos.length, "exercice")}</span>${sum}</div>
       <div class="te-lite">${e.exos.map(x=>EXO_MAP[x.exoId] ? `<span>${esc(EXO_MAP[x.exoId].n)} <b>${x.sets}×${x.w>0 ? " "+esc(fmtLoad(EXO_MAP[x.exoId], x.w)) : ""}</b></span>` : "").join("")}</div>`;
-  const fin = e.today && !e.finish ? finRowsHTML(e.exos, e.tplId) : "";   // les cercles à fermer (finish.js) ; « Compléter » sinon
+  const why = e.finish ? finNote(null, null, true) : "", fin = e.today && !e.finish ? finRowsHTML(e.exos, e.tplId) : why ? `<p class="te-hint fin-note">${esc(why)}</p>` : "";   // les cercles à fermer (finish.js) ; « Compléter » sinon
   return `${e.today ? "" : name}
     <div class="te-sec te-sec-row"><span>Exercices</span>${sum}</div>
     ${e.exos.length ? `<div class="group builder te-list" data-sort="tpl">${rows}</div>` : ""}

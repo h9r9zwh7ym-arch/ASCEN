@@ -104,6 +104,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     await swipe(300, 8, 20); const full = await page.evaluate(() => ({ tab: progressTab, g: document.querySelectorAll('.nav-ghost, .nav-dim').length, top: document.querySelector('#v-progress').scrollTop }));
     log('Edge swipe: short', JSON.stringify(short), '| full', JSON.stringify(full));
     if (short.tab !== 'exos' || short.g || full.tab !== 'overview' || full.g || !(pushed.keep > 0) || Math.abs(full.top - pushed.keep) > 1) fail('retour en glissant depuis le bord gauche');
+    // 2.33.1 : un glissé normal d'un quart d'écran revient, même si iOS interrompt le geste ; ramené vers la gauche, il s'annule
+    const part = async (xs, end) => { await page.evaluate(() => { switchTab('progress'); progSet('exos'); }); await wait(400); await touch('touchStart', 6, 420); for (const x of xs) { await touch('touchMove', x, 420); await wait(45); }
+      await cdp.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] }); await wait(700); return page.evaluate(() => progressTab); };
+    const go = Array.from({ length: 10 }, (_, i) => 16 + i * 10), q = { quart: await part(go, 'touchEnd'), coupe: await part(go, 'touchCancel'), ramene: await part([40, 80, 130, 160, 120, 70, 30], 'touchEnd') };
+    log('Quart d\'écran :', JSON.stringify(q));
+    if (q.quart !== 'overview' || q.coupe !== 'overview' || q.ramene !== 'exos') fail('un quart d\'écran suffit pour revenir');
     await page.evaluate(() => { switchTab('today'); openPicker({ title: 'x', multi: true, onDone: () => {} }); }); await wait(700);
     await page.evaluate(() => document.querySelector('.pick-row .info-btn').click()); await wait(700);
     const fiche = await page.evaluate(() => ({ t: document.querySelector('#overlay .sheet-hd .t').textContent, body: document.querySelectorAll('#overlay .sheet .cue, #overlay .sheet .exo-stage').length }));

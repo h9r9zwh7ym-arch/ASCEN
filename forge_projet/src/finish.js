@@ -3,24 +3,27 @@
 // souvent. Proposé dans « Modifier », de deux façons : dans la séance du jour, ou une séance à part.
 const FIN_ADD = 3, FIN_MIN = 15, FIN_SETS = 5;   // ajouts à une séance : 3 exercices et 15 min au plus ; séries d'un même exercice
 
-// travaillé en principal hier ou aujourd'hui : il récupère (avoir seulement aidé un autre muscle ne compte pas)
+// bien travaillé en principal hier ou aujourd'hui (4 séries ou plus) : il récupère. Une ou deux séries ne l'écartent pas,
+// et avoir seulement aidé un autre muscle ne compte pas.
+const FIN_REST = 4;
 function finTired(){
   return memo("finTired"+todayISO(), ()=>{
-    const from = addDaysISO(todayISO(), -1), out = new Set();
-    for(let i=S.sessions.length-1; i>=0 && S.sessions[i].date>=from; i--) S.sessions[i].exos.forEach(ex=>{ const d = EXO_MAP[ex.exoId]; if(d && !isStretch(d) && ex.sets.some(s=>s.done)) out.add(d.muscles[0]); });
-    return out;
+    const from = addDaysISO(todayISO(), -1), n = {};
+    for(let i=S.sessions.length-1; i>=0 && S.sessions[i].date>=from; i--) S.sessions[i].exos.forEach(ex=>{ const d = EXO_MAP[ex.exoId]; if(d && !isStretch(d)) n[d.muscles[0]] = (n[d.muscles[0]]||0) + ex.sets.filter(s=>s.done).length; });
+    return new Set(Object.keys(n).filter(m=>n[m]>=FIN_REST));
   });
 }
 // ce qu'une série donne à chaque muscle : le même calcul que l'anneau (muscleSets)
 const finGive = (d, m)=>{ const k = d.muscles.indexOf(m); return k<0 || isStretch(d) ? 0 : goalValue(d)*(k ? .5 : 1); };
 // Où en sera chaque muscle dimanche, avec la séance `base` ([{ exoId, sets }]) et celles prévues d'ici là.
 // tplId : la séance que `base` remplace ; si c'est la prochaine prévue, faite en avance, elle ne compte pas deux fois.
-function finState(base, tplId){
+// noPlan : sans compter les séances prévues
+function finState(base, tplId, noPlan){
   const have = {}, need = {}, mine = weekStats().mine, today = todayISO(), put = l=>l.forEach(e=>{ const d = EXO_MAP[e.exoId]; if(d) d.muscles.forEach(m=>{ if(m in have) have[m] += e.sets*finGive(d, m); }); });
   mine.forEach(z=>{ have[z.id] = z.sets; need[z.id] = z.need; });
   put(base);
   let early = !!tplId && (plannedTemplate(today)||{}).id!==tplId;
-  weekPlannedDays().forEach(iso=>{ if(iso===today) return; const t = plannedTemplate(iso); if(early && t.id===tplId){ early = false; return; } put(t.exos); });
+  if(!noPlan) weekPlannedDays().forEach(iso=>{ if(iso===today) return; const t = plannedTemplate(iso); if(early && t.id===tplId){ early = false; return; } put(t.exos); });
   return { have, need, mine };
 }
 // favoris d'abord, puis ce que tu fais le plus ; ce que tu sautes ou remplaces souvent passe en dernier
@@ -65,20 +68,24 @@ function finPlan(base, tplId){
 const finWhy = m=>`pour ${leMuscle(m)}`;
 // la ligne d'un ajout dans l'éditeur : ce qu'il finit
 const finTxt = x=>x.fin ? `${nb(x.sets, "série")}, ${finWhy(x.fin)}` : x.finN>0 && x.sets>x.finN ? `${nb(x.sets, "série")}, dont ${x.finN} ${finWhy(x.finM)}` : "";
-// des cercles restent ouverts, mais leurs muscles viennent de travailler : le dire plutôt que ne rien montrer
-function finNote(base, tplId){
+// un cercle encore ouvert que l'app ne propose pas : dire pourquoi (il récupère, ou une séance prévue s'en charge)
+// others : d'autres muscles sont proposés ; sinon, une semaine simplement déjà prévue ne mérite pas de remarque
+function finNote(base, tplId, others){
   if(!finOn() || !S.sessions.length || deloadActive()) return "";
-  const { have, need, mine } = finState(base||[], tplId), tired = finTired(), l = mine.map(z=>z.id).filter(m=>need[m]-have[m]>.25 && tired.has(m));
-  return !l.length ? "" : l.length>3 ? `Pour finir la semaine, ${l.length} muscles récupèrent encore.` : `Pour finir la semaine : ${listFr(l.map(leMuscle))} ${l.length>1 || l[0]!=="dos" ? "récupèrent" : "récupère"} encore.`;
+  const all = finState(base||[], tplId), now = finState(base||[], tplId, true), tired = finTired(), open = (st, m)=>st.need[m]-st.have[m]>.25, ids = all.mine.map(z=>z.id);
+  const rest = ids.filter(m=>open(all, m) && tired.has(m)), plan = others ? ids.filter(m=>open(now, m) && !open(all, m)) : [], out = [];
+  if(rest.length) out.push(rest.length>3 ? `Pour finir la semaine, ${rest.length} muscles récupèrent encore.` : `Pour finir la semaine : ${listFr(rest.map(leMuscle))} ${rest.length>1 || rest[0]!=="dos" ? "récupèrent" : "récupère"} encore.`);
+  if(plan.length) out.push(`Déjà au programme d'ici dimanche : ${plan.length>3 ? `${plan.length} muscles` : listFr(plan.map(leMuscle))}.`);
+  return out.join(" ");
 }
 // les deux choix, dans « Modifier » (et « Ajuster » pour la séance proposée) ; rien s'il ne manque rien
 function finRowsHTML(base, tplId){
   const add = base.length ? finPlan(base, tplId) : null, solo = finPlan(null);
   if(!add){ const n = base.length ? finNote(base, tplId) : ""; return n ? `<div class="te-sec">Pour finir la semaine</div><p class="te-hint fin-note">${esc(n)}</p>` : ""; }
-  const row = (a, ic, t, s)=>`<button class="row tap" data-a="${a}">${ic}<span class="grow"><span class="t">${t}</span><span class="s">${esc(s)}</span></span></button>`;
+  const note = finNote(base, tplId, true), row = (a, ic, t, s)=>`<button class="row tap" data-a="${a}">${ic}<span class="grow"><span class="t">${t}</span><span class="s">${esc(s)}</span></span></button>`;
   return `<div class="te-sec">Pour finir la semaine</div><div class="group fin-rows">
     ${row("finAdd", sfIcon("sparkles", "orange"), "Ajouter à ma séance", `${capFr(listFr(add.muscles.map(mName)))}, +${add.min}\u00a0min`)}
-    ${solo ? row("finSession", sfIcon("stopwatch", "green"), "Faire une séance à part", `${nb(solo.list.length, "exercice")}, ${tplMinutes({ exos:solo.list })}\u00a0min`) : ""}</div>`;
+    ${solo ? row("finSession", sfIcon("stopwatch", "green"), "Faire une séance à part", `${nb(solo.list.length, "exercice")}, ${tplMinutes({ exos:solo.list })}\u00a0min`) : ""}</div>${note ? `<p class="te-hint fin-note">${esc(note)}</p>` : ""}`;
 }
 const draftBase = draft=>draft.exos.map(e=>({ exoId:e.exoId, sets:e.sets.length }));
 
