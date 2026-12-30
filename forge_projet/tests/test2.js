@@ -34,13 +34,13 @@ const fs = require('fs');
   await page.waitForTimeout(300);
 
   // --- Exclude an exercise, verify preference persisted ---
-  await page.click('[data-a="openEquip"]'); await page.waitForTimeout(400); await page.click('#equipBody [data-a="openExoPrefs"]'); await page.waitForTimeout(400);
+  await page.click('#v-profil [data-a="openExoPrefs"]'); await page.waitForTimeout(400);
   await page.waitForTimeout(150);
   await page.click('[data-a="toggleExcluded"][data-id="pompes"]');
   await page.waitForTimeout(100);
   const exclChip = await page.$('[data-a="toggleExcluded"][data-id="pompes"].excl');
   console.log('Pompes excluded chip present:', !!exclChip);
-  await page.click('.sheet:not(.sheet-kept) .sheet-hd [data-a="sheetBack"]'); await page.waitForTimeout(500);   // « Retour » : Mon matériel
+  // 2.34.0 : Mes exercices s'ouvre depuis le Profil
   await page.click('.sheet-hd [data-a="closesheet"]');
   await page.waitForTimeout(400);
 
@@ -59,7 +59,7 @@ const fs = require('fs');
   // --- Export prompt sanity ---
   await page.click('.tabbtn[data-id="profil"]');
   await page.waitForTimeout(150);
-  await page.click('[data-a="openData"]'); await page.waitForTimeout(400);   // Profil › Restaurer, exporter, stockage
+  await page.click('[data-a="openMyTpls"]'); await page.waitForTimeout(400);   // Profil › Mes séances (2.34.0)
   await page.click('.sheet [data-a="openExportImport"]');
   await page.waitForTimeout(150);
   const promptText = await page.$eval('textarea', el => el.value);
@@ -79,7 +79,7 @@ const fs = require('fs');
   };
   const tmpFile = (OUT_ROOT + '/sample.json');
   fs.writeFileSync(tmpFile, JSON.stringify(sample));
-  await page.click('[data-a="openData"]'); await page.waitForTimeout(400);
+  await page.click('[data-a="openMyTpls"]'); await page.waitForTimeout(400);
   await page.click('.sheet [data-a="openExportImport"]');
   await page.waitForTimeout(150);
   const [fileChooser] = await Promise.all([

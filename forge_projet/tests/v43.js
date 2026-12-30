@@ -41,9 +41,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (go.level || go.medals || !go.titles.includes('Mes objectifs') || !go.titles.includes('Défis')) fail('Objectifs et défis (sans ascension ni trophées)');
 
   // 2. progression de force en % (0 au départ) ; stimulus : séries pondérées et zones
-  const pc = await page.evaluate(() => ({ zero: pctTxt(100), up: pctTxt(124), down: pctTxt(91), z: [0, 3.5, 4, 9.5, 10, 14].map(stimZone) }));
+  const pc = await page.evaluate(() => ({ zero: pctTxt(100), up: pctTxt(124), down: pctTxt(91) }));
   log('Percent / zones:', JSON.stringify(pc));
-  if (pc.zero !== '0 %' || pc.up !== '+24 %' || pc.down !== '−9 %' || pc.z.join() !== 'none,low,ok,ok,high,high') fail('pourcentage et zones de stimulus');
+  if (pc.zero !== '0 %' || pc.up !== '+24 %' || pc.down !== '−9 %') fail('pourcentage');
   const vol = await page.evaluate(() => { const b = muscleVolume(7).find(r => r.id === 'triceps').sets;
     S.sessions.push({ id: 'x', date: todayISO(), exos: [{ exoId: 'dc_haltere', sets: [1, 2].map(() => ({ reps: 8, weight: 12, done: true })) }] }); DATA_VER++;
     const a = muscleVolume(7).find(r => r.id === 'triceps').sets, p = muscleVolume(7).find(r => r.id === 'pect').sets; S.sessions.pop(); DATA_VER++; return { delta: a - b, p }; });
@@ -58,15 +58,15 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 4. Profil : identité et réglages seulement, la réinitialisation en dernier
   await page.click('.tabbtn[data-id="profil"]'); await wait(500);
-  // (2.18.0 : sept lignes sans titre ; Mes exercices dans Mon matériel ; la réinitialisation en dernier dans Sauvegarde)
+  // (2.18.0 : sept lignes sans titre ; 2.34.0 : Mes exercices a sa ligne ; la réinitialisation en dernier dans Sauvegarde)
   const pf = await page.evaluate(() => ({ secs: [...document.querySelectorAll('#v-profil h2.sh')].map(e => e.textContent.trim()), medals: !!document.querySelector('.ph-medals'),
     rows: document.querySelectorAll('#v-profil .group .row').length }));
-  await page.click('#v-profil [data-a="openEquip"]'); await wait(500); pf.exRow = await page.evaluate(() => (document.querySelector('#equipBody [data-a="openExoPrefs"] .t') || {}).textContent); await page.evaluate(() => closeSheet()); await wait(400);
+  await page.click('#v-profil [data-a="openExoPrefs"]'); await wait(500); pf.exRow = await page.evaluate(() => (document.querySelector('#overlay .sheet-hd .t') || {}).textContent); await page.evaluate(() => closeSheet()); await wait(400);
   await page.click('#v-profil [data-a="openData"]'); await wait(500);
   pf.lastData = await page.evaluate(() => { const rows = document.querySelectorAll('#overlay .sheet-body [data-a]'); return rows[rows.length - 1].dataset.a; });
   await page.evaluate(() => closeSheet()); await wait(400);
   log('Profile:', JSON.stringify(pf));
-  if (pf.secs.length || pf.rows !== 7 || pf.medals || pf.lastData !== 'confirmReset' || pf.exRow !== 'Mes exercices') fail('Profil réorganisé');
+  if (pf.secs.length || pf.rows !== 8 || pf.medals || pf.lastData !== 'confirmReset' || pf.exRow !== 'Mes exercices') fail('Profil réorganisé');
 
   // 5. favoris : étoile dans la fiche, en tête du choix d'exercices, filtre, menu de séance
   await page.evaluate(() => ACT.showExoInfo({ id: 'pompes_diamant' })); await wait(600);

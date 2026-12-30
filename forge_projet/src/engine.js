@@ -548,7 +548,7 @@ function generateEngineSession(typeId, avoid){
 }
 
 // ---------- étirements (retour au calme) ----------
-// 2 à 3 étirements en fin de séance proposée, pour les muscles qui viennent de travailler
+// 2 à 3 étirements en fin de séance (celles de l'app et les tiennes), pour les muscles qui viennent de travailler
 // (réglage « Étirements en fin de séance » du Profil). Toujours placés après les exercices.
 function stretchBlock(session){
   const pool = EXOS.filter(e=>isStretch(e) && !isExcluded(e.id));

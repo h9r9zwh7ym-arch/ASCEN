@@ -123,7 +123,7 @@ const APP = path.resolve(process.argv[2]), DIST = path.dirname(APP), ONLY = (pro
     const page = await open({}); const alt0 = await page.evaluate(() => { const a = ascent(); return [a.alt, a.summits.length].join(); });
     const row = () => page.evaluate(() => { const r = [...document.querySelectorAll('#v-profil .group .row')].map(x => [x.querySelector('.t').textContent, (x.querySelector('.val') || {}).textContent]), i = r.findIndex(x => x[0] === 'Ascension'); return i < 0 ? null : { val: r[i][1], prev: r[i - 1][0], next: r[i + 1][0] }; });
     await tab(page, 'profil'); const r0 = await row(); log('Profil :', JSON.stringify(r0)); await page.shot('profil');
-    if (!r0 || r0.val !== 'Discrète' || r0.prev !== 'Mon matériel' || r0.next !== 'Apparence') { fail('Profil : la ligne « Ascension »'); await page.context().close(); return; }
+    if (!r0 || r0.val !== 'Discrète' || r0.prev !== 'Apparence' || r0.next !== 'Sauvegarde') { fail('Profil : la ligne « Ascension »'); await page.context().close(); return; }
     await page.click('#v-profil [data-a="openAscLevel"]'); await wait(600);
     const sheet = await page.evaluate(() => ({ t: document.querySelector('.sheet-hd .t').textContent, opts: [...document.querySelectorAll('.sheet [role="radio"]')].map(b => ({ v: b.dataset.v, on: b.getAttribute('aria-checked'), h: b.getBoundingClientRect().height, t: b.textContent.replace(/\s+/g, ' ').trim() })), group: !!document.querySelector('.sheet [role="radiogroup"][aria-label]'), all: document.querySelector('.sheet-body').textContent }));
     log('Feuille :', JSON.stringify(sheet.opts)); await page.shot('reglage');

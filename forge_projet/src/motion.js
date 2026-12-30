@@ -161,26 +161,6 @@ function moIslandOut(barR){
   setTimeout(end, 1300);
 }
 
-// ---------- 5 · listes : les lignes qui restent glissent à leur nouvelle place, les nouvelles arrivent du bas ----------
-const moRowKey = el=>{ const t = el.querySelector(".t"); return t ? t.textContent.trim() : null; };
-function moFlipCapture(sel){
-  if(!moOn()) return;
-  const m = new Map(); qsa(sel).forEach(el=>{ const k = moRowKey(el); if(k && el.offsetParent) m.set(k, el.getBoundingClientRect().top); });
-  MO.flip = { sel, m, at:Date.now() };
-}
-function moFlipPlay(){
-  const f = MO.flip; MO.flip = null;
-  if(!f || !moOn() || Date.now()-f.at > 2500) return;
-  let fresh = 0;
-  qsa(f.sel).forEach(el=>{
-    const k = moRowKey(el); if(!k || !el.offsetParent) return;
-    const top = el.getBoundingClientRect().top;
-    if(f.m.has(k)){ const dy = f.m.get(k) - top; if(Math.abs(dy) > 1){ const b = moXform(el, { y:dy }); b.to({ y:0 }, { response:.42, damping:.62 }); b.done().then(()=>moReset(el)); } }
-    else { const b = moXform(el, { y:140 + fresh*30, s:.92, o:0 }); const i = fresh++;
-      setTimeout(()=>{ b.to({ y:0, s:1, o:1 }, { per:{ y:{ response:.5, damping:.68 }, s:{ response:.45, damping:.55 }, o:{ response:.25 } } }); b.done().then(()=>moReset(el)); }, i*45); }
-  });
-}
-
 Object.assign(ACT, {
   // l'île : revenir à l'écran du repos (l'anneau ressort de l'île)
   restOpen(){

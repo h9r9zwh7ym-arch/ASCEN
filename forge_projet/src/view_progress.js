@@ -29,7 +29,6 @@ function muscleSets(from, to){
   return VOL_GROUPS.map(([id,n])=>({ id, n, sets:Math.round((sets[id]||0)*2)/2, freq:dset[id] ? dset[id].size : 0, region:REGION_OF_MUSCLE[id] }));
 }
 function weekVolume(){ return muscleVolume(7); }
-function stimZone(v){ return v>=STIM.high ? "high" : v>=STIM.min ? "ok" : v>0 ? "low" : "none"; }
 function renderProgress(){
   // Progrès montre la preuve que ça marche (progress_home.js) ; chaque détail s'ouvre comme un écran poussé,
   // avec un retour : Tes exercices, Muscles, Statistiques (depuis Toutes les séances)
@@ -44,11 +43,6 @@ function renderProgress(){
 }
 const PROG_SUB = { muscles:"Muscles", exos:"Tes exercices", stats:"Statistiques" };
 // pente des moindres carrés (unité de y par unité de x)
-function slopeOf(pts){
-  const n = pts.length; if(n<2) return 0;
-  const mx = pts.reduce((a,p)=>a+p[0],0)/n, my = pts.reduce((a,p)=>a+p[1],0)/n;
-  const den = pts.reduce((a,p)=>a+(p[0]-mx)**2,0); return den ? pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/den : 0;
-}
 // Statistiques (écran poussé) : combien de séances, ce qu'elles représentent, puis trois habitudes
 function statsPaneHTML(){
   if(!S.sessions.length) return emptyHTML("chart", "Pas encore de statistiques", "Séances, durée et charges s'afficheront après ta première séance.", EMPTY_GO);
@@ -57,7 +51,7 @@ function statsPaneHTML(){
 function habitsHTML(){
   const fav = favoriteExercise(), wd = favoriteWeekday(), bw = bestWeek();
   const rows = [fav && ["Exercice le plus fait", esc(fav.def.n)], wd && ["Jour préféré", capFr(JOURS[(wd.i+1)%7])], bw && ["Meilleure semaine", nb(bw.n, "séance")]].filter(Boolean);
-  return `<h2 class="sh">Tes habitudes</h2><div class="group habits">${rows.map(r=>`<div class="row"><span class="grow t">${r[0]}</span><span class="val">${r[1]}</span></div>`).join("")}</div>${S.settings.trend!==false ? `<button class="lnk" data-a="strengthHow">D'où viennent les pourcentages</button>` : ""}`;
+  return `<h2 class="sh">Tes habitudes</h2><div class="group habits">${rows.map(r=>`<div class="row"><span class="grow t">${r[0]}</span><span class="val">${r[1]}</span></div>`).join("")}</div><button class="lnk" data-a="strengthHow">D'où viennent les pourcentages</button>`;
 }
 // Muscles : ceux de la semaine, sur le corps puis un par un
 function musclesPaneHTML(){
@@ -111,7 +105,7 @@ function sparkHTML(V){
   return `<svg class="xt-sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M${P.join("L")}"/></svg>`;
 }
 function exoTileHTML(id){
-  const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), g = S.settings.thenNow!==false && pts.length>1 ? setGain(def, pts[0].top, now) : null, kg = kgType(def) && now.weight;
+  const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), g = pts.length>1 ? setGain(def, pts[0].top, now) : null, kg = kgType(def) && now.weight;
   return `<button class="xt" data-a="openExoChart" data-id="${id}"><span class="xt-hd"><span class="pg-pic">${exoPicto(def)}</span>${g ? `<span class="xt-g${g.d>0 ? " up" : ""}">${g.txt}</span>` : ""}</span>
     <span class="xt-n">${esc(def.n)}</span><b class="xt-v">${uHTML(kg ? `${fmtDec(now.weight)}\u00a0kg` : `${now.reps||0}${repU(def)}`)}</b>${sparkHTML(pts.map(p=>topVal(def, p.top)))}</button>`;
 }

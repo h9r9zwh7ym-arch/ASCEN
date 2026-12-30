@@ -54,10 +54,9 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     if (r.rows.length !== 3 || new Set(r.rows).size !== 3) fail('chaque exercice une seule fois');
     if (!r.rows.some(t => /^\+8\skg Développé couché haltères 18\skg$/.test(t))) fail('la charge actuelle et le gain en kilos');
     await act(p, V + '.xt'); await wait(700); if (!(await p.$(SHEET + ' .ex-hero'))) fail('un exercice ouvre sa page');
-    await p.evaluate(() => { closeSheet(); S.settings.thenNow = false; save(); renderView('progress'); }); await wait(400);
-    const off = await read(p, V + '.xt'); if (off.length !== 3 || off.some(t => /Au début|\+8/.test(t))) fail('réglage « Avant et maintenant » coupé : plus de comparaison');
+    await p.evaluate(() => closeSheet()); await wait(400);
     // poids du corps, minuté, une seule séance ; un exercice inconnu ne casse rien
-    await p.evaluate(() => { S.settings.thenNow = true; const mk = (id, k, exos) => ({ id, date: addDaysISO(todayISO(), -k), exos }), st = (reps, n) => Array.from({ length: n }, () => ({ reps, done: true }));
+    await p.evaluate(() => { const mk = (id, k, exos) => ({ id, date: addDaysISO(todayISO(), -k), exos }), st = (reps, n) => Array.from({ length: n }, () => ({ reps, done: true }));
       S.sessions = [mk('a', 20, [{ exoId: 'pompes', sets: st(8, 3) }, { exoId: 'planche', sets: st(30, 2) }, { exoId: 'disparu', sets: st(3, 1) }]), mk('b', 2, [{ exoId: 'pompes', sets: st(12, 3) }, { exoId: 'planche', sets: st(45, 2) }, { exoId: 'squat_gobelet', sets: st(9, 1) }])]; sessionTouched(); save(); renderView('progress'); }); await wait(400);
     const bw = await read(p, V + '.xt'); log('Sans charge :', JSON.stringify(bw));
     if (bw.length !== 3 || !bw.some(t => /^\+4 rép\. .* 12 rép\.$/.test(t)) || !bw.some(t => /^\+15\ss .* 45\ss$/.test(t)) || bw.some(t => /NaN|undefined/.test(t))) fail('poids du corps et temps : en répétitions et en secondes');

@@ -159,7 +159,7 @@ function homeTip(){
   const done = sessionsToday().length, m = !done && !plannedTemplate() && missedPlanned();
   if(m && S.custom.tplId!==m.t.id) return { k:"miss", ic:"repeat", t:`Séance manquée\u00a0: ${m.t.n}`, m };
   const r = recapNudge(); if(r) return { k:"rewind", ic:"sparkle", t:`${rewindName(r)} est prêt`, r };
-  const da = S.settings.trend!==false && typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
+  const da = typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
   if(da && da.losing) return { k:"force", ic:"warn", t:`${da.label}\u00a0: ${da.m.days} jours sans séance`, da };
   return null;
 }

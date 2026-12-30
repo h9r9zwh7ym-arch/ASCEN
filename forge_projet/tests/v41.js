@@ -91,12 +91,11 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /^\+\d+(,\d)?\skg Développé couché haltères \d+(,\d)?\skg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
   await shot('05_trend');
 
-  // 4. Profil > Motivation : chaque option se coupe et disparaît de l'app
+  // 4. « Comparer à la dernière fois » se coupe dans Pendant la séance ; les anciens réglages (2.34.0) sont oubliés, leurs repères restent
   await page.evaluate(() => switchTab('profil')); await wait(500);
-  await page.click('[data-a="openObjectif"]'); await wait(500); await page.click('#objBody [data-a="openMotivation"]'); await wait(600);   // Profil › Objectif › Motivation
-  for (const k of ['beat', 'nextGoal', 'trend']) { await page.click(`[data-a="toggleMotiv"][data-k="${k}"]`); await wait(150); }
+  await page.click('[data-a="openSessionPrefs"]'); await wait(600); await page.click('.sheet [data-a="toggleBeat"]'); await wait(150);
   await page.evaluate(() => closeSheet()); await wait(400);
-  const off = await page.evaluate(() => ({ s: [S.settings.beat, S.settings.nextGoal, S.settings.trend], stored: JSON.parse(localStorage.getItem('forge.v1') || '{}').settings }));
+  const off = await page.evaluate(() => { const n = normalizeState({ settings: { nextGoal: false, trend: false, thenNow: false, beat: false } }).settings; return { s: S.settings.beat, old: ['nextGoal', 'trend', 'thenNow'].filter(k => k in n), kept: n.beat }; });
   await page.evaluate(() => switchTab('today')); await wait(500);
   await page.evaluate(() => ACT.openWeek()); await wait(600); const offHome = await page.evaluate(() => !!document.querySelector('.goal-line')); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
@@ -104,8 +103,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });
   await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const offLine = await page.evaluate(() => ({ beat: !!document.querySelector('.fc-beat'), last: !!document.querySelector('.fc-last') }));
-  log('Off:', JSON.stringify(off.s), '| home', offHome, '| trend', offTrend, '| session', JSON.stringify(offLine));
-  if (off.s.some(v => v !== false) || offHome || offTrend || offLine.beat || !offLine.last) fail('options de motivation désactivables');
+  log('Off:', JSON.stringify(off), '| home', offHome, '| trend', offTrend, '| session', JSON.stringify(offLine));
+  if (off.s !== false || off.old.length || off.kept !== false || !offHome || !offTrend || offLine.beat || !offLine.last) fail('options de motivation désactivables');
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
   process.exit(errors.length ? 1 : 0);

@@ -23,7 +23,7 @@ function renderToday(){
   return draft.startedAt ? renderTodayLive(draft) : renderTodayPreview(draft);
 }
 
-// ---------- prochain cap (réglage Motivation) ----------
+// ---------- prochain cap ----------
 // Une seule ligne, la plus proche d'être atteinte : on se motive davantage quand l'arrivée est en vue.
 function bestSetEver(exoId, def){
   return memo("bse:"+exoId, ()=>{ let b = null;
@@ -36,7 +36,7 @@ function bestSetEver(exoId, def){
 // En bas de « Ma semaine » : une alerte de force, le record à battre dans la séance prête, ou le trophée presque
 // gagné.
 function nextGoal(){
-  const da = S.settings.trend!==false && typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
+  const da = typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
   // un muscle qui perd vraiment de la force (plus de 3 semaines sans séance) reste l'alerte la plus importante
   if(da && da.losing && da.pct>0) return { ic:"warn", pct:null, warn:true, act:'data-a="progressGo" data-v="force"', t:`${da.label} : ${da.m.days} jours sans séance, force estimée −${da.pct} %` };
   // un muscle délaissé : l'indice de force va baisser (ou baisse déjà), comme l'alerte d'une montre de sport
@@ -59,7 +59,6 @@ function nextGoal(){
   return null;
 }
 function nextGoalHTML(){
-  if(S.settings.nextGoal===false) return "";
   const g = nextGoal(); if(!g) return "";
   const ring = g.pct==null ? "" : `<span class="gl-ring" style="--p:${Math.round(g.pct*100)}" aria-hidden="true"></span>`;
   return `<button class="goal-line ${g.warn?"warn":""}" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : g.k || "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
@@ -196,8 +195,8 @@ const tplWizHTML = ()=>appPicksOn() ? `<button class="row tap" data-a="weekWizar
 function templatesHTML(){
   return `${S.templates.length ? `<div class="group">${S.templates.map(t=>`<button class="row tap tpl-row" data-a="tplOpenEditor" data-id="${t.id}">${tplIcon(t)}<span class="grow"><span class="t">${esc(t.n)}</span><span class="s">${tplMeta(t)}</span></span><span class="chev">${icon("chev")}</span></button>`).join("")}</div>`
     : `<p class="tpl-none">Prépare une séance une fois, elle t'attendra à l'accueil.</p>`}
-    <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${tplWizHTML()}</div>
-    <div class="group">${swRow("Séances créées par l'app", appPicksOn(), "toggleAppPicks")}${swRow("Aide pour finir la semaine", finOn(), "toggleFinWeek")}</div>`;
+    <div class="group"><button class="row tap" data-a="tplNew">${sfIcon("plus", "blue")}<span class="grow t">Nouvelle séance</span></button>${tplWizHTML()}<button class="row tap" data-a="openExportImport">${sfIcon("list", "gray")}<span class="grow t">Programme par IA</span>${S.importedProgram.length ? `<span class="val">${S.importedProgram.length}</span>` : ""}<span class="chev">${icon("chev")}</span></button></div>
+    <div class="group">${swRow("Aide pour finir la semaine", finOn(), "toggleFinWeek")}${swRow("Séances créées par l'app", appPicksOn(), "toggleAppPicks")}<div id="appOpts">${appPicksOn() ? appOptsHTML() : ""}</div></div>`;
 }
 
 // la séance du jour vient-elle de Mes séances, et en diffère-t-elle ?
@@ -712,6 +711,8 @@ Object.assign(ACT, {
   startCustom(){
     if(!S.custom.exos.length) return;
     const d = buildCustomSession(S.custom.exos, S.custom.name), planned = plannedTemplate();
+    // étirements : ajoutés à la fin de tes séances aussi, sauf si tu en as déjà mis
+    if(S.settings.stretching && mainExos(d).length && !d.exos.some(isStretchEntry)) d.exos.push(...stretchBlock(d));
     if(S.custom.tplId){ d.tplId = S.custom.tplId; d.planned = !!planned && planned.id===S.custom.tplId; }
     liveStart(d);
   },

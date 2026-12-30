@@ -26,7 +26,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 2. les phrases d'explication ont disparu (profil, réglages, apparence, mes exercices, motivation, données)
   const texts = {};
-  for (const [k, f] of [['profil', null], ['prefs', 'openSessionPrefs'], ['appear', 'openAppearance'], ['exos', 'openExoPrefs'], ['motiv', 'openMotivation'], ['data', 'openData']]) {
+  for (const [k, f] of [['profil', null], ['prefs', 'openSessionPrefs'], ['appear', 'openAppearance'], ['exos', 'openExoPrefs'], ['data', 'openData']]) {
     if (f) { await page.evaluate(f => ACT[f](), f); await wait(500); texts[k] = await page.evaluate(() => document.querySelector('#overlay .sheet-body').innerText); await page.evaluate(() => closeSheet()); await wait(400); }
     else { await page.click('.tabbtn[data-id="profil"]'); await wait(700); texts[k] = await page.evaluate(() => document.querySelector('#v-profil').innerText); }
   }

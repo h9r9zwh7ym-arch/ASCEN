@@ -52,6 +52,10 @@ const OUT = path.join(OUT_ROOT, 'v30'); fs.mkdirSync(OUT, { recursive: true });
   await page.click('[data-a="openSessionPrefs"]'); await wait(500);
   await page.click('.sheet [data-a="toggleStretching"]'); await wait(300); await page.evaluate(() => closeSheet()); await wait(300);
   await page.evaluate(() => { getOrCreateDraft(); }); c = await cool(); log('After disabling:', JSON.stringify(c)); if (c.cool.length) fail('désactivé : pas d\'étirements');
+  // 2.34.0 : le réglage vaut aussi pour tes propres séances ; déjà un étirement dedans : rien de plus
+  const own = await page.evaluate(() => { S.templates = []; const run = (on, exos) => { S.settings.stretching = on; S.draft = null; S.custom = { exos: exos.map(id => ({ exoId: id, sets: 2 })) }; ACT.startCustom(); const d = S.draft, k = d.exos.map(isStretchEntry), r = { n: k.filter(Boolean).length, last: k.indexOf(true) < 0 || k.slice(k.indexOf(true)).every(Boolean), tpl: S.custom.exos.length }; const l = document.querySelector('#launch'); if (l) l.remove(); S.draft = null; return r; };
+    return { on: run(true, ['dc_haltere', 'squat_gobelet']), off: run(false, ['dc_haltere', 'squat_gobelet']), had: run(true, ['dc_haltere', 'etir_enfant']) }; });
+  log('Own sessions:', JSON.stringify(own)); if (own.on.n < 2 || !own.on.last || own.on.tpl !== 2 || own.off.n || own.had.n !== 1) fail('étirements dans mes séances');
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
   process.exit(errors.length ? 1 : 0);

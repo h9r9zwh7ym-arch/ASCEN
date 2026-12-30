@@ -26,7 +26,7 @@ function defaultState(){
     deloadLog: [],          // débuts des semaines allégées passées ["AAAA-MM-JJ"]
     medals: {},            // {familleId: {t: palier atteint 0-4, d: {1: iso, 2: iso…}}}
     ascent: { pauses:[], seen:null, descSeen:"", intro:0 }, // ascension (ascent.js) : pauses déclarées (lundis), dernière position vue, dernière descente annoncée
-    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", sound:true, stretching:false, rest:"normal", beat:true, nextGoal:true, trend:true, appPicks:true, finWeek:true, deloadTips:true, thenNow:true, ascLevel:"discrete" },
+    settings: { theme:"auto", unit:"kg", todayTab:"custom", name:"", sound:true, stretching:false, rest:"normal", beat:true, appPicks:true, finWeek:true, deloadTips:true, ascLevel:"discrete" },
     meta: { createdAt: new Date().toISOString(), prCount:0 },
   };
 }
@@ -294,6 +294,7 @@ function normalizeState(parsed){
     merged.prefs = Object.assign({}, d.prefs, obj(parsed.prefs));
     merged.goals = Object.assign({}, d.goals, obj(parsed.goals));
     merged.settings = Object.assign({}, d.settings, obj(parsed.settings));
+    ["nextGoal","trend","thenNow"].forEach(k=>delete merged.settings[k]);   // réglages retirés en 2.34.0 : ces repères sont toujours affichés
     merged.meta = Object.assign({}, d.meta, obj(parsed.meta));
     merged.custom = Object.assign({}, d.custom, obj(parsed.custom));
     // format compact (v2.5) ; une liste « sessions » non vide (import externe) reste prioritaire

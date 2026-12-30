@@ -70,7 +70,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const screens = [
     ['fiche tirage', () => ACT.showExoInfo({ id: 'rowing_uni_haltere' })], ['fiche jambes', () => ACT.showExoInfo({ id: 'squat_gobelet' })], ['fiche gainage', () => ACT.showExoInfo({ id: 'planche' })],
     ['éditeur', () => ACT.tplOpenEditor({ id: 'tp1' })], ['programme', () => ACT.weekWizard()], ['jour', () => ACT.planDay({ d: '2' })],
-    ['force', () => ACT.strengthHow()], ['stockage', () => ACT.openStorage()], ['défis', () => ACT.openChallenges()], ['installer', () => ACT.openInstall()],
+    ['force', () => ACT.strengthHow()], ['défis', () => ACT.openChallenges()], ['installer', () => ACT.openInstall()],
   ];
   for (const scheme of ['light', 'dark']) {
     page = await open({ colorScheme: scheme });

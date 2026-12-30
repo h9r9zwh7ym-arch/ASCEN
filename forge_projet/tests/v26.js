@@ -47,12 +47,9 @@ const OUT = path.join(OUT_ROOT, 'v26'); fs.mkdirSync(OUT, { recursive: true });
   // espace affiché dans Profil › Sauvegarde
   await page.evaluate(() => switchTab('profil')); await wait(500);
   await page.click('[data-a="openData"]'); await wait(400);
-  const usage = await page.$eval('.sheet [data-a="openStorage"] .s', e => e.textContent).catch(() => null);
-  log('Usage row:', usage); if (!usage || !/Ko|Mo/.test(usage)) fail('indicateur d\'espace');
-  await page.click('.sheet [data-a="openStorage"]'); await wait(700); await shot('01_storage');
-  const sto = await page.$eval('#stoBody', e => e.textContent.replace(/\s+/g, ' ').slice(0, 200)); log('Storage sheet:', sto);
-  // 2.1.2 : plus de phrase « place pour N ans d'entraînement » ; l'espace utilisé et les lignes en valeurs suffisent
-  if (!/\d+ (Ko|Mo)/.test(sto) || /~5 Mo/.test(sto) || /ans d'entraînement/.test(sto)) fail('espace de stockage en valeurs');
+  // 2.34.0 : une seule ligne, la taille ; plus d'écran technique
+  const usage = await page.evaluate(() => { const r = [...document.querySelectorAll('.sheet .row')].find(x => /Espace utilisé/.test(x.textContent)); return r && r.querySelector('.val').textContent; }); await shot('01_storage');
+  log('Usage row:', usage); if (!/^\d+(,\d)? (Ko|Mo)$/.test(usage || '')) fail('indicateur d\'espace');
   const idbSize = await page.evaluate(async () => { const r = await idbGet(); return { compressed: typeof r.data !== 'string', bytes: typeof r.data === 'string' ? r.data.length * 2 : (r.data.byteLength ?? r.data.size), ls: (localStorage.getItem('forge.v1') || '').length * 2 }; });
   log('Backup copy:', JSON.stringify(idbSize)); if (typeof CompressionStream !== 'undefined' && false) {}
   if (idbSize.bytes > idbSize.ls * 0.5) fail('copie de secours non compressée');

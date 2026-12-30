@@ -18,7 +18,6 @@ function pgSeries(){
 }
 const pgLeg = v=>`de force ${Math.round(v-100)===0 ? "en plus" : "estimée"} depuis tes débuts`;
 function pgForceHTML(){
-  if(S.settings.trend===false) return "";
   const pts = pgSeries();
   if(pts.length<2){
     // il faut 3 séances d'un même exercice, et deux semaines pour tracer une ligne
@@ -88,7 +87,7 @@ function pgWeeksHTML(){
 
 // ---------- zones, lignes ----------
 function pgZonesHTML(){
-  if(S.settings.trend===false || pgSeries().length<2) return "";
+  if(pgSeries().length<2) return "";
   const rows = strengthZones(), max = Math.max(1, ...rows.map(x=>Math.abs(x.v-100))); if(!rows.some(x=>x.v!==100)) return "";   // rien n'a encore bougé
   return `<h2 class="sh">Où tu progresses</h2><button class="pg-zones" data-a="progressTab" data-v="exos" aria-label="Où tu progresses : ${rows.map(x=>`${x.n} ${pctTxt(x.v)}`).join(", ")}. Voir le détail">${rows.map(x=>
     `<span class="pg-zone"><span>${x.n}</span><span class="pg-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/max*100).toFixed(0)}%"></i></span><b>${pctTxt(x.v)}</b></span>`).join("")}</button>`;

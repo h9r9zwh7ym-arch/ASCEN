@@ -852,7 +852,7 @@ function ascGoalHint(a){
   if(g<2 || done.length<6 || a.tier>=2) return "";
   const short = done.filter(w=>w.state==="frozen" && w.n===g-1).length;
   if(short<4) return "";
-  return `<div class="note asc-hint">Tu fais souvent ${nb(g-1, "séance")} par semaine. Avec un objectif de ${g-1}, ta série avancerait et tu monterais plus vite. <button class="link" data-a="openGoals">Changer mon objectif</button></div>`;
+  return `<div class="note asc-hint">Tu fais souvent ${nb(g-1, "séance")} par semaine. Avec un objectif de ${g-1}, ta série avancerait et tu monterais plus vite. <button class="link" data-a="openObjectif" data-child="1">Changer mon objectif</button></div>`;
 }
 // ---------- comment ça marche (bouton « i » de l'écran, et À propos) ----------
 function ascHowHTML(){

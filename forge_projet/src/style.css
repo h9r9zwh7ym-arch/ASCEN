@@ -2676,7 +2676,6 @@ html.vgap #app{--tb-t:calc(var(--tb-h) + 4px + var(--tb-b) + var(--vgap))}
 /* filet de sécurité, sans mesure : les feuilles peignent leur fond au-delà de leur bord bas. Si iOS arrête la
    page avant le bas de l'écran, ce prolongement remplit le bandeau ; sinon il est hors de l'écran */
 .sheet{box-shadow:0 160px 0 0 var(--bg)}
-.about-diag{margin:4px 16px 8px;text-align:center;font-size:var(--fs-cap2);color:var(--label3);font-variant-numeric:tabular-nums}
 /* sur mesure : le grand plan des exercices retenus, avant qu'ils glissent dans la carte du jour */
 .tl-host .tl-think{transition:opacity .35s ease,transform .45s cubic-bezier(.32,.72,0,1)}
 .tl-host.reveal .tl-think{opacity:0;transform:scale(.9)}
@@ -2953,8 +2952,8 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .em-map{padding:4px 0 14px}.em-map .mm{display:block;width:100%;max-width:230px;margin:0 auto}
 .em-map .mm-week.mono .mm-z.on{animation:none!important}
 .em-row{min-height:60px}
-.em-row .t{min-width:0}
-.em-row .sg{flex:none;width:212px}
+.em-row .t{min-width:0;white-space:nowrap}
+.em-row .sg{flex:none;width:200px}
 .em-row .sg button{font-size:calc(13rem/17)}
 @media (max-width:350px){.em-row{flex-direction:column;align-items:stretch;gap:8px;padding-top:12px;padding-bottom:12px}.em-row .sg{width:100%}.sg-row .sg button{font-size:calc(13rem/17)}}
 

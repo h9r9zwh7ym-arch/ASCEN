@@ -126,11 +126,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => document.querySelector('#v-profil').scrollTo(0, 500));
   await wait(200);
   await shot('16_profile_stats');
-  await page.click('[data-a="openEquip"]'); await wait(500); await page.click('#equipBody [data-a="openExoPrefs"]');
+  await page.click('#v-profil [data-a="openExoPrefs"]');
   await wait(500);
   log('Prefs groups:', await page.$$eval('.sheet-body h2.sh', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim())));
   await shot('17_prefs');
-  await page.click('.sheet:not(.sheet-kept) .sheet-hd [data-a="sheetBack"]'); await wait(500);
   await page.click('.sheet-hd [data-a="closesheet"]');
   await wait(400);
 

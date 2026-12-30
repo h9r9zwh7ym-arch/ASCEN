@@ -112,7 +112,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 9. réglage coupé : la séance garde le thème choisi ; thème sombre : le réglage est grisé
   ({ ctx, page } = await open({ width: 390, height: 844 }, { liveDark: false }));
   await start(page); const tl = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  await page.evaluate(() => { S.draft = null; save(); renderView('today'); S.settings.theme = 'dark'; applyTheme(); ACT.openAppearance(); }); await page.waitForTimeout(500);
+  await page.evaluate(() => { S.draft = null; save(); renderView('today'); S.settings.theme = 'dark'; applyTheme(); ACT.openSessionPrefs(); }); await page.waitForTimeout(500);
   const ap = await page.evaluate(() => ({ off: !!document.querySelector('.sheet .row.off [data-a="toggleLiveDark"][disabled]') }));
   log('Live dark off → theme:', tl, '| appearance when dark:', JSON.stringify(ap));
   if (tl === 'dark' || !ap.off) fail('réglage « Séance en sombre »');

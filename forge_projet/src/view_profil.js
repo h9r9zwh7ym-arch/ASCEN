@@ -42,11 +42,7 @@ function profileMeHTML(){
     <span class="ph-avatar${pic ? " pic" : ""}" aria-hidden="true">${avatarHTML()}</span></button>`;
 }
 // ---------- réglages regroupés (loi de Hick : peu de choix sur l'écran, le détail à un toucher) ----------
-const MOTIV = [["beat","target","orange","Comparer à la dernière fois","Ta série précédente, affichée pendant la séance"],
-  ["nextGoal","flag","red","Prochain cap","L'objectif le plus proche : record, trophée ou muscle à reprendre"],
-  ["trend","trendUp","green","Progression de force","Ta progression, ton statut et les alertes de pause"],
-  ["thenNow","chart","blue","Avant et maintenant","Tes séries d'il y a 3 mois comparées à aujourd'hui"]];
-const swRow = (t, on, a, aria)=>`<div class="row"><div class="grow"><div class="t">${t}</div></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${aria||t}" data-a="${a}"></button></div>`;
+const swRow = (t, on, a, off)=>`<div class="row${off ? " off" : ""}"><div class="grow"><div class="t">${t}</div></div><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${t}" data-a="${a}"${off ? " disabled" : ""}></button></div>`;
 // un choix parmi quelques-uns : une pastille glisse sous la réponse (segs seul, ou avec son titre dans une rangée)
 const segs = (opts, cur, a, aria, id)=>`<div class="sg" role="group" aria-label="${esc(aria)}" style="--n:${opts.length};--i:${Math.max(0, opts.findIndex(([k])=>k===cur))}">${opts.map(([k,l])=>`<button class="${cur===k ? "on" : ""}" data-a="${a}" data-v="${k}"${id ? ` data-id="${id}"` : ""} aria-pressed="${cur===k}">${l}</button>`).join("")}</div>`;
 const segRow = (t, opts, cur, a)=>`<div class="row sg-row"><div class="t">${t}</div>${segs(opts, cur, a, t)}</div>`;
@@ -54,25 +50,16 @@ function segSet(root, a, v){
   qsa(`[data-a="${a}"]`, root).forEach((b, i)=>{ const on = b.dataset.v===v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); if(on) b.parentElement.style.setProperty("--i", i); });
 }
 function sessionPrefsHTML(){
+  const dark = S.settings.theme==="dark";   // app déjà en sombre : la séance l'est toujours
   return `<div class="group">${segRow("Enchaînement", [["circuit","En circuit"],["classic","Un par un"]], circuitMode() ? "circuit" : "classic", "setFlow")}
       ${segRow("Temps de repos", [["court","Court"],["normal","Conseillé"],["long","Long"]], S.settings.rest||"normal", "setRest")}
       ${swRow("Échauffement", S.settings.warmup, "toggleWarmup")}
       ${swRow("Étirements en fin de séance", S.settings.stretching, "toggleStretching")}</div>
+    <div class="group">${swRow("Comparer à la dernière fois", S.settings.beat!==false, "toggleBeat")}
+      ${swRow("Séance en sombre", dark || S.settings.liveDark!==false, "toggleLiveDark", dark)}</div>
     <div class="group">${swRow("Sons", S.settings.sound!==false, "toggleSound")}
       ${swRow("Clics de l'interface", S.settings.uiSound!==false, "toggleUiSound").replace('class="row"', `class="row sub-setting ${S.settings.sound===false ? "off" : ""}"`)}
-      <div class="row"><div class="grow"><div class="t">Vibrations</div></div>${hapticSwitch()}</div></div>
-    <div class="group"><button class="row tap" data-a="deloadHow">
-        <div class="grow"><div class="t">Semaine allégée</div><div class="s">${deloadActive() ? `En cours, jour ${Math.min(DELOAD.days, deloadDay())} sur ${DELOAD.days}` : S.settings.deloadTips===false ? "Pas de conseil automatique" : "Conseillée au bon moment"}</div></div>
-        <span class="chev">${icon("chev")}</span></button></div>`;
-}
-function motivHTML(){
-  return `<div class="group">
-      ${MOTIV.map(([k,ic,c,t,sub])=>`<div class="row">
-        ${sfIcon(ic,c)}
-        <div class="grow"><div class="t">${t}</div></div>
-        <button class="switch ${S.settings[k]!==false?"on":""}" role="switch" aria-checked="${!!(S.settings[k]!==false)}" aria-label="${t}" data-a="toggleMotiv" data-k="${k}"></button>
-      </div>`).join("")}
-    </div>`;
+      <div class="row"><div class="grow"><div class="t">Vibrations</div></div>${hapticSwitch()}</div></div>`;
 }
 function dataMoreHTML(){
   return `${backupDue() ? `<div class="backup-nudge">${sfIcon("download","green")}<div class="grow"><div class="t">Sauvegarde conseillée</div><div class="s">${S.sessions.length} séances sont enregistrées uniquement sur ce téléphone.</div></div><div class="bn-act"><button data-a="backupData">Sauvegarder</button><button class="later" data-a="backupLater">Plus tard</button></div></div>` : ""}<div class="group">
@@ -104,16 +91,7 @@ function dataMoreHTML(){
         ${sfIcon("list","teal")}
         <div class="grow"><div class="t">Exporter l'historique (tableur)</div></div>
       </button>
-      <button class="row tap" style="width:100%" data-a="openExportImport">
-        ${sfIcon("sparkles","purple")}
-        <div class="grow"><div class="t">Programme par IA</div><div class="s">${S.importedProgram.length? nb(S.importedProgram.length, "séance")+" à ajouter" : "Aucun programme importé"}</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
-      <button class="row tap" style="width:100%" data-a="openStorage">
-        ${sfIcon("storage","gray")}
-        <div class="grow"><div class="t">Espace de stockage</div><div class="s">${storageRowText()}</div></div>
-        <span class="chev">${icon("chev")}</span>
-      </button>
+      <div class="row">${sfIcon("storage","gray")}<div class="grow t">Espace utilisé</div><span class="val">${storageRowText()}</span></div>
     </div>
     <div class="group" style="margin-top:14px">
       <button class="row tap row-danger" style="width:100%" data-a="confirmReset">
@@ -130,7 +108,7 @@ function prefsSheet(title, body, again){
 function objectifHTML(){
   const act = S.targets.filter(t=>!t.doneAt).length + activeChallenges().length, bl = bodyLast();
   return `<div class="group">${stepRow("Séances par semaine", S.goals.daysPerWeek, "stepDays", "Une séance de moins par semaine", "Une séance de plus par semaine")}${stepRow("Temps par semaine", minTxt(weekMinGoal()), "stepTime", "Un quart d'heure de moins par semaine", "Un quart d'heure de plus par semaine")}</div>
-    <div class="group">${kvRow('data-a="openGoals"', "Mes préférences", GOAL_LABELS[S.goals.overall]||"")}${kvRow('data-a="openTargets"', "Objectifs et défis", act ? `${act} en cours` : "")}${kvRow('data-a="openBody"', "Poids du corps", bl ? fmtDec(bl.kg)+" kg" : "")}${kvRow('data-a="openMotivation"', "Motivation")}</div>`;
+    <div class="group">${kvRow('data-a="openGoals"', "But et niveau", GOAL_LABELS[S.goals.overall]||"")}${kvRow('data-a="openMuscles"', "Muscles", emphTxt())}${kvRow('data-a="openTargets"', "Objectifs et défis", act ? `${act} en cours` : "")}${kvRow('data-a="openBody"', "Poids du corps", bl ? fmtDec(bl.kg)+" kg" : "")}${kvRow('data-a="deloadHow"', "Semaine allégée", deloadActive() ? `Jour ${Math.min(DELOAD.days, deloadDay())} sur ${DELOAD.days}` : "")}</div>`;
 }
 function openObjectif(d){
   const child = !!(d && d.child);   // depuis « Ma semaine » : un retour y ramène
@@ -147,11 +125,11 @@ function backupShort(){
   return { t:n===0 ? "aujourd'hui" : n===1 ? "hier" : `il y a ${n} j`, due:backupDue() };
 }
 function renderProfil(){
-  const bk = backupShort();
+  const bk = backupShort(), fav = S.prefs.included.filter(id=>EXO_MAP[id] && !EXO_RETIRED.has(id)).length;
   return `<div class="navbar"><div class="nb-title">Profil</div></div><div class="content pf">
     <div class="pf-top"><h1 class="lt">Profil</h1>${profileMeHTML()}</div>
-    <div class="group">${kvRow('data-a="openObjectif"', "Objectif", `${S.goals.daysPerWeek} par semaine`)}${kvRow('data-a="openMyTpls"', "Mes séances", S.templates.length||"")}${kvRow('data-a="openEquip"', "Mon matériel")}</div>
-    <div class="group">${kvRow('data-a="openAscLevel"', "Ascension", ASC_LEVEL_TXT[ascLevel()][0])}${kvRow('data-a="openAppearance"', "Apparence", themeLabel())}${kvRow('data-a="openSessionPrefs"', "Pendant la séance", circuitMode() ? "En circuit" : "Un par un")}</div>
+    <div class="group">${kvRow('data-a="openObjectif"', "Objectif", `${S.goals.daysPerWeek} par semaine`)}${kvRow('data-a="openMyTpls"', "Mes séances", S.templates.length||"")}${kvRow('data-a="openExoPrefs"', "Mes exercices", fav ? nb(fav, "favori") : "")}${kvRow('data-a="openEquip"', "Mon matériel")}</div>
+    <div class="group">${kvRow('data-a="openSessionPrefs"', "Pendant la séance", circuitMode() ? "En circuit" : "Un par un")}${kvRow('data-a="openAppearance"', "Apparence", themeLabel())}${kvRow('data-a="openAscLevel"', "Ascension", ASC_LEVEL_TXT[ascLevel()][0])}</div>
     <div class="group">${kvRow('data-a="openData"', "Sauvegarde", bk.t, bk.due ? " due" : "")}</div>
     <button class="pf-about" data-a="openAbout">À propos</button>
   </div>`;
@@ -359,9 +337,7 @@ function equipBodyHTML(){
     </div>`;
   }).join("");
   const customs = S.equipment.custom.map(c=>`<div class="row">${sfIcon("wrench","gray")}<div class="grow"><div class="t">${esc(c.n)}</div></div><button class="icon-btn" data-a="removeCustom" data-id="${c.id}" aria-label="Retirer ${esc(c.n)}">${icon("close")}</button></div>`).join("");
-  const fav = S.prefs.included.filter(id=>EXO_MAP[id] && !EXO_RETIRED.has(id)).length;
-  return `<div class="group eq-exos">${kvRow('data-a="openExoPrefs"', "Mes exercices", fav ? nb(fav, "favori") : "")}</div>
-    <div class="group">${rows}</div>${weightEditors}
+  return `<div class="group">${rows}</div>${weightEditors}
     <h2 class="sh">Autre équipement</h2>
     <div class="group">${customs}
       <div class="row"><input placeholder="Nom de l'équipement" id="customEquipName" maxlength="40" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;border:0;background:transparent;height:44px;font-size:calc(17rem/17)"><button class="btn sm" data-a="addCustomEquip">Ajouter</button></div>
@@ -373,7 +349,7 @@ function openEquip(){
 }
 function refreshEquip(){ const b = qs("#equipBody"); if(b) b.innerHTML = equipBodyHTML(); }
 
-// ---------- Mes préférences (Objectif) ----------
+// ---------- But et niveau (Objectif) ----------
 const EMPH = [["eviter","Éviter"],["normal","Normal"],["prioriser","Priorité"]], EMPH_N = { ischios:"Ischios", abdos:"Abdos" };
 const emphOf = id=>S.goals.emphasis[id]||"normal";
 function emphTxt(){
@@ -382,19 +358,19 @@ function emphTxt(){
 }
 function goalsBodyHTML(){
   return `<div class="group ob-list" role="radiogroup" aria-label="Objectif principal">${checkRows(Object.keys(GOAL_LABELS), GOAL_LABELS, S.goals.overall, "setGoalOverall", GOAL_HINTS)}</div>
-    <div class="group">${kvRow('data-a="openMuscles"', "Muscles", emphTxt())}</div>
-    <div class="group">${segRow("Durée de séance", [["court","20 min"],["moyen","40 min"],["long","60 min"]], S.goals.sessionLength, "setSessionLength")}
-      ${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}</div>
     <div class="group">${segRow("Expérience", [["debutant","0 à 1 an"],["intermediaire","1 à 3 ans"],["avance","3 ans et +"]], S.goals.level||"intermediaire", "setLevel")}
       ${swRow("65 ans et plus", S.goals.senior, "setSenior")}</div>`;
 }
+// les séances de l'app : leur durée et leur nombre d'exercices (Mes séances, sous l'interrupteur)
+const appOptsHTML = ()=>`${segRow("Durée de séance", [["court","20 min"],["moyen","40 min"],["long","60 min"]], S.goals.sessionLength, "setSessionLength")}
+      ${stepRow("Exercices par séance", sessionSize(), "stepExoCount", "Moins d'exercices", "Plus d'exercices")}`;
 // Muscles : la carte montre tes choix, une ligne par muscle
 const emphMapHTML = ()=>muscleMapSVG(Object.fromEntries(MUSCLES.map(m=>[m.id, { prioriser:1, normal:.32, eviter:0 }[emphOf(m.id)]])), null, { cls:"mm-week", mono:true, caps:false, label:"Tes muscles prioritaires, en plus foncé" });
 function openMuscles(){
   prefsSheet("Muscles", `<div class="em-map">${emphMapHTML()}</div><div class="group">${MUSCLES.filter(m=>m.id!=="cardio").map(m=>`<div class="row em-row"><span class="grow t">${esc(EMPH_N[m.id]||m.n)}</span>${segs(EMPH, emphOf(m.id), "setEmphasis", m.n, m.id)}</div>`).join("")}</div>`, openMuscles);
   qs(".sheet-body", sheetActive()).classList.add("em-body");
 }
-function openGoals(){ prefsSheet("Mes préférences", goalsBodyHTML(), openGoals); qs(".sheet-body", sheetActive()).id = "goalsBody"; }
+function openGoals(){ prefsSheet("But et niveau", goalsBodyHTML(), openGoals); qs(".sheet-body", sheetActive()).id = "goalsBody"; }
 function refreshGoals(){ const b = qs("#goalsBody"); if(b){ const st = b.scrollTop; b.innerHTML = goalsBodyHTML(); b.scrollTop = st; } }
 
 // ---------- Mes exercices : favoris et exclus ----------
@@ -484,17 +460,12 @@ function themeThumb(kind){
 // trois couleurs, une par anneau ; « Orange seul » : séries en noir ou blanc, muscles en gris
 const ringColors = ()=>S.settings.rings==="orange" ? "orange" : "colors";
 function appearanceBodyHTML(){
-  const th = S.settings.theme||"auto", dark = th==="dark", on = dark || S.settings.liveDark!==false;
+  const th = S.settings.theme||"auto";
   const opts = [["light","Clair"],["dark","Sombre"],["auto","Automatique"]];
   return `<h2 class="sh" style="margin-top:6px">Thème de l'app</h2>
     <div class="group tt-group" role="radiogroup" aria-label="Thème de l'app">${opts.map(([v,l])=>`<button class="tt-opt${th===v?" on":""}" role="radio" aria-checked="${th===v}" data-a="setTheme" data-v="${v}">${themeThumb(v)}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
     <h2 class="sh">Couleurs des anneaux</h2>
-    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, min:3, minGoal:5, mus:7, musGoal:10 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>
-    <h2 class="sh">Pendant la séance</h2>
-    <div class="group"><div class="row${dark?" off":""}">
-      <div class="grow"><div class="t">Séance en sombre</div></div>
-      <button class="switch ${on?"on":""}" role="switch" aria-checked="${!!(on)}" aria-label="Séance en sombre" data-a="toggleLiveDark" ${dark?"disabled":""}></button>
-    </div></div>`;
+    <div class="group tt-group rg-duo" role="radiogroup" aria-label="Couleurs des anneaux">${[["colors","Trois couleurs"],["orange","Orange seul"]].map(([v,l])=>`<button class="tt-opt rg-${v}${ringColors()===v?" on":""}" role="radio" aria-checked="${ringColors()===v}" data-a="setRings" data-v="${v}">${ringMini({ goal:3, n:2, min:3, minGoal:5, mus:7, musGoal:10 })}<span class="tt-l">${l}</span><span class="tt-r" aria-hidden="true">${icon("check")}</span></button>`).join("")}</div>`;
 }
 function openAppearance(){
   openSheet(`<div class="sheet-hd"><span class="t">Apparence</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body">${appearanceBodyHTML()}</div>`);
@@ -510,29 +481,18 @@ const ABOUT_PAGES = {
       <div class="row"><div class="grow"><div class="t">Voies et refuges</div><div class="s wrap">© contributeurs OpenStreetMap (ODbL)</div></div></div></div>`],
   health:["Avertissement santé", ()=>`<div class="group about-txt"><p>Les consignes d'exécution sont des repères techniques généraux.</p><p>Elles ne remplacent pas l'avis d'un professionnel de santé ou d'un coach pour toute question médicale ou en cas de douleur.</p></div>`],
 };
-// mesures d'écran (pour comprendre un affichage décalé sur un appareil précis)
-function screenDiag(){
-  try{
-    const p = document.createElement("div");
-    p.style.cssText = "position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);border-bottom:solid 0 transparent;border-bottom-width:env(safe-area-inset-bottom,0px);visibility:hidden";
-    document.body.appendChild(p); const t = p.clientHeight, b = p.offsetHeight - p.clientHeight; p.remove();
-    const vg = getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px";
-    return `${window.navigator.standalone===true ? "installée" : "web"} · page ${innerHeight} / écran ${screen.height} · haut ${t} · bas ${b} · écart ${vg}`;
-  }catch(e){ return ""; }
-}
 function openAbout(){
   const row = (a, t, val, extra)=>`<${a ? "button" : "div"} class="row${a ? " tap" : ""}"${a ? ` style="width:100%" data-a="${a}"${extra||""}` : ""}><div class="grow"><div class="t">${t}</div></div>${val ? `<span class="val">${val}</span>` : ""}${a ? `<span class="chev">${icon("chev")}</span>` : ""}</${a ? "button" : "div"}>`;
   openSheet(`<div class="sheet-hd"><span class="t">À propos</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
     <div class="sheet-body about-body">
     <div class="about-hd"><img class="about-ic" src="icon-180.png" alt="" width="76" height="76"><b>ASCEN</b><span>Version ${APP_VERSION}</span></div>
     <h2 class="sh">Application</h2>
-    <div class="group">${row("", "Données", "Sur cet appareil")}${row("", "Compte", "Aucun")}</div>
+    <div class="group">${row("", "Données", "Sur cet appareil")}</div>
     ${ascLevel()==="off" ? "" : `<h2 class="sh">Mon ascension</h2>
     <div class="group">${row("ascHow", "Comment ça marche")}${row("aboutPage", "Sources des reliefs", "", ' data-k="sources"')}</div>`}
     <h2 class="sh">Mentions</h2>
     <div class="group">${row("aboutPage", "Avertissement santé", "", ' data-k="health"')}</div>
     <p class="about-ft">${COPYRIGHT}</p>
-    <p class="about-diag">${esc(screenDiag())}</p>
     </div>`, { restore:openAbout });
 }
 
@@ -565,7 +525,6 @@ Object.assign(ACT, {
     sheetBackHead();
   },
   openSessionPrefs(){ prefsSheet("Pendant la séance", sessionPrefsHTML(), ()=>ACT.openSessionPrefs()); },
-  openMotivation(){ prefsSheet("Motivation", motivHTML(), ()=>ACT.openMotivation()); },
   openData(){ prefsSheet("Sauvegarde", dataMoreHTML(), ()=>ACT.openData()); },
   openTrophies(){
     openSheet(`<div class="sheet-hd"><span class="t">Trophées</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
@@ -617,10 +576,10 @@ Object.assign(ACT, {
   },
 
   setGoalOverall(d){ S.goals.overall = d.v; save(); refreshGoals(); },
-  setSessionLength(d){ S.goals.sessionLength = d.v; S.goals.exoCount = 0; save(); segSet(document, "setSessionLength", d.v); sfx("seg"); const n = qs('#goalsBody [data-a="stepExoCount"]+span'); if(n) n.textContent = sessionSize(); regenerateDraftIfIdle(); },
+  setSessionLength(d){ S.goals.sessionLength = d.v; S.goals.exoCount = 0; save(); segSet(document, "setSessionLength", d.v); sfx("seg"); const n = qs('#appOpts [data-a="stepExoCount"]+span'); if(n) n.textContent = sessionSize(); regenerateDraftIfIdle(); },
   setSenior(d, el){ S.goals.senior = !S.goals.senior; if(el){ el.classList.toggle("on", S.goals.senior); el.setAttribute("aria-checked", S.goals.senior); } save(); },
   setLevel(d){ S.goals.level = d.v; save(); segSet(document, "setLevel", d.v); sfx("seg"); regenerateDraftIfIdle(); },
-  stepExoCount(d){ S.goals.exoCount = Math.max(2, Math.min(10, sessionSize()+parseInt(d.d,10))); save(); refreshGoals(); regenerateDraftIfIdle(); },
+  stepExoCount(d){ S.goals.exoCount = Math.max(2, Math.min(10, sessionSize()+parseInt(d.d,10))); save(); const n = qs('#appOpts [data-a="stepExoCount"]+span'); if(n) n.textContent = sessionSize(); regenerateDraftIfIdle(); },
   stepTime(d){ S.goals.weekMinutes = ringClamp(Math.round(weekMinGoal()/MIN_STEP)*MIN_STEP+MIN_STEP*d.d, MIN_LO, MIN_HI); sfx("step", +d.d>0); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   stepDays(d){ S.goals.daysPerWeek = Math.max(2,Math.min(6, S.goals.daysPerWeek+parseInt(d.d,10))); changed(); const b = qs("#objBody"); if(b) b.innerHTML = objectifHTML(); },
   openMuscles(){ openMuscles(); },
@@ -662,16 +621,15 @@ Object.assign(ACT, {
     const sub = qs(".sub-setting"); if(sub) sub.classList.toggle("off", !S.settings.sound);
     if(S.settings.sound) sfx("set");
   },
-  trendOn(){ S.settings.trend = true; save(); changed(); },
-  toggleMotiv(d, el){
-    if(!["beat","nextGoal","trend","thenNow"].includes(d.k)) return;
-    S.settings[d.k] = S.settings[d.k]===false; el.classList.toggle("on", S.settings[d.k]); el.setAttribute("aria-pressed", S.settings[d.k]);
-    changed();   // le résumé du profil suit à la fermeture de la feuille
+  toggleBeat(d, el){
+    S.settings.beat = S.settings.beat===false; el.classList.toggle("on", S.settings.beat); el.setAttribute("aria-checked", S.settings.beat); changed();
   },
   toggleAppPicks(d, el){
     S.settings.appPicks = !appPicksOn(); el.classList.toggle("on", S.settings.appPicks); el.setAttribute("aria-checked", S.settings.appPicks);
     const wiz = qs('.my-tpls [data-a="weekWizard"]'), add = qs('.my-tpls [data-a="tplNew"]');
     if(wiz && !S.settings.appPicks) wiz.remove(); else if(!wiz && add) add.insertAdjacentHTML("afterend", tplWizHTML());
+    // ses réglages (durée, nombre d'exercices) se déplient avec l'interrupteur
+    const box = qs("#appOpts"); if(box){ if(S.settings.appPicks){ box.getAnimations().forEach(a=>a.cancel()); box.style.cssText = ""; box.innerHTML = appOptsHTML(); fold(box, true, ()=>{}); } else fold(box, false, ()=>{ if(!appPicksOn()){ box.innerHTML = ""; box.getAnimations().forEach(a=>a.cancel()); box.style.cssText = ""; } }); }
     changed(); renderView("today");
   },
   toggleFinWeek(d, el){
@@ -682,16 +640,14 @@ Object.assign(ACT, {
     S.settings.warmup = !S.settings.warmup; el.classList.toggle("on", S.settings.warmup); el.setAttribute("aria-checked", S.settings.warmup); save(); sfx("toggle", S.settings.warmup);
   },
   toggleStretching(d, el){
-    S.settings.stretching = !S.settings.stretching; el.classList.toggle("on", S.settings.stretching);
+    S.settings.stretching = !S.settings.stretching; el.classList.toggle("on", S.settings.stretching); el.setAttribute("aria-checked", S.settings.stretching); sfx("toggle", S.settings.stretching);
     applyStretchSetting(); changed(); renderView("today");
-    toast(S.settings.stretching ? "Étirements ajoutés en fin de séance proposée" : "Plus d'étirements dans les séances proposées", "check");
   },
   toggleUiSound(d, el){ S.settings.uiSound = S.settings.uiSound===false; save(); el.classList.toggle("on", S.settings.uiSound); if(S.settings.uiSound) sfx("toggle", true); },
   toggleLiveDark(d, el){
     if(S.settings.theme==="dark") return;
     S.settings.liveDark = S.settings.liveDark===false; save(); applyTheme();
-    const b = qs(".sheet-body"); if(b && qs(".tt-group", b)) b.innerHTML = appearanceBodyHTML();
-    else if(el){ el.classList.toggle("on", S.settings.liveDark); el.setAttribute("aria-pressed", S.settings.liveDark); }
+    el.classList.toggle("on", S.settings.liveDark); el.setAttribute("aria-checked", S.settings.liveDark);
   },
   setRings(d, el){ S.settings.rings = d.v; save(); applyTheme(true); qsa('#overlay [data-a="setRings"]').forEach(b=>{ b.classList.toggle("on", b===el); b.setAttribute("aria-checked", b===el); }); sfx("seg"); changed(); },
   setTheme(d){ S.settings.theme = d.v; save(); applyTheme(); const b=qs(".sheet-body"); if(b) b.innerHTML = appearanceBodyHTML(); changed(); },
@@ -750,33 +706,4 @@ Object.assign(ACT, {
 // ---------- espace de stockage ----------
 function fmtBytes(n){ return n<1024*1024 ? `${Math.max(1, Math.round(n/1024))} Ko` : `${fmtDec(n/1024/1024)} Mo`; }
 // au-delà de ~5 Mo (localStorage), IndexedDB prend le relais (core.js) : plus de limite à afficher
-function storageRowText(){ return persistFailed ? "Stockage étendu" : `${fmtBytes(storageUsage())} utilisés`; }
-Object.assign(ACT, {
-  openStorage(){
-    const u = persistFailed ? 0 : storageUsage();
-    openSheet(`<div class="sheet-hd"><span class="t">Espace de stockage</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div>
-      <div class="sheet-body" id="stoBody">
-        <div class="chart-card" style="margin-top:0">
-          <div class="cc-h"><div class="cc-t" id="stoMain">${u ? fmtBytes(u) : "…"}</div><div class="cc-s">${nb(S.sessions.length, "séance")} enregistrée${S.sessions.length>1?"s":""}</div></div>
-        </div>
-        <div class="group" style="margin-top:14px">
-          <div class="row">${sfIcon("storage","green")}<div class="grow"><div class="t">Format compact</div></div><div class="val">≈ 2,5× plus léger</div></div>
-          <div class="row">${sfIcon("shield","blue")}<div class="grow"><div class="t">${persistFailed ? "Base principale" : "Copie de secours"}</div></div><div class="val" id="stoIdb"></div></div>
-          <div class="row">${sfIcon("repeat","teal")}<div class="grow"><div class="t">Copies automatiques</div></div><div class="val" id="stoSnaps"></div></div>
-          <div class="row">${sfIcon("phone","gray")}<div class="grow"><div class="t">Total sur l'appareil</div></div><div class="val" id="stoTotal"></div></div>
-          <div class="row">${sfIcon("lock","indigo")}<div class="grow"><div class="t">Protection</div><div class="s wrap" id="stoPersist"></div></div></div>
-        </div>
-        <div class="btnrow"><button class="btn secondary" data-a="backupData">${icon("bookmark")} Faire une sauvegarde</button></div>
-      </div>`, { tall:true, child:true, restore:()=>ACT.openStorage() });
-    sheetBackHead();
-    idbGet().then(r=>{ const e = qs("#stoIdb"); if(!(e && r && r.data)) return; const b = typeof r.data==="string" ? r.data.length*2 : (r.data.byteLength || r.data.size || 0); e.textContent = fmtBytes(b); const m = qs("#stoMain"); if(m && !u) m.textContent = fmtBytes(b); }).catch(()=>{});
-    snapList().then(l=>{ const e = qs("#stoSnaps"); if(e) e.textContent = l.length ? nb(l.length, "jour") : "Aucune"; }).catch(()=>{});
-    try{ if(navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(x=>{ const e = qs("#stoTotal"); if(e && x.usage) e.textContent = fmtBytes(x.usage + u); }); }catch(e){}
-    const el = qs("#stoPersist");
-    const setTxt = t=>{ if(el) el.textContent = t; };
-    try{
-      if(navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p=>setTxt(p ? "Activée" : isStandalone() ? "Standard" : "Installe l'app sur l'écran d'accueil. Sinon, Safari peut effacer tes données après 7 jours sans visite."));
-      else setTxt(isStandalone() ? "Standard" : "Installe l'app sur l'écran d'accueil pour protéger tes données.");
-    }catch(e){ setTxt("—"); }
-  },
-});
+function storageRowText(){ return persistFailed ? "Stockage étendu" : `${fmtBytes(storageUsage())}`; }
