@@ -26,33 +26,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.goto(APP); await page.waitForSelector('#splash', { state: 'detached', timeout: 9000 }); await page.waitForTimeout(600);
   const wait = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}${n}.png` });
 
-  // 1. accueil : une ligne « Prochain cap », la plus proche du but
-  await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : en bas de « Ma semaine »
-  const goal = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent.trim(), a: g.dataset.a, n: document.querySelectorAll('.goal-line').length } : null; });
-  log('Next goal:', JSON.stringify(goal));
-  if (!goal || goal.n !== 1 || !/Prochain (cap|trophée)|À surveiller/.test(goal.t)) fail('prochain cap dans Ma semaine');
-  await page.evaluate(() => closeSheet()); await wait(500);
-  const cands = await page.evaluate(() => {
-    const out = {};
-    // l'ascension (série en jeu, camp à portée) passe avant : testée par v52 ; neutralisée ici
-    const realAsc = window.ascent, realP = window.ascTodayPromise;
-    window.ascent = () => Object.assign({}, realAsc(), { series: 0 }); window.ascTodayPromise = () => null;
-    const save0 = JSON.stringify(S.sessions), cust0 = JSON.stringify(S.custom); const wkStart = weekKey(todayISO());
-    S.sessions = S.sessions.filter(s => s.date < wkStart); DATA_VER++; out.week3 = (nextGoal() || {}).t || '';     // 0/3 : la séance prête porte un record
-    S.custom = { exos: [] }; DATA_VER++; out.weekOnly = (nextGoal() || {}).t || '';
-    // 4.0 (passe qualité) : l'objectif de la semaine n'apparaît qu'à une séance du but (la pastille dit déjà « 0/3 »)
-    const g0 = S.goals.daysPerWeek; S.goals.daysPerWeek = weekStats().n + 1; DATA_VER++; out.oneLeft = (nextGoal() || {}).t || '';
-    out.daysLeft = 7 - weekdayIdx(todayISO()) - (sessionsToday().length ? 1 : 0); S.goals.daysPerWeek = g0;
-    window.ascent = realAsc; window.ascTodayPromise = realP;
-    S.sessions = JSON.parse(save0); S.custom = JSON.parse(cust0); DATA_VER++; renderView('today');
-    return out;
-  });
-  log('Goal candidates:', JSON.stringify(cands));
-  if (!/Record à battre aujourd'hui · Développé couché haltères : \d+ × 1\d kg/.test(cands.week3)) fail('record à battre de la séance prête');
-  // refonte 5 : la semaine est dans la carte « Cette semaine », « Prochain cap » ne la répète plus
-  if (/semaine/.test(cands.weekOnly) || /semaine/.test(cands.oneLeft)) fail('« Prochain cap » ne répète pas la semaine');
-  await shot('01_home_goal');
-
   // 2. en séance : « à battre » face à la même série la dernière fois, puis retour quand c'est dépassé
   await page.click('.hero .hero-go'); await page.waitForSelector('#launch', { state: 'detached', timeout: 7000 }); await page.waitForFunction(() => !MO.busy && !(S.draft && S.draft.startedAt && !document.querySelector('#focusRegion')), null, { timeout: 7000 }); await wait(500);
   const b0 = await page.evaluate(() => { const ex = S.draft.exos[0], ref = beatRef(ex.exoId, 0); return { ids: S.draft.exos.map(e => e.exoId + ':' + e.sets.map(s => s.weight).join('/')), lp: !!lastPerformance(ex.exoId), ref, st: { r: ex.sets[0].reps, w: ex.sets[0].weight }, line: (document.querySelector('.fc-beat') || {}).textContent }; });
@@ -97,14 +70,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => closeSheet()); await wait(400);
   const off = await page.evaluate(() => { const n = normalizeState({ settings: { nextGoal: false, trend: false, thenNow: false, beat: false } }).settings; return { s: S.settings.beat, old: ['nextGoal', 'trend', 'thenNow'].filter(k => k in n), kept: n.beat }; });
   await page.evaluate(() => switchTab('today')); await wait(500);
-  await page.evaluate(() => ACT.openWeek()); await wait(600); const offHome = await page.evaluate(() => !!document.querySelector('.goal-line')); await page.evaluate(() => closeSheet()); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
   const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('#v-progress .ex-z b,.pg-force,.pg-zones'); });
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });
   await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const offLine = await page.evaluate(() => ({ beat: !!document.querySelector('.fc-beat'), last: !!document.querySelector('.fc-last') }));
-  log('Off:', JSON.stringify(off), '| home', offHome, '| trend', offTrend, '| session', JSON.stringify(offLine));
-  if (off.s !== false || off.old.length || off.kept !== false || !offHome || !offTrend || offLine.beat || !offLine.last) fail('options de motivation désactivables');
+  log('Off:', JSON.stringify(off), '| trend', offTrend, '| session', JSON.stringify(offLine));
+  if (off.s !== false || off.old.length || off.kept !== false || !offTrend || offLine.beat || !offLine.last) fail('options de motivation désactivables');
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
   process.exit(errors.length ? 1 : 0);

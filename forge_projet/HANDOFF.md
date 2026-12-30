@@ -1,4 +1,4 @@
-APP_VERSION 2.34.0 · cache sw.js forge-v138 · 29 décembre 2026
+APP_VERSION 2.34.1 · cache sw.js forge-v139 · 29 décembre 2026
 
 # ASCEN : l'essentiel
 

@@ -49,11 +49,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     return { then: then.index, now: now.index, days: now.muscles.map(m => m.id + ':' + m.days + ':' + Math.round(m.f * 100)), status: trainingStatus(), alerts: detrainAlerts().map(a => a.label + (a.losing ? ' −' + a.pct + '%' : '')) }; });
   log('After 40 days off:', JSON.stringify(st));
   if (!(st.now < st.then) || Math.abs(st.now / st.then - (1 - 0.03 * (+st.days[0].split(':')[1] - 21) / 7)) > 0.02 || st.status !== 'detraining' || st.alerts.length !== 2 || !/−9%/.test(st.alerts[0])) fail('baisse après 40 jours sans séance');
-  await page.evaluate(() => ACT.openWeek()); await wait(600);   // 2.16.0 : en bas de « Ma semaine »
-  const home = await page.evaluate(() => { const g = document.querySelector('.goal-line'); return g ? { t: g.textContent, warn: g.classList.contains('warn') } : null; });
-  log('Home alert:', JSON.stringify(home)); if (!home || !home.warn || !/jours sans séance, force estimée −\d+ %/.test(home.t)) fail('alerte sur l\'accueil');
-  await shot('01_home_alert'); await page.evaluate(() => closeSheet()); await wait(500);
-
   await page.evaluate(() => switchTab('progress')); await wait(400);
   await page.evaluate(() => ACT.progressTab({ v: 'stats' })); await wait(500); await page.click('#v-progress [data-a="strengthHow"]'); await wait(600);
   const how = await page.evaluate(() => ({ t: (document.querySelector('#overlay .sheet-hd .t') || {}).textContent, src: document.querySelectorAll('.how-src a[href^="https://"]').length, st: (document.querySelector('.how-st b') || {}).textContent }));

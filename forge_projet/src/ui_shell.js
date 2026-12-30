@@ -868,12 +868,18 @@ function navTween(L, p0, p1, ms, done){
   const T = p=>`translate3d(${p*L.w}px,0,0)`, U = p=>`translate3d(${-(1-p)*NAV_UNDER*L.w}px,0,0)`, o = { duration:ms, easing:NAV_EASE, fill:"forwards" };
   const anims = [L.top.animate([{ transform:T(p0) }, { transform:T(p1) }], o), L.under.animate([{ transform:U(p0) }, { transform:U(p1) }], o)];
   if(L.dim) anims.push(L.dim.animate([{ opacity:1-p0 }, { opacity:1-p1 }], o));
+  // sous l'animation, l'écran est déjà à sa place finale : à la fin, il ne reste aucune ancienne position à rejouer. Safari
+  // repartait de l'endroit où le doigt avait lâché, et la feuille retrouvée sautait puis glissait une deuxième fois
+  navPose(L, p1);
   let over = false;
   const end = ()=>{ if(over) return; over = true; if(navRun===end) navRun = null; done(); anims.forEach(a=>{ try{ a.cancel(); }catch(e){} }); };
   navRun = end; anims[0].finished.then(end, end);
 }
 function navClean(L, ghost){
-  [L.top, L.under].forEach(x=>{ x.classList.remove("nav-top", "nav-under"); x.style.transform = ""; });
+  // transitions coupées le temps de rendre la main (.sheet a sa propre transition de transform)
+  const both = [L.top, L.under]; both.forEach(x=>{ x.style.transition = "none"; x.classList.remove("nav-top", "nav-under"); x.style.transform = ""; });
+  both.forEach(x=>void getComputedStyle(x).transform);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>both.forEach(x=>{ if(x.style.transition==="none" || x.style.transition.startsWith("none")) x.style.transition = ""; })));
   if(ghost) ghost.remove(); if(L.dim) L.dim.remove();
 }
 // aller (push : cur entre par la droite) ou retour (pop : la copie de l'ancien repart à droite)

@@ -294,7 +294,7 @@ function normalizeState(parsed){
     merged.prefs = Object.assign({}, d.prefs, obj(parsed.prefs));
     merged.goals = Object.assign({}, d.goals, obj(parsed.goals));
     merged.settings = Object.assign({}, d.settings, obj(parsed.settings));
-    ["nextGoal","trend","thenNow"].forEach(k=>delete merged.settings[k]);   // réglages retirés en 2.34.0 : ces repères sont toujours affichés
+    ["nextGoal","trend","thenNow"].forEach(k=>delete merged.settings[k]);   // réglages retirés en 2.34.0 (« Prochain cap » n’existe plus depuis 2.34.1)
     merged.meta = Object.assign({}, d.meta, obj(parsed.meta));
     merged.custom = Object.assign({}, d.custom, obj(parsed.custom));
     // format compact (v2.5) ; une liste « sessions » non vide (import externe) reste prioritaire

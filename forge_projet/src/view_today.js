@@ -23,46 +23,6 @@ function renderToday(){
   return draft.startedAt ? renderTodayLive(draft) : renderTodayPreview(draft);
 }
 
-// ---------- prochain cap ----------
-// Une seule ligne, la plus proche d'être atteinte : on se motive davantage quand l'arrivée est en vue.
-function bestSetEver(exoId, def){
-  return memo("bse:"+exoId, ()=>{ let b = null;
-    for(const s of S.sessions){ const ex = s.exos.find(e=>e.exoId===exoId); if(!ex) continue;
-      for(const st of ex.sets){ if(!st.done || !(st.reps>0)) continue;
-        const sc = kgType(def) && st.weight ? estimated1RM(st.weight, st.reps) : st.reps;
-        if(!b || sc>b.sc) b = { sc, r:st.reps, w:st.weight||0 }; } }
-    return b; });
-}
-// En bas de « Ma semaine » : une alerte de force, le record à battre dans la séance prête, ou le trophée presque
-// gagné.
-function nextGoal(){
-  const da = typeof detrainAlerts==="function" ? detrainAlerts()[0] : null;
-  // un muscle qui perd vraiment de la force (plus de 3 semaines sans séance) reste l'alerte la plus importante
-  if(da && da.losing && da.pct>0) return { ic:"warn", pct:null, warn:true, act:'data-a="progressGo" data-v="force"', t:`${da.label} : ${da.m.days} jours sans séance, force estimée −${da.pct} %` };
-  // un muscle délaissé : l'indice de force va baisser (ou baisse déjà), comme l'alerte d'une montre de sport
-  if(da) return { ic:da.losing ? "warn" : "clock", pct:null, warn:da.losing, act:'data-a="progressGo" data-v="force"',
-    t: da.losing ? `${da.label} : ${da.m.days} jours sans séance, l'indice commence à baisser` : `${da.label} : ${da.m.days} jours sans séance, l'indice baisse dans ${nb(da.left,"jour")}` };
-  // le record à battre dans la séance prête (composée ou prévue aujourd'hui)
-  if(!sessionsToday().length){
-    const ids = (S.custom.exos.length ? S.custom.exos : (plannedTemplate()||{exos:[]}).exos).map(e=>e.exoId);
-    for(const id of ids){ const def = EXO_MAP[id]; if(!def || isStretch(def) || !kgType(def)) continue;
-      const b = bestSetEver(id, def); if(!b || !b.w) continue;
-      return { ic:"bolt", pct:null, act:`data-a="showExoInfo" data-id="${id}"`, t:`Record à battre aujourd'hui · ${def.n} : ${b.r} × ${fmtDec(b.w)} kg` }; }
-  }
-  // un trophée presque gagné (au moins 60 % du chemin vers le palier suivant)
-  let best = null;
-  if(typeof MEDALS!=="undefined") MEDALS.forEach(m=>{ if(m.secret) return; const p = medalProgress(m);
-    if(p.next==null || p.pct<.6 || p.pct>=1) return; if(!best || p.pct>best.p.pct) best = { m, p }; });
-  if(best){ const { m, p } = best;
-    return { ic:"trophy", pct:p.pct, act:`data-a="showMedal" data-id="${m.id}"`,
-      k:`Prochain trophée, ${TIERS[p.t+1].n.toLowerCase()}`, t:m.n }; }
-  return null;
-}
-function nextGoalHTML(){
-  const g = nextGoal(); if(!g) return "";
-  const ring = g.pct==null ? "" : `<span class="gl-ring" style="--p:${Math.round(g.pct*100)}" aria-hidden="true"></span>`;
-  return `<button class="goal-line ${g.warn?"warn":""}" ${g.act}><span class="gl-ic">${ii(g.ic)}</span><span class="gl-t"><small>${g.warn ? "À surveiller" : g.k || "Prochain cap"}</small>${esc(g.t)}</span>${ring}</button>`;
-}
 // dose d'un exercice : « 3 × 8–12 reps », « 3 × 30 s », étirements en secondes
 function tplDose(exoId, sets){
   const d = EXO_MAP[exoId]; if(!d) return "";

@@ -41,12 +41,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
     a = reset([]); R.promise = (ascTodayPromise(a) || {}).t;
     const realWd = window.weekdayIdx;
     // (refonte 5 : la promesse, la série en jeu et le retour en force sont dans la carte « Cette semaine »)
-    const wkc = () => { renderView('today'); return { where: document.querySelector('.wk-n small').textContent, risk: (document.querySelector('.wk-risk') || {}).textContent || '', goal: (nextGoal() || {}).t || '' }; };
+    const wkc = () => { renderView('today'); return { where: document.querySelector('.wk-n small').textContent, risk: (document.querySelector('.wk-risk') || {}).textContent || '' }; };
     R.newcomer = wkc().where;
     // série en jeu : 4 semaines tenues, rien cette semaine, et plus que 3 jours (vendredi)
     const l3 = []; for (let n = 4; n >= 1; n--) for (const d of [0, 2, 4]) l3.push(ses(n, d));
     a = reset(l3); window.weekdayIdx = () => 4; DATA_VER++;
-    const g = wkc(); R.risk = { t: g.risk, goal: g.goal, series: a.series };
+    const g = wkc(); R.risk = { t: g.risk, series: a.series };
     window.weekdayIdx = () => 0; DATA_VER++; R.monday = wkc().risk;
     window.weekdayIdx = realWd; DATA_VER++;
     // frise : pas de délai en mois ou en années, les mètres à gravir
@@ -61,7 +61,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   if (!(eng.before > 0) || !eng.back.descent || !(eng.back.eBack > 0) || eng.back.after !== null || eng.back.eTo < eng.back.from) fail('retour en force : double jusqu\'à l\'altitude perdue, puis normal');
   if (!eng.noBack) fail('pas de retour en force sans descente');
   if (!/^Aujourd'hui, Camp 1 est à ta portée/.test(eng.promise || '') || eng.newcomer !== "Camp 1 à ta portée aujourd'hui") fail('promesse du jour sur l\'accueil');
-  if (eng.risk.t.trim() || /en jeu/.test(eng.risk.goal)) fail('carte de la semaine : plus de « semaines d\'affilée »');
+  if (eng.risk.t.trim()) fail('carte de la semaine : plus de « semaines d\'affilée »');
   if (eng.monday) fail('série en jeu : seulement sans marge');
   if (!eng.far.gravir || eng.far.months) fail('frise : pas de délai lointain');
 

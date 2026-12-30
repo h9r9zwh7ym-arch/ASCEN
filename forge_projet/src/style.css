@@ -1253,13 +1253,6 @@ body.live-focus #restbar{bottom:calc(14px + var(--sab))}
 /* Accueil 4.0 : la séance de l'utilisateur d'abord, une seule action forte par écran */
 .hd-main{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1}
 /* Motivation 4.0 : prochain cap sur l'accueil */
-.goal-line{display:flex;align-items:center;gap:12px;width:calc(100% - 2 * var(--gutter));margin:-4px var(--gutter) 16px;padding:12px 14px;border-radius:var(--r-card);background:var(--bg2);text-align:left;color:var(--label)}
-.goal-line:active{transform:scale(.98)}
-.gl-ic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--tint-bg);color:var(--tint-ink)}
-.gl-ic .ii{width:18px;height:18px}
-.gl-t{flex:1;min-width:0;font-size:var(--fs-sub);font-weight:600;line-height:1.3}
-.gl-t small{display:block;font-size:var(--fs-cap);font-weight:600;letter-spacing:0;text-transform:none;color:var(--label2);margin-bottom:2px}
-.gl-ring{--p:0;width:28px;height:28px;flex:none;border-radius:50%;background:conic-gradient(var(--tint) calc(var(--p)*1%),var(--fill) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 9.5px);mask:radial-gradient(circle,transparent 9px,#000 9.5px)}
 /* Motivation 4.0 : indice de force */
 /* Indice de force 4.0 : statut, régions, méthode */
 .tr-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -1269,7 +1262,6 @@ body.live-focus #restbar{bottom:calc(14px + var(--sab))}
 .tr-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--sc,var(--label3))}
 .st-green{--sc:var(--green)} .st-red{--sc:var(--red)} .st-blue{--sc:var(--blue)} .st-teal{--sc:#30B0C7} .st-gray{--sc:#8E8E93}
 .tr-reg em{display:grid;color:var(--red)} .tr-reg em .ii{width:15px;height:15px}
-.goal-line.warn .gl-ic{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .how-body h3{font-size:var(--fs-callout);font-weight:700;margin:18px 20px 6px}
 .how-body p{margin:0 20px;font-size:var(--fs-sub);line-height:1.45;color:var(--label2)}
 .how-st{display:flex;gap:12px;align-items:flex-start;margin:4px 16px 0;padding:14px;border-radius:var(--r-card);background:var(--bg2)}
@@ -2105,7 +2097,6 @@ button.sx-pic:active{transform:scale(.96)}
 .wms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 6px;margin:4px 16px 18px}
 .wm{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:var(--fs-foot);color:var(--label2);text-align:center}
 .wm .ring{width:46px;height:46px}
-.wk-body .goal-line{margin:0 16px}
 .tb-dot{position:absolute;top:5px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--red)}
 
 /* ===== La fin de séance : l'anneau rejoint la semaine (2.17.0) ===== */

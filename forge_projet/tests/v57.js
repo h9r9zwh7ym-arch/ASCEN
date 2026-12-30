@@ -31,9 +31,9 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 1. accueil : plus de « Toi, il y a 3 mois », plus de durée dans « Mes séances », un « Prochain cap » qui ne répète pas la semaine
   const home = await page.evaluate(() => ({ tn: !!document.querySelector('#v-today .tn-card'), meta: !!document.querySelector('#v-today .tc-meta'),
-    goal: (() => { ACT.openWeek(); const t = (document.querySelector('#overlay .goal-line') || {}).textContent || ''; closeSheet(); return t; })(), asc: !!document.querySelector('#v-today .wk-asc'), where: document.querySelector('.wk-n small').textContent }));
+    goal: (() => { ACT.openWeek(); const t = document.querySelector('#overlay .wk-body').textContent; closeSheet(); return t; })(), asc: !!document.querySelector('#v-today .wk-asc'), where: document.querySelector('.wk-n small').textContent }));
   log('Home:', JSON.stringify(home)); await shot('01_home');
-  if (home.tn || home.meta || !home.asc || /semaine|portée|Retour en force|Camp|sommet|séance de plus/i.test(home.goal)) fail('accueil sans doublon');
+  if (home.tn || home.meta || !home.asc || /Prochain cap|Record à battre|portée|Retour en force/i.test(home.goal)) fail('accueil sans doublon');
   // la série en jeu passe dans la carte de la semaine (samedi, 1 séance manquante sur 3, série de 5 semaines)
   const risk = await page.evaluate(() => { const o = { w: weekdayIdx, s: weekStats, k: streakInfo, t: sessionsToday };
     window.weekdayIdx = () => 5; window.weekStats = wk => Object.assign({}, o.s(wk), { n: 2 }); window.streakInfo = () => ({ n: 5 }); window.sessionsToday = () => [];
