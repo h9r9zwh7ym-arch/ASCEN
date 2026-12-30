@@ -42,34 +42,36 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const p = await open({}); await tab(p, 'progress'); await p.shot('progres');
     const r = await p.evaluate(() => { const v = document.querySelector('#v-progress'), t = e => e.innerText.replace(/\s+/g, ' ').trim(), box = e => e.getBoundingClientRect(), W = [...v.querySelectorAll('.pg-weeks button')], pts = strengthSeries(26);
       return { val: t(v.querySelector('.pg-force .pg-v')), want: pctTxt(pts[pts.length - 1].v), size: parseFloat(getComputedStyle(v.querySelector('.pg-force .pg-v')).fontSize), leg: t(v.querySelector('.pg-leg')),
-        h2: [...v.querySelectorAll('h2')].map(t), seg: !!v.querySelector('.seg'), weeks: W.length, tops: new Set(W.map(b => Math.round(box(b).top))).size, small: W.filter(b => box(b).width < 44 || box(b).height < 44).length, on: W.map((b, i) => b.getAttribute('aria-pressed') === 'true' ? i : -1).filter(i => i >= 0),
-        lab: W[10].getAttribute('aria-label').replace(/\u00a0/g, ' '), rings: W.filter(b => b.querySelector('svg.ring path')).length, note: t(v.querySelector('.pg-wk')), zones: [...v.querySelectorAll('.pg-zone')].map(t), bars: [...v.querySelectorAll('.pg-zone i')].map(e => Math.round(box(e).width / box(e.parentElement).width * 100)),
+        h2: [...v.querySelectorAll('h2')].map(t), seg: !!v.querySelector('.seg'), weeks: W.length, tops: new Set(W.map(b => Math.round(box(b).top))).size, small: W.filter(b => box(b).width < 24 || box(b).height < 100).length, on: W.map((b, i) => b.getAttribute('aria-pressed') === 'true' ? i : -1).filter(i => i >= 0),
+        lab: W[10].getAttribute('aria-label').replace(/\u00a0/g, ' '), rings: W.filter(b => b.querySelector('i')).length, full: W.map(b => +b.querySelector('i').classList.contains('full')).join(''), sess: W.map(b => weekStats(b.dataset.k).n), goal: S.goals.daysPerWeek, hs: W.map(b => box(b.querySelector('i')).height), mo: t(v.querySelector('.pg-mo')), exos: v.querySelectorAll('.xt,.pg-zone').length, note: t(v.querySelector('.pg-wk')), 
         recs: v.querySelectorAll('.pg-recs').length + /Derniers records/.test(v.innerText), rows: [...v.querySelectorAll('.pg-more .row')].map(t), chev: new Set([...v.querySelectorAll('.pg-more .chev')].map(e => Math.round(box(e).right))).size, wide: document.documentElement.scrollWidth - innerWidth, curveTop: Math.round(box(v.querySelector('#pgCurve')).bottom) }; });
     log('Progrès :', JSON.stringify(r));
     if (r.val.replace(/\s/g, '') !== r.want.replace(/\s/g, '') || !/^\+\d+/.test(r.val) || r.size < 60) fail('le gain de force en très grand');
     if (r.leg !== 'de force estimée depuis tes débuts') fail('depuis tes débuts, et c\'est une estimation');
     if (r.seg) fail('plus d\'onglets Résumé | Historique');
-    if (r.h2.join('|') !== 'Tes 12 dernières semaines|Où tu progresses') fail('deux sections, dans cet ordre');
-    if (r.weeks !== 12 || r.tops !== 2 || r.small || r.rings !== 12) fail('12 semaines en petits anneaux, 6 par ligne, 44 px au moins');
+    if (r.h2.join('|') !== 'Ta régularité') fail('une seule section sous la force');
+    if (r.weeks !== 12 || r.tops !== 1 || r.small || r.rings !== 12) fail('12 semaines en barres, sur une ligne');
     if (r.on.join() !== '11' || r.note !== 'Cette semaine 1 séance, 45 min, 3 muscles sur 10') fail('la semaine en cours, choisie et décrite');
     if (r.lab !== 'Du 14 au 20 décembre : 3 séances, 2 h 15, 7 muscles sur 10') fail('chaque semaine a un nom pour le lecteur d\'écran');
-    if (r.zones.length < 2 || r.zones.length > 4 || r.zones.some(z => !/^\S.* [+−]?\d+ ?%$/.test(z)) || Math.max(...r.bars) !== 100) fail('les zones et leur gain');
+    if (r.exos) fail('pas d\'exercices dans Progrès (demandé)');
+    if (r.full !== r.sess.map(n => +(n >= r.goal)).join('') || r.hs.some((h, i) => Math.abs(h - Math.max(4, 96 * r.sess[i] / Math.max(r.goal, ...r.sess))) > 1)) fail('la hauteur et la couleur suivent les séances');
+    if (!/déc\./.test(r.mo)) fail('les mois sous les barres');
     if (r.recs) fail('plus de « Derniers records »');
-    if (r.rows.length !== 4 || r.rows[0] !== 'Toutes les séances 52' || r.rows[1] !== 'Tes exercices' || !/^Trophées \d+ sur \d+$/.test(r.rows[2]) || !/^Mon ascension \S+/.test(r.rows[3])) fail('quatre lignes : séances, exercices, trophées, ascension');
+    if (r.rows.length !== 4 || r.rows[0] !== 'Toutes les séances 52' || !/^Tes exercices \d+ en progrès$/.test(r.rows[1]) || !/^Trophées \d+ sur \d+$/.test(r.rows[2]) || !/^Mon ascension \S+/.test(r.rows[3])) fail('quatre lignes : séances, exercices, trophées, ascension');
     if (r.wide > 0 || r.chev !== 1) fail('rien ne dépasse, les flèches alignées à droite');
     // toucher une semaine : son détail, sans changer d'écran
     await act(p, V + '.pg-weeks button:nth-child(11)'); await wait(200);
     const w = await p.evaluate(() => ({ note: document.querySelector('.pg-wk').innerText.replace(/\s+/g, ' ').trim(), on: [...document.querySelectorAll('.pg-weeks button')].findIndex(b => b.getAttribute('aria-pressed') === 'true'), n: document.querySelectorAll('.pg-weeks [aria-pressed="true"]').length }));
     log('Semaine d\'avant :', JSON.stringify(w)); if (w.on !== 10 || w.n !== 1 || w.note !== 'Du 14 au 20 décembre 3 séances, 2 h 15, 7 muscles sur 10') fail('toucher une semaine : son détail');
-    // les zones ouvrent Tes exercices, qui revient à Progrès ; les trophées s'ouvrent
-    await act(p, V + '.pg-zones'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
+    // la ligne ouvre Tes exercices, qui revient à Progrès ; les trophées s'ouvrent
+    await act(p, V + '.pg-more [data-v="exos"]'); await wait(700); const f = await T(p, V + 'h1'); await act(p, V + '.back-link'); await wait(700); const b = await T(p, V + 'h1');
     await act(p, V + '[data-a="openTrophies"]'); await wait(700); const tr = await T(p, TOP + ' .sheet-hd'); await p.evaluate(() => closeSheet()); await wait(450);
-    log('Ouverts :', JSON.stringify([f, b, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !/Trophées/.test(tr || '')) fail('zones et trophées s\'ouvrent');
+    log('Ouverts :', JSON.stringify([f, b, tr])); if (f !== 'Tes exercices' || b !== 'Progrès' || !/Trophées/.test(tr || '')) fail('exercices et trophées s\'ouvrent');
     await p.context().close();
     // ascension désactivée ; petit écran, grand texte, sombre
     const sizes = await Promise.all([[{ settings: { ascLevel: 'off', theme: 'dark' } }, 320, 568], [{}, 430, 932]].map(async ([o, width, height]) => { const q = await open(o, { viewport: { width, height } }); await tab(q, 'progress'); if (width === 320) await q.evaluate(() => { document.documentElement.style.fontSize = '21px'; }); await wait(300);
       await q.shot(`progres_${width}`); const z = await q.evaluate(() => { const v = document.querySelector('#v-progress'); const cut = [...v.querySelectorAll('*')].filter(e => !e.closest('svg') && !e.children.length && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').map(e => e.className + ' ' + e.textContent.trim().slice(0, 20));
-        return { wide: document.documentElement.scrollWidth - innerWidth, out: [...v.querySelectorAll('.content *')].filter(e => !e.closest('svg') && e.id !== 'pgCurve' && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4), cut, rows: v.querySelectorAll('.pg-more .row').length, small: [...v.querySelectorAll('.pg-weeks button')].filter(b => b.getBoundingClientRect().width < 43.5).length }; }); await q.context().close(); return z; }));
+        return { wide: document.documentElement.scrollWidth - innerWidth, out: [...v.querySelectorAll('.content *')].filter(e => !e.closest('svg') && e.id !== 'pgCurve' && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4), cut, rows: v.querySelectorAll('.pg-more .row').length, small: [...v.querySelectorAll('.pg-weeks button')].filter(b => b.getBoundingClientRect().width < 22).length }; }); await q.context().close(); return z; }));
     log('320 grand texte, 430 :', JSON.stringify(sizes)); if (sizes.some(z => z.wide > 0 || z.out.length || z.cut.length || z.small)) fail('rien de coupé ni de trop petit, 320 px en grand texte et 430 px');
     if (sizes[0].rows !== 3) fail('ascension désactivée : pas de ligne « Mon ascension »');
   };
@@ -105,7 +107,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     log('Aucune séance :', JSON.stringify(none)); log('Une séance :', JSON.stringify(one)); log('Trois semaines :', JSON.stringify(three)); log('Force coupée :', JSON.stringify(off));
     if (!none.es || none.curve || none.weeks) fail('aucune séance : une invitation, rien de vide');
     if (one.curve || one.wait !== 'Encore 2 séances avec un même exercice, et ta courbe de force apparaît.' || one.weeks) fail('une séance : ce qui manque avant la courbe, pas de semaines vides');
-    if (!three.curve || three.weeks !== 4 || three.h2.includes('Où tu progresses') || three.h2[0] !== 'Tes premières semaines') fail('trois semaines : la courbe et quatre anneaux, pas de zones encore à zéro');
+    if (!three.curve || three.weeks !== 4 || three.h2.join() !== 'Ta régularité') fail('trois semaines : la courbe et quatre barres');
     if (!off.curve || off.weeks !== 12) fail('ancien réglage « Progression de force » coupé : la courbe revient (2.34.0)');
   };
 
@@ -171,7 +173,7 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
     const HIT = 'button,a[href],[role=button],[role=slider],label,input,summary'; const vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 4 && r.height > 4 && c.visibility !== 'hidden' && !e.disabled; };
     for (const b of layer.querySelectorAll(HIT)) { if (!vis(b) || b.parentElement.closest('button')) continue; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) continue;
       const x = r.left + r.width / 2, y = r.top + r.height / 2, on = (dx, dy) => { const X = x + dx, Y = y + dy; if (X < 1 || Y < 1 || X > innerWidth - 1 || Y > innerHeight - 1) return true; const e = document.elementFromPoint(X, Y); return !!e && !!e.closest(HIT); };
-      const miss = [r.height < 43.5 && !on(0, -21) && 'haut', r.height < 43.5 && !on(0, 21) && 'bas', r.width < 43.5 && !on(-21, 0) && 'gauche', r.width < 43.5 && !on(21, 0) && 'droite'].filter(Boolean);
+      const miss = [r.height < 43.5 && !on(0, -21) && 'haut', r.height < 43.5 && !on(0, 21) && 'bas', r.width < 22 && !on(-21, 0) && 'gauche', r.width < 22 && !on(21, 0) && 'droite'].filter(Boolean);
       if (miss.length) bad.push(`${b.className || b.tagName} ${b.dataset.a || ''} ${Math.round(r.width)}×${Math.round(r.height)} (${miss})`); }
     return [...new Set(bad)]; });
   const details = async () => {

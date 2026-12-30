@@ -23,7 +23,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 1. « Avant et maintenant » : dans Tes exercices, un réglage le coupe (2.20.0)
   await page.click('.tabbtn[data-id="progress"]'); await wait(700); await page.click('.pg-more [data-v="exos"]'); await wait(700); await shot('01_then_now');
   const exRow = () => page.evaluate(() => document.querySelector('#v-progress .xt').innerText.replace(/\s+/g, ' ').trim()), tn = await exRow();
-  log('Then vs now:', tn); if (!/^\+4\skg .* 14\skg$/.test(tn)) fail('« Avant et maintenant » ');
+  log('Then vs now:', tn); if (!/^.* 14\skg \+4\skg$/.test(tn)) fail('« Avant et maintenant » ');
 
   // 2. records non confirmés : un jour sans ne change rien, une baisse qui dure finit par se voir
   const fade = await page.evaluate(() => {

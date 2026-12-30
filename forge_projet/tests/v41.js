@@ -61,7 +61,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   await page.evaluate(() => { switchTab('progress'); ACT.progressTab({ v: 'force' }); }); await wait(800);
   const tr = await page.evaluate(() => { const pts = strengthSeries(12); return { tab: progressTab, first: pts[0].v, last: pts[pts.length - 1].v, rows: [...document.querySelectorAll('#v-progress .xt')].map(e => e.innerText.replace(/\s+/g, ' ').trim()) }; });
   log('Trend:', JSON.stringify(tr));
-  if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /^\+\d+(,\d)?\skg Développé couché haltères \d+(,\d)?\skg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
+  if (tr.tab !== 'exos' || tr.last <= tr.first || !tr.rows.some(t => /^Développé couché haltères \d+(,\d)?\skg \+\d+(,\d)?\skg$/.test(t))) fail('progression de force en hausse, en kilos par exercice');
   await shot('05_trend');
 
   // 4. « Comparer à la dernière fois » se coupe dans Pendant la séance ; les anciens réglages (2.34.0) sont oubliés, leurs repères restent
@@ -71,7 +71,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const off = await page.evaluate(() => { const n = normalizeState({ settings: { nextGoal: false, trend: false, thenNow: false, beat: false } }).settings; return { s: S.settings.beat, old: ['nextGoal', 'trend', 'thenNow'].filter(k => k in n), kept: n.beat }; });
   await page.evaluate(() => switchTab('today')); await wait(500);
   await page.evaluate(() => switchTab('progress')); await wait(500);
-  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('#v-progress .ex-z b,.pg-force,.pg-zones'); });
+  const offTrend = await page.evaluate(() => { ACT.progressTab({ v: 'overview' }); return !!document.querySelector('#v-progress .ex-z b,.pg-force'); });
   const offBeat = await page.evaluate(() => { S.custom = { exos: [{ exoId: 'dc_haltere', sets: 2 }] }; ACT.startCustom(); const l = document.querySelector('#launch'); if (l) l.click(); return 0; });
   await wait(4500); await page.evaluate(() => { const l = document.querySelector('#launch'); if (l) l.click(); }); await wait(500);
   const offLine = await page.evaluate(() => ({ beat: !!document.querySelector('.fc-beat'), last: !!document.querySelector('.fc-last') }));

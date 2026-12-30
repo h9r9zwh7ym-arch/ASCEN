@@ -96,18 +96,24 @@ function setGain(def, a, b){
   return !d ? null : { d, txt:`${d>0 ? "+" : "−"}${fmtDec(Math.abs(d))}${dw ? "\u00a0kg" : repU(def)}` };
 }
 
-// Tes exercices : une tuile chacun, la charge d'aujourd'hui (la meilleure des 3 dernières séances) en grand, ce qui
-// a été gagné depuis le début, et sa courbe. Du plus récent au plus ancien ; un filtre par séance enregistrée.
+// Tes exercices : une ligne chacun, la charge d'aujourd'hui (la meilleure des 3 dernières séances) et ce qui a été gagné
+// depuis le début, rangés par ce qu'ils disent : en progrès (le plus gros gain d'abord), stables, en baisse, faits une
+// fois. La courbe est dans la page de l'exercice. Un filtre par séance enregistrée.
 let exFilter = "";
-function sparkHTML(V){
-  if(V.length<2) return `<svg class="xt-sp" viewBox="0 0 100 30" aria-hidden="true"></svg>`;
-  const v = V.slice(-16), hi = Math.max(...v), lo = Math.min(...v), P = v.map((y, i)=>`${(3+i/(v.length-1)*94).toFixed(1)} ${(hi===lo ? 15 : 4+(hi-y)/(hi-lo)*22).toFixed(1)}`);
-  return `<svg class="xt-sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M${P.join("L")}"/></svg>`;
+function exoNow(id){
+  const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), a = pts[0].top, g = pts.length>1 ? setGain(def, a, now) : null;
+  const f = st=>(kgType(def) && st.weight ? st.weight*(1+(st.reps||0)/30) : st.reps||0) || 1;
+  return { id, def, now, g, n:pts.length, r:f(now)/f(a) };
 }
-function exoTileHTML(id){
-  const { def, pts } = exoSeries(id), now = topSet(def, pts.slice(-3).map(p=>p.top)), g = pts.length>1 ? setGain(def, pts[0].top, now) : null, kg = kgType(def) && now.weight;
-  return `<button class="xt" data-a="openExoChart" data-id="${id}"><span class="xt-hd"><span class="pg-pic">${exoPicto(def)}</span>${g ? `<span class="xt-g${g.d>0 ? " up" : ""}">${g.txt}</span>` : ""}</span>
-    <span class="xt-n">${esc(def.n)}</span><b class="xt-v">${uHTML(kg ? `${fmtDec(now.weight)}\u00a0kg` : `${now.reps||0}${repU(def)}`)}</b>${sparkHTML(pts.map(p=>topVal(def, p.top)))}</button>`;
+function exoGroups(ids){
+  const o = { up:[], flat:[], down:[], once:[] };
+  ids.forEach(id=>{ const x = exoNow(id); o[x.n<2 ? "once" : !x.g ? "flat" : x.g.d>0 ? "up" : "down"].push(x); });
+  o.up.sort((a, b)=>b.r-a.r); return o;
+}
+function xtRowHTML({ id, def, now, g }){
+  const kg = kgType(def) && now.weight;
+  return `<button class="row tap xt" data-a="openExoChart" data-id="${id}"><span class="pg-pic">${exoPicto(def)}</span><span class="grow xt-n">${esc(def.n)}</span>
+    <span class="xt-r"><b class="xt-v">${kg ? `${fmtDec(now.weight)}\u00a0kg` : `${now.reps||0}${repU(def)}`}</b>${g ? `<span class="xt-g${g.d>0 ? " up" : ""}">${g.txt}</span>` : ""}</span></button>`;
 }
 function exosPaneHTML(){
   const ids = trainedExoIds().filter(id=>EXO_MAP[id]);
@@ -116,10 +122,9 @@ function exosPaneHTML(){
   // les séances enregistrées dont au moins un exercice a été fait ; une seule : pas de filtre
   const tpls = S.templates.filter(t=>t.exos.some(e=>S.sessions.some(s=>s.tplId===t.id) && ids.includes(e.exoId))), cur = tpls.find(t=>t.id===exFilter);
   if(!cur) exFilter = "";
-  const list = cur ? cur.exos.map(e=>e.exoId).filter((id, i, a)=>ids.includes(id) && a.indexOf(id)===i) : ids;
+  const list = cur ? cur.exos.map(e=>e.exoId).filter((id, i, a)=>ids.includes(id) && a.indexOf(id)===i) : ids, G = exoGroups(list);
   return `${tpls.length>1 ? `<div class="chip-scroll xt-chips" role="group" aria-label="Filtrer par séance">${[{ id:"", n:"Tous" }, ...tpls].map(t=>`<button class="chip${t.id===exFilter ? " on" : ""}" data-a="exFilter" data-v="${t.id}" aria-pressed="${t.id===exFilter}">${esc(t.n)}</button>`).join("")}</div>` : ""}
-    <p class="xt-leg">Ta charge actuelle, et ton gain depuis le début.</p>
-    <div class="xts">${list.map(exoTileHTML).join("")}</div>`;
+    <div class="xts">${[["up", "En progrès"], ["flat", "Stables"], ["down", "En baisse"], ["once", "Fait une seule fois"]].filter(([k])=>G[k].length).map(([k, n])=>`<h2 class="xt-h">${n}</h2><div class="group">${G[k].map(xtRowHTML).join("")}</div>`).join("")}</div>`;
 }
 Object.assign(ACT, {
   exFilter(d, el){

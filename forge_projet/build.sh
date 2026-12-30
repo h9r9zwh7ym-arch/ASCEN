@@ -2,6 +2,9 @@
 # Assemble ASCEN (anciennement Forge) en un seul fichier HTML autonome. À lancer depuis la racine du projet (forge_projet/).
 cd "$(dirname "$0")"
 mkdir -p dist
+# deux fonctions du même nom dans src/ : la seconde remplace l'autre sans rien dire (tout est assemblé en un seul script)
+DUP=$(cat src/*.js | grep -oE "^(async )?function [A-Za-z0-9_$]+" | sed 's/^async //' | sort | uniq -d)
+[ -z "$DUP" ] || { echo "Nom de fonction en double : $DUP" >&2; exit 1; }
 # Minification (esbuild, installé par vendor/) : ~16 % de moins à télécharger et à garder en
 # cache sur l'appareil. Sans esbuild, le fichier est assemblé tel quel.
 ESB="$(pwd)/vendor/node_modules/.bin/esbuild"

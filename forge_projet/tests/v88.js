@@ -48,18 +48,18 @@ const APP = 'file://' + path.resolve(process.argv[2]), ONLY = (process.argv[3] |
 
   // ---------- 2. Tes exercices ----------
   const exercices = async () => {
-    const p = await open({}); await tab(p, 'progress'); await act(p, V + '.pg-zones'); await wait(800);
+    const p = await open({}); await tab(p, 'progress'); await act(p, V + '.pg-more [data-v="exos"]'); await wait(800);
     const r = { h1: await read(p, V + 'h1'), rows: await read(p, V + '.xt') }; log('Exercices :', JSON.stringify(r));
-    if (r.h1[0] !== 'Tes exercices') fail('« Où tu progresses » ouvre Tes exercices');
+    if (r.h1[0] !== 'Tes exercices') fail('la ligne ouvre Tes exercices');
     if (r.rows.length !== 3 || new Set(r.rows).size !== 3) fail('chaque exercice une seule fois');
-    if (!r.rows.some(t => /^\+8\skg Développé couché haltères 18\skg$/.test(t))) fail('la charge actuelle et le gain en kilos');
+    if (!r.rows.some(t => /^Développé couché haltères 18\skg \+8\skg$/.test(t))) fail('la charge actuelle et le gain en kilos');
     await act(p, V + '.xt'); await wait(700); if (!(await p.$(SHEET + ' .ex-hero'))) fail('un exercice ouvre sa page');
     await p.evaluate(() => closeSheet()); await wait(400);
     // poids du corps, minuté, une seule séance ; un exercice inconnu ne casse rien
     await p.evaluate(() => { const mk = (id, k, exos) => ({ id, date: addDaysISO(todayISO(), -k), exos }), st = (reps, n) => Array.from({ length: n }, () => ({ reps, done: true }));
       S.sessions = [mk('a', 20, [{ exoId: 'pompes', sets: st(8, 3) }, { exoId: 'planche', sets: st(30, 2) }, { exoId: 'disparu', sets: st(3, 1) }]), mk('b', 2, [{ exoId: 'pompes', sets: st(12, 3) }, { exoId: 'planche', sets: st(45, 2) }, { exoId: 'squat_gobelet', sets: st(9, 1) }])]; sessionTouched(); save(); renderView('progress'); }); await wait(400);
     const bw = await read(p, V + '.xt'); log('Sans charge :', JSON.stringify(bw));
-    if (bw.length !== 3 || !bw.some(t => /^\+4 rép\. .* 12 rép\.$/.test(t)) || !bw.some(t => /^\+15\ss .* 45\ss$/.test(t)) || bw.some(t => /NaN|undefined/.test(t))) fail('poids du corps et temps : en répétitions et en secondes');
+    if (bw.length !== 3 || !bw.some(t => / 12\srép\. \+4\srép\.$/.test(t)) || !bw.some(t => / 45\ss \+15\ss$/.test(t)) || bw.some(t => /NaN|undefined/.test(t))) fail('poids du corps et temps : en répétitions et en secondes');
     await p.context().close();
   };
 

@@ -48,17 +48,17 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 2. Progrès (2.18.0) : la force, les semaines, les zones, les records, puis quatre lignes ; rien d'autre
   await page.evaluate(() => switchTab('progress')); await wait(1500);
   const ov = await page.evaluate(() => { const v = document.querySelector('#v-progress');
-    return { fs: (v.querySelector('.pg-v') || {}).textContent, fsS: (v.querySelector('.pg-leg') || {}).textContent, wk: v.querySelectorAll('.pg-weeks button').length, zones: v.querySelectorAll('.pg-zone').length,
+    return { fs: (v.querySelector('.pg-v') || {}).textContent, fsS: (v.querySelector('.pg-leg') || {}).textContent, wk: v.querySelectorAll('.pg-weeks button').length, zones: v.querySelectorAll('.pg-zone,.xt').length,
       rec: v.querySelectorAll('.pg-recs .row').length, tn: v.querySelectorAll('.tn-list .row').length,
       links: [...v.querySelectorAll('.pg-more .row')].map(r => r.querySelector('.t').textContent + (r.querySelector('.val') ? '=' + r.querySelector('.val').textContent : '')),
       kpi: !!v.querySelector('.kpi-grid,.kpi'), heat: !!v.querySelector('.heatmap,.hm-grid'), habits: !!v.querySelector('.habits'), txt: v.textContent }; });
   log('Progrès:', JSON.stringify(Object.assign({}, ov, { txt: undefined }))); await shot('02_resume');
   if (!/^[+−]?\d+\s?%$/.test(ov.fs || '') || !/^de force (en plus|estimée) depuis tes débuts$/.test(ov.fsS || '')) fail('le gain de force en tête');
-  if (ov.wk < 2 || ov.wk > 12 || ov.zones < 1 || ov.rec || ov.tn || !/^Toutes les séances=\d+\|Tes exercices\|Trophées=\d+ sur \d+\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs de Progrès');
+  if (ov.wk < 2 || ov.wk > 12 || ov.zones || ov.rec || ov.tn || !/^Toutes les séances=\d+\|Tes exercices(=\d+ en progrès)?\|Trophées=\d+ sur \d+\|Mon ascension=[^|]+\sm$/.test(ov.links.join('|'))) fail('blocs de Progrès');
   if (ov.kpi || ov.heat || ov.habits || ov.txt.split(ascName).length !== 2) fail('Progrès ne répète ni chiffres clés, ni habitudes ; l\'ascension y tient en une ligne');
-  await page.click('.pg-zones'); await wait(700);
+  await page.click('.pg-more [data-v="exos"]'); await wait(700);
   const force = await page.evaluate(() => ({ t: document.querySelector('#v-progress .lt').textContent, card: !!document.querySelector('#v-progress .xt') }));
-  if (force.t !== 'Tes exercices' || !force.card) fail('les zones ouvrent « Tes exercices »');
+  if (force.t !== 'Tes exercices' || !force.card) fail('la ligne ouvre « Tes exercices »');
   await page.click('#v-progress .back-link'); await wait(600);
   // les muscles s'ouvrent depuis le détail de la semaine (accueil)
   await page.evaluate(() => { switchTab('today'); ACT.openWeek({}); }); await wait(700); await page.click('#overlay [data-a="progressGo"][data-v="muscles"]'); await wait(900);

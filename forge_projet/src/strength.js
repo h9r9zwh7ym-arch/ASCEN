@@ -217,12 +217,6 @@ function detrainAlerts(){
 
 // l'indice vaut 100 au départ (rapport ×100) ; affiché en % de progression : 0 % au départ
 function pctTxt(v){ const p = Math.round(v-100); return (p>0?"+":p<0?"−":"")+Math.abs(p)+"\u202f%"; }
-// les régions travaillées, de la plus forte progression à la plus faible (Progrès et Tes exercices)
-function strengthZones(){
-  const st = strengthAt(todayISO()), reg = {};
-  if(st) st.muscles.forEach(m=>{ const r = REGION_OF_MUSCLE[m.id]||"core"; (reg[r] = reg[r] || []).push(m); });
-  return Object.keys(REGIONS).filter(r=>reg[r]).map(r=>{ const l = reg[r]; return { r, n:r==="core" ? "Gainage" : REGIONS[r].n, v:Math.round(100*l.reduce((a,m)=>a+m.ratio,0)/l.length), down:l.some(m=>m.f<1) }; }).sort((a,b)=>b.v-a.v);
-}
 // la méthode, en clair, avec ses sources
 const STRENGTH_SOURCES = [
   ["Bosquet et al. 2013, Scand J Med Sci Sports : arrêt de l'entraînement et force (méta-analyse)", "https://onlinelibrary.wiley.com/doi/10.1111/sms.12047"],

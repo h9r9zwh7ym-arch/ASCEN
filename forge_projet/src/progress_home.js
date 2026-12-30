@@ -1,6 +1,6 @@
 // ================= PROGRÈS =================
-// La preuve que ça marche, du plus grand au plus petit : le gain de force, sa courbe à parcourir du doigt, les 12
-// dernières semaines en petits anneaux, les zones qui avancent ; puis le détail, en lignes.
+// Deux questions : est-ce que je suis plus fort (le gain, sa courbe à parcourir du doigt), est-ce que je suis régulier
+// (une barre par semaine, face à l'objectif). Le détail est derrière les lignes du bas : pas d'exercices ici.
 
 const PG_WEEKS = 12;
 const pgDay = iso=>{ const d = parseISO(iso), y = d.getFullYear(); return `${d.getDate()===1 ? "1er" : d.getDate()} ${MOIS_LONG[d.getMonth()]}${y!==parseISO(todayISO()).getFullYear() ? " "+y : ""}`; };
@@ -78,30 +78,28 @@ function pgWeekKeys(){
 const pgWeekSum = s=>s.n ? `${nb(s.n, "séance")}, ${minTxt(s.min)}, ${nb(s.mus, "muscle")} sur ${s.musGoal}` : "Aucune séance";
 const pgWeekHTML = key=>`<b>${key===weekKey(todayISO()) ? "Cette semaine" : pgSpan(key)}</b> <span>${pgWeekSum(weekStats(key))}</span>`;
 function pgWeeksHTML(){
-  const keys = pgWeekKeys(), now = keys[keys.length-1]; if(keys.length<2) return "";   // la première semaine est déjà sur l'accueil
+  const keys = pgWeekKeys(), now = keys[keys.length-1], n = keys.length; if(n<2) return "";   // la première semaine est déjà sur l'accueil
   if(!keys.includes(pgSel)) pgSel = now;
-  return `<h2 class="sh">${keys.length<PG_WEEKS ? "Tes premières semaines" : `Tes ${PG_WEEKS} dernières semaines`}</h2>
-    <div class="pg-weeks">${keys.map(k=>`<button data-a="pgWeek" data-k="${k}" aria-pressed="${k===pgSel}" aria-label="${k===now ? "Cette semaine" : pgSpan(k)} : ${pgWeekSum(weekStats(k))}">${ringMini(weekStats(k))}</button>`).join("")}</div>
+  const st = keys.map(weekStats), goal = st[n-1].goal, top = Math.max(goal, ...st.map(s=>s.n)), h = x=>(x/top*100).toFixed(1);
+  // un mois est nommé sous sa première semaine ; pas de nom collé au suivant
+  const mo = keys.map(k=>parseISO(k).getMonth()), at = keys.map((_, i)=>!i || mo[i]!==mo[i-1]), lab = i=>at[i] && !(at[i+1] && i+1<n) ? MOIS[mo[i]] : "";
+  return `<h2 class="sh">Ta régularité</h2><p class="pg-goal">Objectif\u00a0: ${nb(goal, "séance")} par semaine</p>
+    <div class="pg-weeks" style="--n:${n};--g:${(goal/top).toFixed(3)}">${keys.map((k, i)=>`<button data-a="pgWeek" data-k="${k}" aria-pressed="${k===pgSel}" aria-label="${k===now ? "Cette semaine" : pgSpan(k)} : ${pgWeekSum(st[i])}"><i class="${!st[i].n ? "none" : st[i].n>=goal ? "full" : ""}" style="height:${h(st[i].n)}%"></i></button>`).join("")}</div>
+    <div class="pg-mo" style="--n:${n}" aria-hidden="true">${keys.map((_, i)=>`<span>${lab(i)}</span>`).join("")}</div>
     <p class="pg-wk" aria-live="polite">${pgWeekHTML(pgSel)}</p>`;
 }
 
-// ---------- zones, lignes ----------
-function pgZonesHTML(){
-  if(pgSeries().length<2) return "";
-  const rows = strengthZones(), max = Math.max(1, ...rows.map(x=>Math.abs(x.v-100))); if(!rows.some(x=>x.v!==100)) return "";   // rien n'a encore bougé
-  return `<h2 class="sh">Où tu progresses</h2><button class="pg-zones" data-a="progressTab" data-v="exos" aria-label="Où tu progresses : ${rows.map(x=>`${x.n} ${pctTxt(x.v)}`).join(", ")}. Voir le détail">${rows.map(x=>
-    `<span class="pg-zone"><span>${x.n}</span><span class="pg-bar${x.v<100 ? " neg" : ""}"><i style="width:${(Math.abs(x.v-100)/max*100).toFixed(0)}%"></i></span><b>${pctTxt(x.v)}</b></span>`).join("")}</button>`;
-}
+// ---------- lignes ----------
 function pgMoreHTML(){
-  const a = ascLevel()!=="off" ? ascent() : null, D = a && ASC_DATA[a.key];
+  const a = ascLevel()!=="off" ? ascent() : null, D = a && ASC_DATA[a.key], up = exoGroups(trainedExoIds().filter(id=>EXO_MAP[id])).up.length;
   return `<div class="group pg-more">${kvRow('data-a="progView" data-v="history"', "Toutes les séances", S.sessions.length)}
-    ${kvRow('data-a="progressTab" data-v="exos"', "Tes exercices")}
+    ${kvRow('data-a="progressTab" data-v="exos"', "Tes exercices", up ? `${up} en progrès` : "")}
     ${kvRow('data-a="openTrophies"', "Trophées", `${MEDALS.filter(m=>medalTier(m)).length} sur ${MEDALS.length}`)}
     ${a ? kvRow('data-a="openAscent"', "Mon ascension", `${esc(D.n)}, ${ascM(a.wait ? D.top : a.alt)}`) : ""}</div>`;
 }
 function progHomeHTML(){
   if(!S.sessions.length) return emptyHTML("chart", "Tes progrès commencent ici", "Force, semaines, records : tout s'affiche après ta première séance.", EMPTY_GO);
-  return pgForceHTML()+pgWeeksHTML()+pgZonesHTML()+pgMoreHTML();
+  return pgForceHTML()+pgWeeksHTML()+pgMoreHTML();
 }
 Object.assign(ACT, {
   pgWeek(d, el){
@@ -109,3 +107,9 @@ Object.assign(ACT, {
     const p = qs(".pg-wk", root.parentElement); if(p) p.innerHTML = pgWeekHTML(d.k);
   },
 });
+// le doigt glisse d'une barre à l'autre, comme sur la courbe
+document.addEventListener("pointermove", ev=>{
+  const root = ev.buttons && ev.target.closest && ev.target.closest(".pg-weeks"); if(!root) return;
+  const b = qsa("button", root).find(x=>{ const r = x.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<r.right; });
+  if(b && b.dataset.k!==pgSel) ACT.pgWeek(b.dataset, b);
+}, { passive:true });
