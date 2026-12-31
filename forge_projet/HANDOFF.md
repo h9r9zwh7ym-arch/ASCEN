@@ -1,4 +1,4 @@
-APP_VERSION 3.0.0 · cache sw.js forge-v143 · 31 décembre 2026
+APP_VERSION 3.0.1 · cache sw.js forge-v144 · 31 décembre 2026
 
 # ASCEN : l'essentiel
 
@@ -36,7 +36,7 @@ App web d'un seul fichier, pour une seule personne, sur iPhone (Safari, install�
 - Progrès (2.35.0) : la force, la régularité (12 petits anneaux datés : on doit voir quels cercles ont été fermés, les barres ont été refusées), puis des lignes ; pas d'exercices sur cette page (demandé). Tes exercices = une liste rangée par En progrès, Stables, En baisse, Fait une seule fois ; la courbe est dans la page de l'exercice.
 - Barre des menus (2.36.0, `ui_shell.js`) : la goutte se soulève, s'étire, rebondit, et plie les icônes et noms sous son bord (demande de l'utilisateur ; Safari n'a pas de vraie réfraction). Un état et quatre ressorts (`dropStep`), un dessin (`dropLook`) ; lâchée ou touchée, trajet calculé d'avance (`dropGo`). Elle ne doit jamais sortir de la barre (`DROP_IN`, v103).
 - `finish.js` finir la semaine : ce qui ferme les cercles, dans « Modifier » (ajouté à la séance du jour, ou séance à part). Un muscle n'est écarté que s'il a fait 4 séries hier ou aujourd'hui, ou si une séance prévue le finit, et l'écran le dit toujours (finNote). Son interrupteur (settings.finWeek, Profil, Mes séances) est indépendant des séances créées par l'app (settings.appPicks).
-- Rewind (3.0.0, `rewind.js`, `recap.js`) : pas une suite fixe. Les scènes, leur ordre, le ton et la musique viennent des données (période forte, calme, reprise, année) ; une scène sans chiffre intéressant n'est pas montrée. Musiques et effets ElevenLabs dans `vendor/rewind/*.mp3` (offre payante), copiés à la racine par `build.sh`, chargés à l'ouverture ; sans eux, le Rewind marche en silence.
+- Rewind (3.0.0, `rewind.js`, `recap.js`) : pas une suite fixe. Les scènes, leur ordre, le ton et la musique viennent des données (période forte, calme, reprise, année) ; une scène sans chiffre intéressant n'est pas montrée. Musiques et effets ElevenLabs dans `vendor/rewind/*.mp3` (offre payante), copiés à la racine par `build.sh` (3.0.1 : jouées par de vrais instruments, piano, basse, batterie et cordes ; les anciennes, au synthé, faisaient « cheap »), chargés à l'ouverture ; sans eux, le Rewind marche en silence.
 - Pictogrammes (3.0.0, `data_pictos.js` le dessin, `data_rigs.js` les poses) : tête détachée, même épaisseur pour toutes les icônes (`k`), haltère et kettlebell à forme fixe, disque plein vu de profil, membres du fond et décor en gris. L'icône et l'animation partagent les mêmes formes. Un exercice sans pose dans `RIGS` n'a pas de dessin (`v17`, `v34`, `v89`).
 - Un bouton `data-a="nom"` appelle `ACT.nom`. Fenêtres : `openSheet`, `openModal`, `actionSheet`, `openPop`.
 

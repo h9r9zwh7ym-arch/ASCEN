@@ -225,7 +225,7 @@ function rwSlides(kind, key, take, seen){
 // Trois morceaux (ElevenLabs), choisis selon le ton, tous coupés pour que le rythme entre à la mesure 3 : on le cale sur
 // la fin du rembobinage. Les écrans changent sur une barre de mesure (rwSnap). Le morceau boucle tant que le bilan
 // dure, puis saute à sa vraie fin sur le dernier écran. Hors ligne sans le fichier : le bilan se déroule sans son.
-const RW_MUS = { elan:{ bpm:110, intro:8, loop:[11, 19], end:27 }, doux:{ bpm:90, intro:6, loop:[3, 11], end:19 }, annee:{ bpm:100, intro:8, loop:[11, 19], end:27 } }, RW_DROP = 3, RW_VOL = .55;
+const RW_MUS = { elan:{ bpm:110, intro:8, loop:[11, 19], end:27 }, doux:{ bpm:90, intro:6, loop:[11, 19], end:21 }, annee:{ bpm:100, intro:8, loop:[11, 19], end:23 } }, RW_DROP = 3, RW_VOL = .55;
 // sons courts, dans un seul fichier : [début, durée, niveau]
 const RW_FX = { tape:[.05, 2.6, .5], hit:[2.8, 1.5, .55], swish:[4.5, .8, .16], rise:[5.5, 1.7, .3], riseAt:1.25 };
 let rwKept = null;   // le morceau décodé, gardé pour « Revoir »

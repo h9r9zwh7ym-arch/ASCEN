@@ -2087,7 +2087,7 @@ button.sx-pic:active{transform:scale(.96)}
 .hero-hd .chev{width:16px;height:16px} .hero-hd .chev svg{width:16px;height:16px}
 .hero-hd:active,.hero-tip:active{opacity:.6}
 .hero-tip{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;padding:0 12px;border-radius:14px;background:var(--fill2);color:var(--label);font-size:var(--fs-sub);font-weight:600;text-align:left}
-.hero-tip .ii{width:18px;height:18px;flex:none} .hero-tip .chev svg{width:15px;height:15px}
+.hero-tip .ii{width:18px;height:18px;flex:none} .hero-tip .chev{display:grid;place-items:center} .hero-tip .chev svg{width:15px;height:15px}
 .hero-tip>span:nth-of-type(1){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-pics{display:flex;justify-content:space-between;gap:4px;padding:10px 4px 14px}
 .hero-pics.few{justify-content:flex-start;gap:18px}
