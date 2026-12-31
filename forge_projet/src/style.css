@@ -126,11 +126,9 @@ p.body{margin:0 20px;color:var(--label2);font-size:var(--fs-sub)}
 .tabbar{position:fixed;left:12px;right:12px;bottom:var(--tb-b);z-index:30;max-width:480px;height:var(--tb-h);margin:0 auto;padding:4px;display:flex;border-radius:30px;background:var(--verre);-webkit-backdrop-filter:var(--verre-f);backdrop-filter:var(--verre-f);box-shadow:inset 0 0 0 .5px var(--verre-l),var(--verre-o);touch-action:none;transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s}
 /* la goutte : sous l'onglet ouvert (--i), elle glisse avec un ressort et suit le doigt (tabDrop, ui_shell.js) */
 .tab-l{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px) / 3);transform:translateX(calc(var(--i,0) * 100%))}
-.tab-l::before{content:"";position:absolute;inset:0;border-radius:26px;background:var(--verre-g);transition:transform .45s var(--ressort)}
-.tabbar.held .tab-l::before{transform:scale(1.06,1.14);transition:transform .16s ease-out}
+.tab-l::before{content:"";position:absolute;inset:0;border-radius:26px;background:var(--verre-g);transition:background .28s,box-shadow .28s}
 .tabbtn{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--verre-d);cursor:pointer;-webkit-user-select:none;user-select:none}
-.tabbtn svg{width:25px;height:25px;transition:transform .25s cubic-bezier(.32,1.5,.4,1)}
-.tabbtn:active svg{transform:scale(.82)}
+.tabbtn svg{width:25px;height:25px}
 .tabbtn .tl{font-size:var(--fs-cap);font-weight:600;line-height:1.15;white-space:nowrap}
 /* onglet ouvert : le trait s'épaissit, la silhouette se remplit */
 .tabbtn.on svg *{stroke-width:3.2}
@@ -138,7 +136,7 @@ p.body{margin:0 20px;color:var(--label2);font-size:var(--fs-sub)}
 /* sans verre : iPhone qui réduit la transparence, ou navigateur qui ne sait pas flouter */
 @media (prefers-reduced-transparency:reduce){.tabbar{background:var(--verre-p);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:var(--verre-p)}}
-@media (prefers-reduced-motion:reduce){.tab-l::before{transition:none!important} .tabbar.held .tab-l::before{transform:none}}
+@media (prefers-reduced-motion:reduce){.tab-l::before{transition:none!important}}
 
 /* overlay + sheets */
 #overlay{position:fixed;inset:0;z-index:50;display:none}
@@ -420,14 +418,12 @@ h2.sh button.more{font-size:var(--fs-sub);font-weight:500;color:var(--tint-ink)}
 /* ---- glisser la carte ---- */
 
 /* ---- petites animations ---- */
-@keyframes tabPop{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-2px)}100%{transform:scale(1)}}
-.tabbtn.on svg{animation:tabPop .35s cubic-bezier(.32,1.4,.4,1)}
 
 /* ---- profil ---- */
 
 /* ---- lancement ---- */
 @media (prefers-reduced-motion:reduce){
-  .row.fresh,.tabbtn.on svg{animation:none!important}
+  .row.fresh{animation:none!important}
 }
 
 /* éditeur de séance : sous le nom, les séries et la charge, en deux grands compteurs */
@@ -2996,13 +2992,9 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .sheet-hd .icon-btn[data-a="closesheet"]{width:36px;height:36px;border-radius:18px}
 .btn.big:not(.secondary):not(.tertiary):not(.ghost),.hero-go:not(.sec){box-shadow:inset 0 1px 0 color-mix(in srgb,var(--on-tint) 30%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--on-tint) 12%,transparent),0 8px 22px -8px rgba(0,0,0,.35)}
 .sx-adj .btn.big.sx-skip{box-shadow:var(--bord),var(--verre-s)}
-/* la barre et sa goutte : tenue, la goutte devient une lentille qui grossit ce qu'elle survole */
-.tabbar{box-shadow:var(--bord),var(--verre-o);transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s,scale .45s var(--poser)}
-.tabbar.held{scale:1.018}
-.tabbar.held .tab-l::before{transform:scale(1.03,1.1);background:var(--verre-b);box-shadow:var(--bord),var(--verre-s)}
-.tabbar.drag .tab-l::before{transition:background .2s,box-shadow .2s}
-.tabbar.drag .tabbtn svg{transform:scale(calc(1 + .16*var(--m,0)));transition:none}
-.tabbar.drag .tabbtn:active svg{animation:none}
+/* la barre et sa goutte : soulevée, la goutte devient une lentille claire (mouvement : ui_shell.js, dropStep) */
+.tabbar{box-shadow:var(--bord),var(--verre-o);transition:transform .35s cubic-bezier(.32,.72,0,1),opacity .25s}
+.tabbar:is(.held,.fly) .tab-l::before{transition-duration:.12s;background:var(--verre-b);box-shadow:var(--bord),inset 0 0 9px var(--verre-l),var(--verre-s)}
 /* sélecteurs : une pastille claire, comme la barre des menus ; elle s'étire vers l'intérieur */
 :root{--pastille:#fff}:root[data-theme="dark"]{--pastille:#636366}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pastille:#636366}}
 .sg,.seg{touch-action:pan-y}
@@ -3040,7 +3032,7 @@ html.vt-pop::view-transition-new(vt-screen){animation-name:vtUnderBack}
 .as-group,.as-btn.as-cancel{border-radius:28px;box-shadow:var(--bord),0 20px 60px rgba(0,0,0,.18)}
 .center-modal:not(.action-sheet):not(.cel-page),#toast,#updbar{box-shadow:var(--bord),0 20px 60px -8px rgba(0,0,0,.24)}
 @media (prefers-reduced-motion:reduce){
-  .gl-lum{animation:none!important} .tabbar.held,.sg.held::before,.seg.held .seg-ind,.switch:active::after{scale:1} .tabbar.drag .tabbtn svg,.tabbar.held .tab-l::before{transform:none}
+  .gl-lum{animation:none!important} .sg.held::before,.seg.held .seg-ind,.switch:active::after{scale:1}
   .center-modal.pop-menu,#overlay.show .center-modal.pop-menu{transform:none;transition:opacity .15s}
 }
 @media (prefers-reduced-transparency:reduce){.hero-ch,.hero-go.sec,.cap,.sx-adj>button,.sx-adj .btn.big,.sheet-hd .icon-btn[data-a="closesheet"]{background:var(--verre-p)}}

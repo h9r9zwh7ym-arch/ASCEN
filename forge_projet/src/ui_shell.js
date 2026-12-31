@@ -176,60 +176,84 @@ function renderTabbar(){
   qsa(".tabbtn").forEach(b=>{ const on = b.dataset.id===tabOf(currentTab); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); });
   tabDots();
 }
-// La goutte de la barre (.tab-l) se tient sous l'onglet ouvert (--i). On peut la traîner du doigt : un ressort la
-// ramène vers lui, et relâcher ouvre l'onglet dessous. Un toucher simple passe par l'action « tab », comme avant.
-// Où peindre la goutte : p, l'onglet (0 à 2) ; st, son étirement. Elle s'étire sans jamais dépasser les bouts de la barre.
-function dropAt(p, st){
-  const n = BAR_TABS.length, c = Math.max(st/2, Math.min(n-st/2, Math.max(0, Math.min(n-1, p))+.5));
-  return `translateX(${((c-.5)*100).toFixed(2)}%) scale(${st.toFixed(3)},${(1.25-st*.25).toFixed(3)})`;
+// La goutte de la barre (.tab-l) se tient sous l'onglet ouvert (--i) et se comporte comme celle d'iOS 26 : sous le doigt
+// elle se soulève et déborde un peu de la barre, elle s'étire en filant, s'écrase et tremblote en se posant, grossit ce
+// qu'elle survole ; tirée au-delà d'un bout, elle entraîne la barre. Quatre ressorts, un seul état :
+// p, sa place (0 à 2) ; s, son étirement ; l, sa hauteur (0 posée, 1 soulevée) ; b, le tirage de la barre en px.
+const DROP_IN = .024;   // ce qu'elle mord sur la marge de 4 px aux bouts, en largeur d'onglet : elle ne sort jamais de la barre
+const dropRest = p=>({ p, v:0, s:0, vs:0, l:0, vl:0, b:0, vb:0 });
+function dropStep(D, to, lift, pull, held, dt){
+  const h = dt/4, kp = held ? 1100 : 300, cp = held ? 56 : 25;   // posée : elle dépasse à peine, le reste est de la gelée
+  for(let n = 4; n--;){
+    D.v += (kp*(to-D.p)-cp*D.v)*h; D.p += D.v*h;
+    D.vs += (560*(Math.min(.26, Math.abs(D.v)*.034)-D.s)-15*D.vs)*h; D.s += D.vs*h;
+    D.vl += ((lift ? 620 : 300)*(lift-D.l)-(lift ? 34 : 19)*D.vl)*h; D.l += D.vl*h;
+    D.vb += (420*(pull-D.b)-22*D.vb)*h; D.b += D.vb*h;
+  }
 }
-// Un toucher : elle file et se pose, sans rebond (ressort juste amorti, calculé d'avance pour rester fluide pendant
-// que l'écran se dessine). Le rebond grandissait avec la distance : d'un bout à l'autre, il sortait de l'écran.
+// ce qu'on peint : la goutte, la barre, et ce que la lentille fait aux onglets. Safari ne sait pas courber l'image derrière
+// un élément : ce sont l'icône et le nom eux-mêmes qui grossissent au centre, et que le bord tire, écrase et penche au passage.
+function dropLook(D){
+  const n = BAR_TABS.length, x = (1+.1*D.l)*(1+D.s), y = (1+.2*D.l)*(1-D.s*.6), a = Math.abs(D.b), o = DROP_IN*Math.max(0, 1-a/7), c = Math.max(x/2-o, Math.min(n-x/2+o, D.p+.5)), L = Math.max(0, D.l);
+  return { drop:`translateX(${((c-.5)*100).toFixed(2)}%) scale(${x.toFixed(4)},${y.toFixed(4)})`, tr:`${(D.b*.32).toFixed(2)}px`, sc:`${(1+.01*D.l+a*.0005).toFixed(4)} ${(1+.03*D.l-a*.003).toFixed(4)}`,
+    glyph:BAR_TABS.map((_, k)=>{ const u = (k+.5-c)/(x/2), side = Math.sign(u), rim = L*Math.exp(-(((Math.abs(u)-1)/.38)**2)), z = 1+.17*L*Math.max(0, 1-Math.abs(k+.5-c));
+      return `translateX(${(-side*rim*6).toFixed(2)}px) skewX(${(side*rim*10).toFixed(2)}deg) scale(${(z*(1-.26*rim)).toFixed(4)},${(z*(1+.1*rim)).toFixed(4)})`; }) };
+}
+const dropGlyphs = bar=>qsa(".tabbtn", bar).map(b=>[qs("svg", b), qs(".tl", b)]);
+// Lâchée ou envoyée vers un onglet : tout le trajet est calculé d'avance, il reste fluide pendant que l'écran se dessine.
 let dropAnim = null;
-function dropGo(d, from, to){
-  if(dropAnim) dropAnim.cancel(); dropAnim = null;
-  if(reducedMotion() || !d.animate || Math.abs(to-from)<.01) return;
-  const W = 17, T = .46, N = 23, k = [];
-  for(let i = 0; i<=N; i++){ const t = T*i/N, e = Math.exp(-W*t), v = Math.abs(to-from)*W*W*t*e; k.push({ transform:i===N ? dropAt(to, 1) : dropAt(to-(to-from)*(1+W*t)*e, 1+Math.min(.12, v*.012)) }); }
-  const an = dropAnim = d.animate(k, { duration:T*1000, easing:"linear" }); an.onfinish = ()=>{ if(dropAnim===an) dropAnim = null; };
+const dropNow = i=>dropAnim ? { ...dropAnim.path[Math.min(dropAnim.path.length-1, Math.round((dropAnim.all[0].currentTime||0)*.06))] } : dropRest(i);
+function dropStop(){ if(!dropAnim) return; const A = dropAnim; dropAnim = null; clearTimeout(A.fly); A.all.forEach(a=>a.cancel()); }
+function dropGo(d, D, to){
+  dropStop(); const bar = d.parentElement; bar.classList.remove("fly");
+  if(reducedMotion() || !d.animate) return;
+  const path = [{ ...D }]; let up = 0;
+  for(let i = 1; i<=66; i++){ const far = Math.abs(to-D.p)>.3; if(far) up = i; dropStep(D, to, far ? 1 : 0, 0, false, 1/60); path.push({ ...D });
+    if(!far && Math.abs(to-D.p)+Math.abs(D.s)+Math.abs(D.l)<.006 && Math.abs(D.v)+Math.abs(D.vs)+Math.abs(D.vl)<.08 && Math.abs(D.b)<.1) break; }
+  if(path.length<3) return; path[path.length-1] = dropRest(to);
+  const looks = path.map(dropLook), o = { duration:(path.length-1)*1000/60, easing:"linear" };
+  const all = [d.animate(looks.map(k=>({ transform:k.drop })), o), bar.animate(looks.map(k=>({ translate:k.tr, scale:k.sc })), o), ...dropGlyphs(bar).flatMap((g, n)=>{ const k = looks.map(q=>({ transform:q.glyph[n] })); return g.map(e=>e.animate(k, o)); })];
+  const A = dropAnim = { path, all }; all[0].onfinish = ()=>{ if(dropAnim===A) dropAnim = null; };
+  if(up){ bar.classList.add("fly"); A.fly = setTimeout(()=>bar.classList.remove("fly"), up*1000/60+40); }
 }
 function placeDrop(){
   const bar = qs(".tabbar"), i = BAR_TABS.indexOf(tabOf(currentTab)), d = qs(".tab-l", bar), was = bar.style.getPropertyValue("--i"); if(was!=="" && +was===i) return;
-  // repartir d'où elle est vraiment, même au milieu d'un trajet
-  const at = d && was!=="" ? (dropAnim ? new DOMMatrix(getComputedStyle(d).transform).e/d.offsetWidth : +was) : i;
-  bar.style.setProperty("--i", i); if(d) dropGo(d, at, i);
+  // repartir d'où elle est vraiment, avec son élan, même au milieu d'un trajet
+  const D = was==="" ? null : dropNow(+was); bar.style.setProperty("--i", i); if(d && D) dropGo(d, D, i);
 }
+// Le doigt : un toucher simple passe par l'action « tab » ; traînée, la goutte ouvre l'onglet sur lequel on la lâche.
 (function tabDrop(){
   const bar = qs(".tabbar"); if(!bar) return;
   let g = null, swallow = false;
   const drop = ()=>qs(".tab-l", bar);
-  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = ""; qsa(".tabbtn", bar).forEach(b=>b.style.removeProperty("--m")); };
+  const end = ()=>{ cancelAnimationFrame(g.raf); g = null; bar.classList.remove("held", "drag"); drop().style.transform = bar.style.translate = bar.style.scale = ""; dropGlyphs(bar).flat().forEach(e=>e.style.transform = ""); };
+  const paint = D=>{ const k = dropLook(D); drop().style.transform = k.drop; bar.style.translate = k.tr; bar.style.scale = k.sc; dropGlyphs(bar).forEach((g, n)=>g.forEach(e=>e.style.transform = k.glyph[n])); };
   const step = t=>{ if(!g) return;
-    if(reducedMotion()) g.p = g.i;
-    else for(let n = 4, h = Math.min(34, Math.max(0, t-g.t))/4000; n--;){ g.v += (1600*(g.i-g.p)-76*g.v)*h; g.p += g.v*h; }
-    if(!reducedMotion()){ qsa(".tabbtn", bar).forEach((b, k)=>b.style.setProperty("--m", Math.max(0, 1-Math.abs(k-g.p)).toFixed(3))); }
-    g.t = t; drop().style.transform = dropAt(g.p, reducedMotion() ? 1 : 1+Math.min(.2, Math.abs(g.v)*.035)); g.raf = requestAnimationFrame(step); };
+    if(reducedMotion()) g.D = dropRest(g.i); else dropStep(g.D, g.i, 1, g.pull, true, Math.min(34, Math.max(0, t-g.t))/1000);
+    g.t = t; paint(g.D); g.raf = requestAnimationFrame(step); };
   bar.addEventListener("pointerdown", e=>{
-    if(e.pointerType==="mouse" && e.button || !drop()) return;
+    if(e.pointerType==="mouse" && e.button || !drop() || g && e.isPrimary===false) return;
     if(g) end();
-    const r = qs(".tabbtn", bar).getBoundingClientRect(), i = BAR_TABS.indexOf(tabOf(currentTab));
-    swallow = false; g = { x:e.clientX, x0:r.left+r.width/2, w:r.width, i, p:i, v:0 };
-    bar.classList.add("held");
+    const r = qs(".tabbtn", bar).getBoundingClientRect(), i = BAR_TABS.indexOf(tabOf(currentTab)), D = dropNow(i);
+    dropStop(); bar.classList.remove("fly");
+    swallow = false; g = { x:e.clientX, x0:r.left+r.width/2, w:r.width, i, D, pull:0, t:performance.now() };
+    bar.classList.add("held"); paint(D); g.raf = requestAnimationFrame(step);
   });
   document.addEventListener("pointermove", e=>{
     if(!g) return;
-    if(!g.on){ if(Math.abs(e.clientX-g.x)<10) return; g.on = true; bar.classList.add("drag"); if(dropAnim){ dropAnim.cancel(); dropAnim = null; } g.t = performance.now(); g.raf = requestAnimationFrame(step); }
-    g.i = Math.max(0, Math.min(BAR_TABS.length-1, (e.clientX-g.x0)/g.w));
+    if(!g.on){ if(Math.abs(e.clientX-g.x)<10) return; g.on = true; bar.classList.add("drag"); }
+    const n = BAR_TABS.length-1, i = (e.clientX-g.x0)/g.w; g.i = Math.max(0, Math.min(n, i));
+    const over = (i-g.i)*g.w; g.pull = Math.sign(over)*14*(1-Math.exp(-Math.abs(over)/60));   // au bout, la barre résiste
   }, { passive:true });
   document.addEventListener("pointerup", ()=>{
     if(!g) return;
-    const { on, i, p } = g; if(!on) return end();
-    swallow = true; setTimeout(()=>{ swallow = false; }, 60);
-    const k = Math.round(i), id = BAR_TABS[k];
-    bar.style.setProperty("--i", k); end(); dropGo(drop(), p, k);
-    if(id!==tabOf(currentTab)) switchTab(id);
+    const { on, i, D } = g, k = on ? Math.round(i) : BAR_TABS.indexOf(tabOf(currentTab)), id = BAR_TABS[k];
+    if(on){ swallow = true; setTimeout(()=>{ swallow = false; }, 60); }
+    bar.style.setProperty("--i", k); end(); dropGo(drop(), D, k);
+    if(on && id!==tabOf(currentTab)) switchTab(id);
   });
-  document.addEventListener("pointercancel", ()=>{ if(g) end(); });
+  const cancel = ()=>{ if(!g) return; const D = g.D, k = BAR_TABS.indexOf(tabOf(currentTab)); end(); dropGo(drop(), D, k); };
+  document.addEventListener("pointercancel", cancel); document.addEventListener("ascen:suspend", cancel);
   bar.addEventListener("click", e=>{ if(swallow){ swallow = false; e.stopPropagation(); } }, true);
 })();
 // un point sur l'onglet Profil : une sauvegarde est conseillée (ligne Sauvegarde)
