@@ -22,5 +22,7 @@ cp dist/forge.html ../index.html
 # fichiers d'installation (manifeste, icônes, hors ligne) : à la racine du dépôt, recopiés à côté du build
 # scènes de l'ascension (13 montagnes vectorielles et leurs voies, ≈ 680 Ko), chargées à l'ouverture de « Mon ascension »
 cp vendor/ascent-scenes.js dist/ && cp vendor/ascent-scenes.js ../ascent-scenes.js
+# musiques et sons du Rewind (ElevenLabs, ≈ 2,3 Mo en tout) : une seule musique est demandée, à l'ouverture du bilan
+cp vendor/rewind/*.mp3 dist/ && cp vendor/rewind/*.mp3 ../
 for f in manifest.webmanifest sw.js favicon.svg icon-180.png icon-192.png icon-512.png icon-maskable-512.png; do [ -f "../$f" ] && cp "../$f" dist/; done
 echo "dist/forge.html : $(wc -c < dist/forge.html) octets"

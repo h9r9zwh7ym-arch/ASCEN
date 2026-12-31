@@ -51,8 +51,8 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 3. pictogrammes : le matériel se voit (et rien pour une barre fixe)
   const pic = await page.evaluate(() => { const p = id => exoPicto(EXO_MAP[id]);
-    return { db: (p('curl_biceps').match(/M-1.3 -1.05V1.05/g) || []).length / 2, bar: /r="2.1"/.test(p('dc_barre')), front: /stroke-linecap="round"/.test(p('militaire_barre')) && (p('militaire_barre').match(/class="pk"/g) || []).length,
-      kb: /class="pkf"/.test(p('kb_fermier')), band: /opacity=".7"/.test(p('curl_biceps_elastique')), fixed: /r="2.1"|class="pk"/.test(p('rowing_inverse_barre')), one: (p('woodchopper_haltere').match(/M-1.3 -1.05V1.05/g) || []).length / 2,
+    return { db: p('curl_biceps').split(DB_SHAPE).length >> 1, bar: p('dc_barre').includes(`r="${PLATE_R}"`), front: /stroke-linecap="round"/.test(p('militaire_barre')) && (p('militaire_barre').match(/class="pk"/g) || []).length,
+      kb: /class="pkf"/.test(p('kb_fermier')), band: /class="pk"/.test(p('curl_biceps_elastique')), fixed: p('rowing_inverse_barre').includes(`r="${PLATE_R}"`) || /class="pk"/.test(p('rowing_inverse_barre')), one: p('squat_gobelet').split(DB_SHAPE).length >> 1,
       nan: EXOS.filter(e => /NaN|undefined/.test(exoPicto(e))).map(e => e.id) }; });
   log('Pictos:', JSON.stringify(pic));
   if (pic.db < 1 || !pic.bar || pic.front !== 1 || !pic.kb || !pic.band || pic.fixed || pic.one !== 1 || pic.nan.length) fail('matériel dans les pictogrammes');
@@ -60,7 +60,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   // 4. animations : rythme (temps d'arrêt), calques découpés par un liseré (2.6.1 : plus de fantôme), ombre, matériel qui suit la main
   const an = await page.evaluate(() => { const a = id => exoAnimSVG(EXO_MAP[id]);
     const c = a('curl_biceps'), kt = (c.match(/keyTimes="([^"]+)"/) || [])[1] || '';
-    return { hold: /0\.400;0\.500/.test(kt) && /0\.900;1\.000$/.test(kt), ghost: !/ea-ghost/.test(c) && /<mask /.test(c), shadow: /ea-shadow/.test(c), db: /ea-db/.test(c) && /type="rotate"/.test(c), bar: /ea-bar/.test(a('militaire_barre')), kb: /ea-handle/.test(a('swing_kb')), band: /ea-band/.test(a('tirage_elastique')),
+    return { hold: /0\.400;0\.500/.test(kt) && /0\.900;1\.000$/.test(kt), ghost: !/ea-ghost/.test(c) && /<mask /.test(c), shadow: /ea-shadow/.test(c), db: c.includes(DB_SHAPE) && /type="rotate"/.test(c), bar: /ea-bar/.test(a('militaire_barre')), kb: /ea-handle/.test(a('swing_kb')), band: /ea-band/.test(a('tirage_elastique')),
       nan: EXOS.filter(e => /NaN|undefined/.test(exoAnimSVG(e))).map(e => e.id) }; });
   log('Animations:', JSON.stringify(an));
   if (!an.hold || !an.ghost || !an.shadow || !an.db || !an.bar || !an.kb || !an.band || an.nan.length) fail('animations : rythme, calques découpés (sans fantôme), ombre, matériel');

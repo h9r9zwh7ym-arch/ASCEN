@@ -101,12 +101,12 @@ const APP = 'file://' + path.resolve(process.argv[2]);
 
   // 6. Mes exercices : ★ et « Exclure » ne reconstruisent pas la liste ; la section Favoris suit
   await page.evaluate(() => ACT.openExoPrefs()); await wait(800);
-  const ep = await page.evaluate(() => { const row = document.querySelector('.ep-body .group:not(#epFavs .group) [data-a="toggleIncluded"][data-id="dc_haltere"]').closest('.row'); row.dataset.probe = '1';
+  const ep = await page.evaluate(() => { const row = document.querySelector('#epList .group [data-a="toggleIncluded"][data-id="dc_haltere"]').closest('.row'); row.dataset.probe = '1';
     document.querySelector('.ep-body [data-a="toggleIncluded"][data-id="dc_haltere"]').click();
     const favs = [...document.querySelectorAll('#epFavs .row .t')].map(t => t.textContent).join(',');
     document.querySelector('.ep-body .group [data-a="toggleExcluded"][data-id="pompes"]').click();
     return { same: !!document.querySelector('.ep-body [data-probe="1"]'), favs, fav: S.prefs.included.includes('dc_haltere'), excl: S.prefs.excluded.includes('pompes'),
-      chip: document.querySelector('.ep-body [data-a="toggleExcluded"][data-id="pompes"]').classList.contains('excl'), cv: getComputedStyle(document.querySelector('.ep-body > .group')).contentVisibility }; });
+      chip: document.querySelector('.ep-body [data-a="toggleExcluded"][data-id="pompes"]').classList.contains('excl'), cv: getComputedStyle(document.querySelector('#epList > .group')).contentVisibility }; });
   await page.evaluate(() => closeSheet()); await wait(400);
   log('Mes exercices :', JSON.stringify(ep));
   if (!ep.same || !/Développé couché haltères/.test(ep.favs) || !ep.fav || !ep.excl || !ep.chip) fail('Mes exercices : mise à jour sur place');

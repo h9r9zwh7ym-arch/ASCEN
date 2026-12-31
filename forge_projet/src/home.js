@@ -74,7 +74,7 @@ function homeWeekHTML(){
     </button>`;
 }
 // l'accueil est-il vraiment sous les yeux ? (onglet, rien par-dessus, app au premier plan, pas de séance)
-const homeSeen = ()=>currentTab==="today" && !document.hidden && !qs("#splash") && !qs("#overlay.open") && !(S.draft && S.draft.startedAt);
+const homeSeen = ()=>currentTab==="today" && !document.hidden && !qs("#overlay.open") && !(S.draft && S.draft.startedAt);
 // Les anneaux partent de ce qu'ils montraient la dernière fois (rien, au lancement) et avancent une fois vus.
 let homeRing = null, ringSeen = null;
 // le pourcentage monte en même temps que les anneaux

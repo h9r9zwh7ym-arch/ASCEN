@@ -88,20 +88,22 @@ function muscleScore(muscleId){
   return score;
 }
 
-// nombre de séances d'affilée (les plus récentes) qui contiennent l'exercice, jusqu'à 5
+// combien de fois d'affilée (jusqu'à 5) l'exercice revient quand son muscle travaille : une séance sans ce
+// muscle ne compte pas (sinon, une séance de jambes suffisait à oublier que les mêmes pompes revenaient sans cesse)
 function exoStreak(exoId){
-  return memo("streak:"+exoId+todayISO(), ()=>{ let n = 0; for(let i=S.sessions.length-1; i>=0 && n<5; i--){ if(!S.sessions[i].exos.some(e=>e.exoId===exoId)) break; n++; } return n; });
+  return memo("streak:"+exoId+todayISO(), ()=>{
+    const m = (EXO_MAP[exoId]||{ muscles:[] }).muscles[0]; let n = 0;
+    for(let i=S.sessions.length-1, k=0; i>=0 && n<5 && k<12; i--, k++){
+      const l = S.sessions[i].exos; if(l.some(e=>e.exoId===exoId)) n++;
+      else if(l.some(e=>EXO_MAP[e.exoId] && EXO_MAP[e.exoId].muscles[0]===m)) break;
+    }
+    return n; });
 }
 function recencyPenalty(exoId){
   // pénalise un exercice utilisé dans les 2 dernières séances, pour varier ; au-delà, chaque séance de plus
   // d'affilée pèse un peu plus (sans quoi un exercice très bien noté revenait indéfiniment)
-  let penalty = 0, streak = 0;
-  for(let i=S.sessions.length-1, n=0; i>=0 && n<5; i--, n++){
-    const has = S.sessions[i].exos.some(e=>e.exoId===exoId);
-    if(n<2 && has) penalty += 2.5;
-    if(has && streak===n) streak++;
-  }
-  return penalty + Math.max(0, streak-2)*1.5;
+  const last = S.sessions.slice(-2).filter(s=>s.exos.some(e=>e.exoId===exoId)).length;
+  return last*2.5 + Math.max(0, exoStreak(exoId)-2)*1.5;
 }
 
 function scoreExo(exo){
@@ -162,8 +164,8 @@ const HARDER = {
   pompes_mur:["pompes_genoux"], pompes_genoux:["pompes"], pompes_surelevees:["pompes"], pompes:["pompes_declinees"],
   pompes_larges:["pompes_declinees"], pompes_diamant:["pompes_declinees"],
   squat_pdc:["squat_bulgare_pdc","squat_saute"], fentes_avant:["squat_bulgare_pdc"], fentes_arriere:["squat_bulgare_pdc"], fente_croisee:["squat_bulgare_pdc"],
-  pont_fessier:["pont_fessier_uni"], tractions_negatives:["tractions"], releve_genoux_suspendu:["releve_jambes_suspendu"],
-  crunch:["releve_jambes"], planche:["planche_commando"], enroule_pilates:["teaser_pilates"],
+  pont_fessier:["pont_fessier_uni"], tractions_negatives:["tractions"], tractions_elastique:["tractions"], releve_genoux_suspendu:["releve_jambes_suspendu"],
+  crunch:["releve_buste","releve_jambes"], crunch_inverse:["releve_jambes"], planche:["planche_commando"], enroule_pilates:["teaser_pilates"],
   dips_chaise:["dips_barres"], montees_chaise:["squat_bulgare_pdc"],
 };
 function harderVariant(exo){
@@ -527,17 +529,26 @@ function sessionEntryFor(exo, setsN, pre, w){
   return e;
 }
 
+// gainage : une séance légère, mais une vraie. Les abdos ont souvent déjà leur compte de la semaine, et chaque
+// exercice tombait à 2 séries (10 min) : on monte jusqu'à la moitié de la durée choisie, 4 séries au plus.
+function coreSets(exos, sets){
+  const out = sets.slice(), goal = (SESSION_MIN[S.goals.sessionLength] || 40)*30/paceFactor();
+  const sec = ()=>exos.reduce((t,e,i)=>t + out[i]*(40 + e.restSec), 0);
+  while(sec()<goal){ const i = out.indexOf(Math.min(...out)); if(i<0 || out[i]>=4) break; out[i]++; }
+  return out;
+}
+
 function generateEngineSession(typeId, avoid){
   typeId = typeId || "auto";
   let resolved = typeId, reason = null;
   if(typeId==="auto"){ const r = resolveAutoType(); resolved = r.type; reason = r.reason; }
   const n = sessionSize();
-  const found = engineSearch(resolved==="core" ? Math.min(n,5) : n, poolForType(resolved), avoid, resolved), exos = found.exos;
+  const core = resolved==="core", found = engineSearch(core ? Math.min(n,6) : n, poolForType(resolved), avoid, resolved), exos = found.exos;
   const stim = stimTargets(exos);
   const session = {
     id: uid(), date: todayISO(), source:"engine", type:typeId, resolvedType:resolved, reason, stim:stim.length ? stimTargetsText(stim) : null,
     startedAt:null, completedAt:null,
-    exos: entriesInOrder((sets=>exos.map((exo, i)=>[exo, sets[i]]))(profileSets(exos))),
+    exos: entriesInOrder((sets=>exos.map((exo, i)=>[exo, sets[i]]))(core ? coreSets(exos, profileSets(exos)) : profileSets(exos))),
     tries:found.tries, refined:found.refined, cpuMs:found.ms
   };
   // la raison de chaque choix, comme pour la séance sur mesure

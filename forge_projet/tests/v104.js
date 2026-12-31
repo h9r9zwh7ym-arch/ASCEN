@@ -106,11 +106,11 @@ const OUT = path.join(process.env.OUT_DIR || path.join(__dirname, 'out'), 'v104'
   const end = () => { restState.endAt = Date.now() + 200; }, skip = () => ACT.restSkip();
   for (const [m, h] of [['à zéro', end], ['« Passer »', skip]]) for (const flow of ['circuit', 'classic']) {
     await ev(f => { S.settings.flow = f; }, flow);
-    const a = await rest(() => { ACT.focusNext(); ACT.focusNext(); }, h); ok(a.i === 2 && !a.rest && a.exi === '2', `${flow}, ${m} : on reste sur l'exercice choisi`, a);
+    const a = await rest(() => { ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length }); ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length }); }, h); ok(a.i === 2 && !a.rest && a.exi === '2', `${flow}, ${m} : on reste sur l'exercice choisi`, a);
     const z = await rest(() => {}, h); ok(z.i === (flow === 'circuit' ? 1 : 0) && !z.rest, `${flow}, ${m}, sans bouger : l'enchaînement habituel`, z);
   }
   await ev(() => { S.settings.flow = 'circuit'; });
-  const f = await rest(() => { S.draft.exos[2].sets.forEach(s => { s.done = true; }); ACT.focusNext(); ACT.focusNext(); }, end); ok(f.i === 1, 'exercice regardé déjà fini : on passe au suivant', f);
+  const f = await rest(() => { S.draft.exos[2].sets.forEach(s => { s.done = true; }); ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length }); ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length }); }, end); ok(f.i === 1, 'exercice regardé déjà fini : on passe au suivant', f);
   // un vrai glissé du doigt pendant le repos
   await ev(() => { liveFocusIdx = 0; S.draft.exos.forEach(e => e.sets.forEach(s => { s.done = false; })); stopRestTimer(); refreshFocusRegion(); ACT.validateSet({ exi: '0' }); }); await w(1800);
   const cdp = await p.context().newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

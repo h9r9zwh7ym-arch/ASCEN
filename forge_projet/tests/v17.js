@@ -16,7 +16,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   const shot = n => page.screenshot({ path: `${OUT}/${wk?'wk_':''}${n}.png` });
   await page.goto('file://' + path.resolve(process.argv[2]));
   await page.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); await page.evaluate(() => { if (document.querySelector('.ob-body')) ACT.obSkip(); persistNow(); }).catch(() => {}); await page.waitForTimeout(350);
-  log('Exercises:', await page.evaluate(() => EXOS.length), 'all pictos:', await page.evaluate(() => EXOS.every(e => PICTO_OF[e.id])));
+  log('Exercises:', await page.evaluate(() => EXOS.length), 'all pictos:', await page.evaluate(() => EXOS.every(e => RIGS[e.id])));
   await page.evaluate(() => ACT.todayMode({ v: 'proposal' })); await wait(400);
   log('Audio ctx:', await page.evaluate(() => AC ? AC.state : 'none'));
   // chaque son se joue sans erreur

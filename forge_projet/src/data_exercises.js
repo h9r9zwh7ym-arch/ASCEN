@@ -141,7 +141,7 @@ const EXO_RAW = [
 ["fentes_halteres","Fentes haltères",["quadriceps","fessiers"],["dumbbells"],"lunge",true,{sets:3,repsMin:8,repsMax:12,restSec:75},
   ["Haltères le long du corps, grand pas en avant ou en arrière.","Descends jusqu'à un angle proche de 90° au genou avant.","Repousse sur le talon avant pour revenir."],
   "Commence avec une charge légère pour valider l'équilibre avant d'augmenter le poids."],
-["rdl_halteres","Soulevé de terre jambes tendues (haltères)",["ischios","fessiers"],["dumbbells"],"hinge",false,{sets:3,repsMin:8,repsMax:12,restSec:90},
+["rdl_halteres","Soulevé de terre roumain haltères",["ischios","fessiers"],["dumbbells"],"hinge",false,{sets:3,repsMin:8,repsMax:12,restSec:90},
   ["Haltères devant les cuisses, genoux légèrement fléchis, dos neutre.","Bascule le bassin en arrière en laissant descendre les haltères le long des jambes.","Remonte en poussant les hanches vers l'avant, sans arrondir le dos."],
   "Le dos doit rester neutre du début à la fin ; arrête la descente dès que tu sens le dos s'arrondir."],
 ["rdl_uni_haltere","Soulevé de terre roumain unilatéral",["ischios","fessiers"],["dumbbells"],"hinge",true,{sets:3,repsMin:6,repsMax:10,restSec:75},
@@ -150,7 +150,7 @@ const EXO_RAW = [
 ["mollets_halteres","Mollets debout (haltères)",["mollets"],["dumbbells"],"calf",false,{sets:3,repsMin:15,repsMax:20,restSec:45},
   ["Haltères le long du corps, pieds à plat.","Monte sur la pointe des pieds le plus haut possible.","Redescends contrôlé sans rebondir."],
   "Mouvement lent, amplitude complète, sans rebond pour maximiser le travail du mollet."],
-["shrugs_halteres","Shrugs (trapèzes) haltères",["dos"],["dumbbells"],"pull",false,{sets:3,repsMin:12,repsMax:15,restSec:60},
+["shrugs_halteres","Shrugs haltères",["dos"],["dumbbells"],"pull",false,{sets:3,repsMin:12,repsMax:15,restSec:60},
   ["Debout, haltères le long du corps.","Monte les épaules vers les oreilles sans rouler les épaules.","Redescends contrôlé."],
   "Évite de rouler les épaules en cercle avec une charge lourde : monte et descends verticalement."],
 ["thruster_haltere","Thruster haltères",["quadriceps","epaules","fessiers"],["dumbbells"],"squat",false,{sets:3,repsMin:8,repsMax:12,restSec:90},
@@ -177,7 +177,7 @@ const EXO_RAW = [
 ["swing_kb","Swing kettlebell",["fessiers","ischios","cardio"],["kettlebell"],"hinge",false,{sets:3,repsMin:12,repsMax:20,restSec:75},
   ["Pieds largeur d'épaules, kettlebell tenue à deux mains devant.","Bascule le bassin en arrière (hinge, pas un squat) puis pousse les hanches vers l'avant pour projeter la kettlebell à hauteur de poitrine.","Laisse la kettlebell redescendre entre les jambes en contrôlant le mouvement."],
   "Le mouvement part des hanches, pas des bras ni du bas du dos : arrête si tu sens le dos travailler plus que les hanches."],
-["goblet_squat_kb","Goblet squat kettlebell",["quadriceps","fessiers"],["kettlebell"],"squat",false,{sets:3,repsMin:10,repsMax:15,restSec:90},
+["goblet_squat_kb","Squat gobelet kettlebell",["quadriceps","fessiers"],["kettlebell"],"squat",false,{sets:3,repsMin:10,repsMax:15,restSec:90},
   ["Kettlebell tenue contre la poitrine par les cornes.","Descends hanches en arrière et vers le bas, dos neutre.","Remonte en poussant le sol."],
   "Même repère de sécurité que le goblet squat haltère : privilégie la profondeur atteignable sans arrondir le dos."],
 ["deadlift_kb","Soulevé de terre kettlebell",["ischios","fessiers"],["kettlebell"],"hinge",false,{sets:3,repsMin:8,repsMax:12,restSec:90},
@@ -560,12 +560,52 @@ const EXO_RAW = [
 ["etir_livre","Ouverture thoracique (livre ouvert)",["dos","pect"],["bodyweight"],"stretch",true,{sets:2,repsMin:30,repsMax:45,restSec:10},
   ["Allongé sur le côté, genoux pliés à 90°, bras tendus devant toi l'un sur l'autre.","Ouvre le bras du dessus en arc de cercle vers l'autre côté, le regard suit la main.","Reviens lentement et enchaîne, puis change de côté (durée en secondes)."],
   "Les genoux restent collés au sol : la rotation vient du haut du dos."],
+// ---------- 3.0 : les classiques qui manquaient ----------
+["squat_halteres","Squat haltères",["quadriceps","fessiers"],["dumbbells"],"squat",false,{sets:3,repsMin:8,repsMax:12,restSec:90},
+  ["Un haltère dans chaque main, bras le long du corps, pieds largeur d'épaules.","Descends comme pour t'asseoir, poitrine haute, genoux dans l'axe des pieds.","Pousse dans tout le pied pour remonter, en expirant."],
+  "Garde les talons au sol et le dos droit : réduis l'amplitude si le bas du dos s'arrondit."],
+["tirage_menton_haltere","Tirage menton haltères",["epaules","dos"],["dumbbells"],"pull",false,{sets:3,repsMin:10,repsMax:15,restSec:60},
+  ["Debout, haltères devant les cuisses, paumes vers toi.","Tire les coudes vers le haut et l'extérieur, haltères près du corps.","Arrête quand les coudes arrivent à hauteur d'épaules, puis redescends lentement."],
+  "Ne monte pas les coudes plus haut que les épaules, et arrête si l'avant de l'épaule pince."],
+["curl_inverse_haltere","Curl inversé haltères",["avantbras","biceps"],["dumbbells"],"pull",false,{sets:3,repsMin:10,repsMax:15,restSec:60},
+  ["Debout, haltères devant les cuisses, paumes vers le sol.","Plie les coudes sans les décoller du buste, poignets droits.","Redescends lentement jusqu'à tendre les bras."],
+  "Prends plus léger que pour un curl classique : les poignets ne doivent pas casser vers le bas."],
+["flexion_laterale_haltere","Flexion latérale haltère",["abdos"],["dumbbells"],"core",true,{sets:3,repsMin:12,repsMax:15,restSec:45},
+  ["Debout, un haltère dans une main, l'autre main sur la hanche.","Penche-toi sur le côté de l'haltère, sans tourner le buste.","Remonte en contractant le côté opposé, puis change de côté."],
+  "Mouvement lent, sur le côté uniquement : ne te penche ni en avant ni en arrière."],
+["sdt_sumo_barre","Soulevé de terre sumo barre",["fessiers","ischios","quadriceps"],["barbell"],"hinge",false,{sets:4,repsMin:4,repsMax:8,restSec:150},
+  ["Pieds très écartés, pointes ouvertes, mains sur la barre à l'intérieur des genoux.","Dos droit, poitrine haute, pousse le sol en gardant la barre contre les jambes.","Termine hanches tendues, puis redescends la barre au sol en contrôlant."],
+  "Genoux dans l'axe des pointes de pieds et dos plat du début à la fin : allège si le dos s'arrondit."],
+["mollets_barre","Mollets debout barre",["mollets"],["barbell","rack"],"calf",false,{sets:3,repsMin:12,repsMax:20,restSec:60},
+  ["Barre sur le haut du dos, pieds largeur de hanches.","Monte le plus haut possible sur la pointe des pieds et marque un temps d'arrêt.","Redescends lentement, talons au sol."],
+  "Commence léger : l'équilibre limite avant la force. Garde les genoux presque tendus, sans rebondir."],
+["crunch_inverse","Crunch inversé",["abdos"],["bodyweight"],"core",false,{sets:3,repsMin:10,repsMax:15,restSec:45},
+  ["Allongé sur le dos, genoux pliés à 90° au-dessus des hanches, bras le long du corps.","Enroule le bassin pour ramener les genoux vers la poitrine, le bas du dos décolle.","Redescends lentement sans laisser le dos se cambrer."],
+  "Ce sont les abdos qui soulèvent le bassin, pas l'élan des jambes."],
+["releve_buste","Relevé de buste (sit-up)",["abdos"],["bodyweight"],"core",false,{sets:3,repsMin:10,repsMax:20,restSec:45},
+  ["Allongé, genoux pliés, pieds à plat, mains sur les tempes ou croisées sur la poitrine.","Enroule le dos et monte jusqu'à être assis, en expirant.","Redescends vertèbre par vertèbre."],
+  "Ne tire pas sur la nuque. Si le bas du dos gêne, préfère le crunch."],
+["touchers_talons","Touchers de talons",["abdos"],["bodyweight"],"core",false,{sets:3,repsMin:16,repsMax:30,restSec:45},
+  ["Allongé, genoux pliés, pieds à plat, épaules légèrement décollées.","Penche le buste sur le côté pour toucher un talon, puis l'autre.","Compte chaque toucher, sans reposer les épaules."],
+  "Le bas du dos reste collé au sol et la nuque relâchée."],
+["talons_fesses","Talons-fesses",["cardio","ischios"],["bodyweight"],"core",false,{sets:3,repsMin:20,repsMax:40,restSec:30},
+  ["Cours sur place, buste droit.","Ramène les talons vers les fesses, en restant sur l'avant du pied.","Garde un rythme régulier (durée en secondes)."],
+  "Réception légère, sur un sol souple si possible."],
+["elevations_laterales_elastique","Élévations latérales élastique",["epaules"],["bands"],"push",false,{sets:3,repsMin:12,repsMax:20,restSec:60},
+  ["Debout sur l'élastique, une poignée dans chaque main.","Monte les bras sur les côtés jusqu'à hauteur d'épaules, coudes à peine pliés.","Redescends lentement en freinant l'élastique."],
+  "Garde les épaules basses et vérifie que l'élastique est bien calé sous les pieds."],
+["dev_pecs_elastique","Développé pectoraux élastique",["pect","triceps","epaules"],["bands"],"push",false,{sets:3,repsMin:12,repsMax:20,restSec:60},
+  ["Élastique fixé derrière toi à hauteur de poitrine, un pied devant l'autre.","Pousse les mains devant toi jusqu'à tendre les bras, en expirant.","Reviens lentement, coudes un peu plus bas que les épaules."],
+  "Vérifie que le point d'attache est solide avant de tirer dessus."],
+["tractions_elastique","Tractions assistées à l'élastique",["dos","biceps"],["bodyweight","pullup_bar","bands"],"pull",false,{sets:3,repsMin:6,repsMax:12,restSec:90},
+  ["Accroche l'élastique à la barre et passe les genoux ou un pied dedans.","Mains un peu plus larges que les épaules, tire la poitrine vers la barre.","Redescends lentement jusqu'à tendre les bras."],
+  "Vérifie l'accroche et l'état de l'élastique. Prends-en un plus fin quand ça devient facile."],
 ];
 
 // nom anglais entre parenthèses (« Squat gobelet (goblet squat) ») : il encombrait les listes et coupait les
 // noms ; il devient un alias (aka), trouvable par la recherche et l'import, affiché sous le nom sur la fiche.
 // Les précisions françaises (« (haltères) », « (pieds sur banc) ») restent dans le nom.
-const EXO_EN = /^(back squat|bear crawl|bicycle|clamshell|deadlift|flutter kicks|goblet squat|high knees|hollow hold|pull-apart|roll-up|squeeze press|step-up|swimming|up-down|woodchopper)$/;
+const EXO_EN = /^(back squat|bear crawl|bicycle|clamshell|deadlift|flutter kicks|goblet squat|high knees|hollow hold|sit-up|pull-apart|roll-up|squeeze press|step-up|swimming|up-down|woodchopper)$/;
 const EXOS_ALL = EXO_RAW.map(([id,n0,muscles,equip,pattern,uni,def,cues,safety])=>{
   const m = /^(.*\S)\s*\(([^)]*)\)$/.exec(n0), en = !!(m && EXO_EN.test(m[2]));
   return { id, n:en ? m[1] : n0, aka:en ? m[2] : "", muscles, equip, pattern, uni,
@@ -576,16 +616,18 @@ const EXOS_ALL = EXO_RAW.map(([id,n0,muscles,equip,pattern,uni,def,cues,safety])
 // l'historique, les records et les séances enregistrées qui les contiennent encore.
 const EXO_RETIRED = new Set(["dips_banc","mollets_uni_pdc","swing_kb_uni","kb_sumo_deadlift","squeeze_press","curl_zottman",
   "pompes_archer","pompes_hindoues","extension_triceps_sol","halo_kb","l_sit","nordic_curl","fentes_sautees",
-  "marche_ours","squat_sangles","fallout_sangles","tractions_scapulaires"]);
+  "marche_ours","squat_sangles","fallout_sangles","tractions_scapulaires",
+  "ytw_sol","woodchopper_haltere"]);
 // doublons fusionnés : les séances enregistrées et « Ma séance » passent sur l'exercice gardé
 const EXO_MERGED = { dips_banc:"dips_chaise", mollets_uni_pdc:"mollets_pdc", swing_kb_uni:"swing_kb", kb_sumo_deadlift:"deadlift_kb", squeeze_press:"dc_haltere", curl_zottman:"curl_marteau" };
 const EXOS = EXOS_ALL.filter(e=>!EXO_RETIRED.has(e.id));
 // Niveau technique / de force requis : 1 = accessible aux débutants, 2 = standard, 3 = avancé.
 // Le moteur évite le niveau 3 pour les débutants et privilégie le niveau 1.
-const EXO_LEVEL1 = ["pompes_mur","coquillage","elevation_jambe_cote","kickback_quadrupedie","crunch_velo","pilates_cent","cercles_jambe","nage_pilates","etir_pigeon","etir_papillon","etir_cou","etir_torsion","etir_chien","etir_dorsaux","etir_lateral","etir_biceps","etir_livre","etir_ischios","etir_quadriceps","etir_fessiers","etir_mollets","etir_pectoraux","etir_enfant","etir_epaules","etir_triceps","etir_avantbras","etir_psoas","etir_cobra","etir_chat_vache","dips_chaise","montees_chaise","pompes_genoux","pompes_surelevees","squat_pdc","pont_fessier","planche","bird_dog","dead_bug","crunch","superman","jumping_jacks","chaise_murale","mollets_pdc","squat_gobelet","goblet_squat_kb","marche_fermier","kb_fermier","montees_genoux","corde_a_sauter","tractions_scapulaires","rowing_sangles","curl_sangles","rowing_inverse_barre","tirage_elastique","curl_biceps_elastique","squat_elastique","pont_fessier_elastique","suspension_barre","roue_abdo_genoux","planche_laterale","curl_biceps","elevations_laterales","rowing_uni_haltere","dc_haltere","floor_press_haltere","step_up","shrugs_halteres","mollets_halteres"];
+const EXO_LEVEL1 = ["squat_halteres","touchers_talons","crunch_inverse","talons_fesses","elevations_laterales_elastique","dev_pecs_elastique","tractions_elastique","pompes_mur","coquillage","elevation_jambe_cote","kickback_quadrupedie","crunch_velo","pilates_cent","cercles_jambe","nage_pilates","etir_pigeon","etir_papillon","etir_cou","etir_torsion","etir_chien","etir_dorsaux","etir_lateral","etir_biceps","etir_livre","etir_ischios","etir_quadriceps","etir_fessiers","etir_mollets","etir_pectoraux","etir_enfant","etir_epaules","etir_triceps","etir_avantbras","etir_psoas","etir_cobra","etir_chat_vache","dips_chaise","montees_chaise","pompes_genoux","pompes_surelevees","squat_pdc","pont_fessier","planche","bird_dog","dead_bug","crunch","superman","jumping_jacks","chaise_murale","mollets_pdc","squat_gobelet","goblet_squat_kb","marche_fermier","kb_fermier","montees_genoux","corde_a_sauter","tractions_scapulaires","rowing_sangles","curl_sangles","rowing_inverse_barre","tirage_elastique","curl_biceps_elastique","squat_elastique","pont_fessier_elastique","suspension_barre","roue_abdo_genoux","planche_laterale","curl_biceps","elevations_laterales","rowing_uni_haltere","dc_haltere","floor_press_haltere","step_up","shrugs_halteres","mollets_halteres"];
 const EXO_LEVEL3 = ["teaser_pilates","nordic_curl","pompes_archer","roue_abdo_debout","l_sit","releve_jambes_suspendu","tractions","tractions_suppination","renegade_row","front_squat_barre","good_morning_barre","fentes_sautees","swing_kb_uni","pompes_declinees","dips_barres","squat_sangles"];
 EXOS_ALL.forEach(e=>{ e.level = EXO_LEVEL3.includes(e.id) ? 3 : EXO_LEVEL1.includes(e.id) ? 1 : 2; });
 const EXO_MAP = {}; EXOS_ALL.forEach(e=>EXO_MAP[e.id]=e);
+EXO_MAP.tractions_elastique._load = null;   // l'élastique aide : plus il est fort, plus c'est facile, ce n'est pas une charge à augmenter
 // étirement (retour au calme) : ne compte jamais comme du travail de force
 function isStretch(def){ return !!def && def.pattern==="stretch"; }
 // autres noms courants, pour la recherche (on tape souvent le nom anglais ou un nom approximatif)
@@ -598,6 +640,10 @@ const EXO_ALIAS = {
   crunch_velo:"bicycle crunch obliques", fente_croisee:"curtsy lunge", pompes_mur:"wall push-up debutant", planche_touches:"shoulder taps",
   dead_bug:"pilates", gainage_creux:"hollow pilates", bird_dog:"pilates", flutter_kicks:"pilates scissors", pont_fessier:"glute bridge pilates", superman:"pilates",
   etir_pigeon:"pigeon yoga", etir_papillon:"butterfly adducteurs yoga", etir_chien:"downward dog yoga", etir_livre:"open book thoracique", etir_enfant:"child pose yoga", etir_cobra:"yoga",
+  rdl_halteres:"jambes tendues rdl romanian deadlift", shrugs_halteres:"trapezes haussements d'epaules", shrugs_barre:"trapezes haussements d'epaules", goblet_squat_kb:"goblet squat",
+  tirage_menton_haltere:"upright row", curl_inverse_haltere:"reverse curl pronation", flexion_laterale_haltere:"side bend obliques", sdt_sumo_barre:"sumo deadlift",
+  mollets_barre:"standing calf raise", crunch_inverse:"reverse crunch", releve_buste:"abdominaux", touchers_talons:"heel touches obliques", talons_fesses:"butt kicks",
+  elevations_laterales_elastique:"lateral raise", dev_pecs_elastique:"chest press", tractions_elastique:"assisted pull-up", squat_halteres:"dumbbell squat",
   hip_thrust_haltere:"hip thrust", squat_bulgare_pdc:"bulgarian split squat", mountain_climbers:"grimpeur",
 };
 // exercices mesurés en secondes plutôt qu'en répétitions (planche, chaise, marche du fermier…)

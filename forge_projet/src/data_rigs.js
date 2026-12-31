@@ -30,8 +30,8 @@ const quad = o=>Object.assign({ P:QUAD_P.slice(), t:Math.atan2(QUAD_N[1]-QUAD_P[
 // bras orientés selon le tronc : décale des angles de bras d'un même angle (tronc penché)
 const rot = (o, d)=>{ const r = {}; Object.keys(o).forEach(k=>r[k] = o[k]+d); return r; };
 // développé debout vue de face : charges aux épaules (A) ou bras tendus (B)
-const PRESS_LOW = { E:160, W:-95, E2:20, W2:-85 }, PRESS_UP = { E:-112, W:-96, E2:-68, W2:-84 };
-const FRONT = (o)=>Object.assign({ front:true, P:[12,12.36], t:-90, pin:{ F:[11.1,G], F2:[12.9,G] }, E:100, W:94, E2:80, W2:86 }, o||{});
+const PRESS_LOW = { E:160, W:-95, E2:20, W2:-85 }, PRESS_UP = { E:-126, W:-94, E2:-54, W2:-86 };
+const FRONT = (o)=>Object.assign({ front:true, P:[12,12.36], t:-90, pin:{ F:[10.5,G], F2:[13.5,G] }, E:104, W:94, E2:76, W2:86 }, o||{});
 // barre sur le haut du dos / devant les épaules (debout, tronc vertical) ; tourner avec rot()
 const BAR_BACK = { E:150, W:-60 }, BAR_FRONT = { E:2, W:-150 }, GOBLET = { E:108, W:-62 };
 // bancs, chaise, décor
@@ -82,21 +82,21 @@ const RIGS = {
   pompes_larges:   { icon:"A", A:Object.assign({}, PUSH_A, { E:-120, pin:{ F:[20.4,G], W:[6.2,G] } }), B:Object.assign({}, PUSH_B, { E:-110, pin:{ F:[20.4,G], W:[6.2,G] } }) },
   pompes_archer:   { icon:"A", A:Object.assign(bodyLine([20.4,G], 16), { h:-160, E:-40, pin:{ F:[20.4,G], W:[8.6,G], W2:[3.4,G] } }),
                      B:Object.assign(bodyLine([20.4,G], 18.6), { h:-172, E:-40, E2:-160, pin:{ F:[20.4,G], W:[8.6,G], W2:[3.4,G] } }) },
-  pompe_pike:      { A:{ P:[15.4,13.2], t:135, h:176, face:-1, E:-10, pin:{ F:[19.2,G], W:[7.8,G] } },
-                     B:{ P:[14.8,14.2], t:128, h:178, face:-1, E:-40, pin:{ F:[19.2,G], W:[7.8,G] } } },
-  pompes_hindoues: { dur:3, A:{ P:[15.4,13.2], t:135, h:176, face:-1, E:-10, pin:{ F:[19.2,G], W:[7.8,G] } },
+  pompe_pike:      { icon:"A", A:{ P:[14.9,13.1], t:150, h:55, face:-1, E:-10, pin:{ F:[18.2,G], W:[6.6,G] } },
+                     B:{ P:[14.7,13.3], t:143, h:48, face:-1, E:-40, pin:{ F:[18.2,G], W:[6.6,G] } } },
+  pompes_hindoues: { top:1, dur:3, A:{ P:[15.4,13.2], t:135, h:176, face:-1, E:-10, pin:{ F:[19.2,G], W:[7.8,G] } },
                      B:{ P:[10.9,18.6], t:-142, h:-112, face:-1, E:-30, pin:{ F:[19.2,G], W:[7.8,G] } } },
   mountain_climbers:{ dur:1.1, A:PUSH_A, B:Object.assign({}, PUSH_A, { K:150, pin:{ F:[13.4,G], F2:[20.4,G], W:[7.8,G] } }) },
   renegade_row:    { icon:"A", A:Object.assign({}, PUSH_A, { pin:{ F:[20.4,G], W:[7.8,G], W2:[7.8,G] } }),
                      B:Object.assign({}, PUSH_A, { E:-30, W:95, pin:{ F:[20.4,G], W2:[7.8,G] } }) },
   // accroupi mains au sol, puis les jambes partent en arrière : la planche (le geste qui fait le burpee)
-  burpees:         { dur:1.6, A:{ P:[13.6,17.2], t:-155, h:-158, face:-1, pin:{ F:[15.2,G], W:[7.8,G] } }, B:Object.assign({}, PUSH_A) },
+  burpees:         { icon:"A", dur:1.6, A:{ P:[15.2,16.3], t:-165, h:-160, face:-1, K:170, pin:{ F:[16.8,G], W:[8,G] } }, B:Object.assign({}, PUSH_A) },
 
   // ---------------- dips ----------------
   // jambes fléchies, pieds derrière (comme aux barres), le corps descend en se penchant un peu vers l'avant
   dips_barres:     { env:FL+"M8 11h9.8", A:{ P:[12,10.7], t:-92, h:-92, K:82, F:140, E:92, pin:{ W:[13.6,11] } },
                      B:{ P:[11.9,13.8], t:-78, h:-76, K:40, F:170, E:-140, pin:{ W:[13.6,11] } } },
-  releve_genoux_barres:{ env:ENV.dip, A:{ P:[12,12.1], t:-90, K:88, F:92, E:92, pin:{ W:[13.6,12.4] } }, B:{ P:[12,12.1], t:-94, K:-8, F:88, E:92, pin:{ W:[13.6,12.4] } } },
+  releve_genoux_barres:{ env:FL+"M8.6 10.6h9.8", A:{ P:[12,12.1], t:-90, K:88, F:92, E:110, pin:{ W:[15.3,10.6] } }, B:{ P:[12,12.1], t:-94, K:-4, F:88, E:110, pin:{ W:[15.3,10.6] } } },
   l_sit:           { env:ENV.dip, dur:3.6, A:{ P:[12,12.1], t:-90, K:88, F:92, E:92, pin:{ W:[13.6,12.4] } }, B:{ P:[12,12.0], t:-94, K:-2, F:0, E:92, pin:{ W:[13.6,12.4] } } },
   dips_banc:       { env:ENV.lowBench, A:{ P:[12.8,16.1], t:-92, h:-100, face:-1, K:-150, E:60, pin:{ F:[6,G], W:[14.5,16.5] } },
                      B:{ P:[12.0,17.6], t:-86, h:-96, face:-1, K:-150, E:-40, pin:{ F:[6,G], W:[14.5,16.5] } } },
@@ -107,22 +107,22 @@ const RIGS = {
   squat_pdc:       { A:SQ_A, B:SQ_B },
   squat_saute:     { dur:1.6, A:{ P:[12,11.6], t:-90, h:-88, K:94, F:84, E:-100, W:-95 }, B:Object.assign({}, SQ_B, { E:130, W:120 }) },
   chaise_murale:   { env:ENV.wall, dur:3.6, A:{ P:[10,16.6], t:-90, h:-90, K:0, F:90, E:40, W:0 }, B:{ P:[10,16.7], t:-91, h:-92, K:1, F:90, E:42, W:0 } },
-  squat_gobelet:   { A:stand(12, GOBLET), B:Object.assign({}, SQ_B, { E:92, W:-50 }) },
+  squat_gobelet:   { hold:"cup", A:stand(12, GOBLET), B:Object.assign({}, SQ_B, { E:92, W:-50 }) },
   goblet_squat_kb: { A:stand(12, GOBLET), B:Object.assign({}, SQ_B, { E:92, W:-50 }) },
   squat_barre:     { A:stand(12, BAR_BACK), B:Object.assign({}, SQ_B, rot(BAR_BACK, 32)) },
   front_squat_barre:{ A:stand(12, BAR_FRONT), B:Object.assign({}, SQ_B, { t:-66, h:-60 }, rot(BAR_FRONT, 24)) },
   squat_elastique: { env:FL+"M10.6 20.6h3", A:stand(12, { E:80, W:-100 }), B:Object.assign({}, SQ_B, { E:104, W:-76 }) },
   squat_sangles:   { env:FL+"M18.6 1.5V8.6", A:stand(12, { E:-25, W:-15, K2:40, F2:100, pin:{ F:[12,G] } }),
                      B:{ P:[9.6,16.3], t:-55, h:-45, K:8, K2:-8, F2:-8, E:-12, W:-8, pin:{ F:[12,G] } } },
-  squat_sumo_haltere:{ A:FRONT({ P:[12,12.9], pin:{ F:[8.8,G], F2:[15.2,G] }, E:100, W:80, E2:80, W2:100 }),
+  squat_sumo_haltere:{ hold:"cup", A:FRONT({ P:[12,12.9], pin:{ F:[8.8,G], F2:[15.2,G] }, E:100, W:80, E2:80, W2:100 }),
                      B:FRONT({ P:[12,16.2], K:160, K2:20, pin:{ F:[8.4,G], F2:[15.6,G] }, E:100, W:80, E2:80, W2:100 }) },
-  band_walk:       { env:FL+"M9.6 16.8h4.8", dur:1.4, A:FRONT({ P:[12,13.0], K:120, K2:60, E:118, W:62, E2:62, W2:118, pin:{ F:[9.6,G], F2:[14.8,G] } }),
+  band_walk:       { band:"knees", dur:1.4, A:FRONT({ P:[12,13.0], K:120, K2:60, E:118, W:62, E2:62, W2:118, pin:{ F:[9.6,G], F2:[14.8,G] } }),
                      B:FRONT({ P:[13,13.0], K:120, K2:60, E:118, W:62, E2:62, W2:118, pin:{ F:[11.8,G], F2:[14.8,G] } }) },
 
   // ---------------- fentes ----------------
   fentes_avant:    { A:stand(10, { E:62, W:76 }), B:LUNGE_B(12.6, { E:62, W:76, pin:{ F:[16.4,G], F2:[10,G] } }) },
   fentes_arriere:  { A:stand(15.6, { E:62, W:76 }), B:LUNGE_B(12, { E:62, W:76, pin:{ F:[15.6,G], F2:[7.8,G] } }) },
-  fentes_marchees: { A:stand(9, { E:62, W:76 }), B:LUNGE_B(13, { E:62, W:76, pin:{ F:[16.8,G], F2:[9,G] } }) },
+  fentes_marchees: { A:stand(9, { E:62, W:76 }), B:LUNGE_B(13, { E:118, W:84, E2:40, W2:-28, pin:{ F:[16.8,G], F2:[9,G] } }) },
   fentes_halteres: { A:stand(10), B:LUNGE_B(12.6, { pin:{ F:[16.4,G], F2:[10,G] } }) },
   fente_arriere_barre:{ A:stand(15.6, BAR_BACK), B:LUNGE_B(12, Object.assign({ pin:{ F:[15.6,G], F2:[7.8,G] } }, BAR_BACK)) },
   fente_goblet_kb: { A:stand(15.6, GOBLET), B:LUNGE_B(12, Object.assign({ pin:{ F:[15.6,G], F2:[7.8,G] } }, GOBLET)) },
@@ -142,13 +142,13 @@ const RIGS = {
 
   // ---------------- ponts, hip thrust (allongé, tête à gauche) ----------------
   pont_fessier:    { A:supine(12.6,19.6, { K:-45, pin:{ F:[16.2,G] } }), B:{ P:[11.6,17.9], t:162, h:194, face:-1, sup:1, E:14, W:3, K:-18, F:82, pin:{ F:[16.2,G] } } },
-  pont_fessier_elastique:{ env:FL+"M14.6 17.2v1.6", A:supine(12.6,19.6, { K:-45, pin:{ F:[16.2,G] } }), B:{ P:[11.6,17.9], t:162, h:194, face:-1, sup:1, E:14, W:3, K:-18, F:82, pin:{ F:[16.2,G] } } },
+  pont_fessier_elastique:{ band:"knees", A:supine(12.6,19.6, { K:-45, pin:{ F:[16.2,G] } }), B:{ P:[11.6,17.9], t:162, h:194, face:-1, sup:1, E:14, W:3, K:-18, F:82, pin:{ F:[16.2,G] } } },
   pont_fessier_uni:{ A:supine(12.6,19.6, { K:-45, K2:-14, F2:-14, pin:{ F:[16.2,G] } }), B:{ P:[11.6,17.9], t:162, h:194, face:-1, sup:1, E:14, W:3, K:-18, F:82, K2:-18, F2:-18, pin:{ F:[16.2,G] } } },
   hip_thrust_barre:{ env:ENV.hipBench, A:{ P:[11.2,19.4], t:-142, h:-155, face:-1, sup:1, K:-40, E:36, W:46, pin:{ F:[16.4,G] } },
                      B:{ P:[12.2,16.1], t:178, h:-165, face:-1, K:-40, E:2, W:4, pin:{ F:[16.4,G] } } },
   hip_thrust_haltere:{ env:ENV.hipBench, A:{ P:[11.2,19.4], t:-142, h:-155, face:-1, sup:1, K:-40, E:36, W:46, pin:{ F:[16.4,G] } },
                      B:{ P:[12.2,16.1], t:178, h:-165, face:-1, K:-40, E:2, W:4, pin:{ F:[16.4,G] } } },
-  kickback_fessier_elastique:{ A:quad({ pin:{ W:[7,G], F:[16.6,20.4] } }), B:quad({ K:-18, F:-65, K2:90, F2:0 }) },
+  kickback_fessier_elastique:{ band:"knees", A:quad({ pin:{ W:[7,G], F:[16.6,20.4] } }), B:quad({ K:-18, F:-65, K2:90, F2:0 }) },
 
   // ---------------- gainage au sol ----------------
   planche:         { dur:3.6, A:Object.assign(bodyLine([20.6,G], 17.1), { h:-168, E:92, pin:{ F:[20.6,G], W:[3.6,20.3] } }),
@@ -186,7 +186,7 @@ const RIGS = {
   gainage_creux:   { dur:3.6, A:supine(12.4,19.6, { t:192, h:204, K:-12, F:-12, E:212, W:208 }), B:supine(12.4,19.6, { t:190, h:202, K:-10, F:-10, E:210, W:206 }) },
   dead_bug:        { A:supine(12.4,19.6, { K:-90, F:0, E:-92, W:-90 }), B:supine(12.4,19.6, { K:-4, F:0, K2:-90, F2:0, E:-92, W:-90, E2:206, W2:200 }) },
   russian_twist:   { dur:1.8, A:{ P:[13.4,19.4], t:-62, h:-80, face:-1, K:-160, F:160, E:150, W:175 }, B:{ P:[13.4,19.4], t:-62, h:-70, face:-1, K:-160, F:160, E:80, W:40 } },
-  flutter_kicks:   { dur:.9, A:supine(12.4,19.6, { K:-14, F:-14, K2:-4, F2:-4 }), B:supine(12.4,19.6, { K:-4, F:-4, K2:-14, F2:-14 }) },
+  flutter_kicks:   { dur:.9, A:supine(12.4,19.6, { K:-34, F:-34, K2:-7, F2:-7 }), B:supine(12.4,19.6, { K:-7, F:-7, K2:-34, F2:-34 }) },
   etir_fessiers:   { dur:5, A:supine(12.4,19.6, { K:-50, K2:-110, F2:10, pin:{ F:[17.6,G] } }), B:supine(12.4,19.6, { K:-80, F:10, K2:-140, F2:-20, E:-40, W:-10 }) },
 
   // ---------------- cardio ----------------
@@ -198,7 +198,7 @@ const RIGS = {
   warm_jambe:      { dur:1.5, A:{ P:[12,12.4], t:-90, K:38, F:52, E:100, W:92, E2:70, W2:84, pin:{ F2:[12,G] } },
                      B:{ P:[12,12.4], t:-88, K:122, F:128, E:70, W:84, E2:100, W2:92, pin:{ F2:[12,G] } } },
   warm_hanches:    { dur:1.6, A:FRONT({ P:[11.2,12.5], t:-84, h:-88, E:128, W:40, E2:52, W2:140 }), B:FRONT({ P:[12.8,12.5], t:-96, h:-92, E:128, W:40, E2:52, W2:140 }) },
-  montees_genoux:  { dur:.9, A:{ P:[12,12.4], t:-90, K:-12, F:90, E:60, W:-40, E2:125, W2:100, pin:{ F2:[12,G] } },
+  montees_genoux:  { icon:"A", dur:.9, A:{ P:[12,12.4], t:-90, K:-12, F:90, E:60, W:-40, E2:125, W2:100, pin:{ F2:[12,G] } },
                      B:{ P:[12,12.4], t:-90, K2:-12, F2:90, E:125, W:100, E2:60, W2:-40, pin:{ F:[12,G] } } },
   corde_a_sauter:  { dur:.7, env:"M5.6 20.6Q12 23.4 18.4 20.6", A:FRONT({ P:[12,12.4], pin:{ F:[11.4,G], F2:[12.6,G] }, E:116, W:150, E2:64, W2:30 }),
                      B:FRONT({ P:[12,11.2], K:94, F:88, K2:86, F2:92, E:116, W:150, E2:64, W2:30, pin:{} }) },
@@ -207,7 +207,7 @@ const RIGS = {
   mollets_pdc:     { heel:1, env:FL+"M7.6 20.8h8.8", A:stand(12), B:stand(12, { P:[12,10.9], pin:{ F:[12.4,19.3] } }) },
   mollets_halteres:{ heel:1, A:stand(12), B:stand(12, { P:[12,10.9], pin:{ F:[12.4,19.3] } }) },
   mollets_uni_pdc: { heel:1, A:stand(12, { K2:96, F2:150, pin:{ F:[12,G] } }), B:stand(12, { P:[12,10.9], K2:96, F2:150, pin:{ F:[12.4,19.3] } }) },
-  mollets_assis_haltere:{ env:ENV.seat, A:{ P:[10.6,16.3], t:-90, K:0, F:90, E:40, W:20 }, B:{ P:[10.6,16.3], t:-90, K:-6, F:92, E:34, W:14 } },
+  mollets_assis_haltere:{ env:ENV.seat, A:{ P:[10.2,16.3], t:-86, K:0, F:90, E:70, W:20, pin:{ W:[14,14.7] } }, B:{ P:[10.2,16.3], t:-86, K:-10, F:92, E:70, W:20, pin:{ W:[14,14] } } },
   etir_mollets:    { env:FL+"M20.6 1.5V21", dur:5, A:{ P:[11.8,12.9], t:-86, K:30, K2:100, E:0, W:0, pin:{ F:[14.6,G], F2:[8.8,G] } },
                      B:{ P:[12.6,13.0], t:-68, h:-60, K:30, K2:100, pin:{ F:[14.6,G], F2:[8.8,G], W:[20.1,8.6] } } },
 
@@ -225,7 +225,7 @@ const RIGS = {
   good_morning_barre:{ A:stand(12, BAR_BACK), B:Object.assign({ P:[10.2,12.8], t:-12, h:-5, K:82, pin:{ F:[12,G] } }, rot(BAR_BACK, 78)) },
   nordic_curl:     { env:FL+"M13 20.8h8", dur:3.2, A:{ P:[14.4,16.2], t:-90, h:-90, face:-1, K:90, E:100, W:80, pin:{ F:[18.4,20.0] } },
                      B:{ P:[10.5,18.9], t:-164, h:-170, face:-1, K:20, E:125, W:188, pin:{ F:[18.4,20.0] } } },
-  etir_ischios:    { dur:5, A:stand(12), B:{ P:[10.6,12.6], t:40, h:62, E:20, W:40, pin:{ F:[12.6,G] } } },
+  etir_ischios:    { dur:5, A:stand(12), B:{ P:[9.9,12.7], t:20, h:14, E:80, pin:{ F:[11.8,G], W:[14.4,20.3] } } },
 
   // ---------------- développé, écarté (allongé sur banc, tête à gauche) ----------------
   dc_haltere:      { env:ENV.bench, A:BENCH_LIE({ E:22, W:-90 }), B:BENCH_LIE({ E:-90, W:-90 }) },
@@ -241,7 +241,7 @@ const RIGS = {
   ecarte_incline:  { env:ENV.incline, A:INCL_LIE({ E:42, W:26 }), B:INCL_LIE({ E:-94, W:-106 }) },
   floor_press_haltere:{ A:FLOOR_LIE({ E:4, W:-90 }), B:FLOOR_LIE({ E:-90, W:-90 }) },
   ecarte_sol:      { A:FLOOR_LIE({ E:4, W:2 }), B:FLOOR_LIE({ E:-86, W:-94 }) },
-  ecarte_elastique_pect:{ A:FRONT({ E:176, W:172, E2:4, W2:8 }), B:FRONT({ E:150, W:30, E2:30, W2:150 }) },
+  ecarte_elastique_pect:{ icon:"mid", band:"hands", A:FRONT({ E:176, W:172, E2:4, W2:8 }), B:FRONT({ E:150, W:30, E2:30, W2:150 }) },
 
   // ---------------- tirage buste penché (regard à droite) ----------------
   rowing_deux_halteres:{ A:ROW_A, B:ROW_B },
@@ -251,8 +251,8 @@ const RIGS = {
   // vu de face, penché vers nous (tronc raccourci, tête devant la poitrine) : les bras s'ouvrent sur les côtés
   oiseau_haltere:  { A:FRONT({ tl:3.6, h:90, nk:1.1, E:118, W:96, E2:62, W2:84 }), B:FRONT({ tl:3.6, h:90, nk:1.1, E:174, W:178, E2:6, W2:2 }) },
   kickback_triceps:{ env:FL+"M14.4 15.2h6M15 15.2V21M19.8 15.2V21", A:BENT({ E:170, W:90, pin:{ F:[12,G], W2:[16.4,15.2] } }), B:BENT({ E:170, W:168, pin:{ F:[12,G], W2:[16.4,15.2] } }) },
-  tirage_elastique:{ env:FL+"M21.8 7.6v4", A:stand(12, { E:0, W:0 }), B:stand(12, { E:160, W:10 }) },
-  rowing_appui_banc:{ env:ENV.incline, A:INCL_LIE({ sup:0, P:[14.2,15.6], t:-146, h:-140, E:90, W:90 }), B:INCL_LIE({ sup:0, P:[14.2,15.6], t:-146, h:-140, E:-118, W:92 }) },
+  tirage_elastique:{ band:[21.8,9.6], env:FL+"M21.8 7.6v4", A:stand(12, { E:0, W:0 }), B:stand(12, { E:160, W:10 }) },
+  rowing_appui_banc:{ icon:"A", env:ENV.incline, A:INCL_LIE({ sup:0, P:[14.2,15.6], t:-146, h:-140, E:90, W:90 }), B:INCL_LIE({ sup:0, P:[14.2,15.6], t:-146, h:-140, E:-118, W:92 }) },
   rowing_sangles:  { env:FL+"M6 1.5 10.4 7.6", A:{ P:[12.8,13.5], t:-60, h:-62, face:1, E:-160, pin:{ F:[8.6,G], W:[10.4,7.6] } },
                      B:{ P:[10.8,12.7], t:-76, h:-80, face:1, E:140, pin:{ F:[8.6,G], W:[11.2,7.2] } } },
   curl_sangles:    { env:FL+"M6 1.5 10.4 7.6", A:{ P:[12.8,13.5], t:-60, h:-62, face:1, E:-160, pin:{ F:[8.6,G], W:[10.4,7.6] } },
@@ -273,7 +273,7 @@ const RIGS = {
                      B:FRONT({ P:[12,12.6], t:-82, h:-78, pin:{ F:[9.6,G], F2:[14.4,G] }, E:-42, W:-40, E2:-48, W2:-36 }) },
   halo_kb:         { A:FRONT({ E:-150, W:-40, E2:-160, W2:-30 }), B:FRONT({ E:-30, W:-140, E2:-20, W2:-150 }) },
   elevations_laterales:{ A:FRONT({ E:100, W:95, E2:80, W2:85 }), B:FRONT({ E:182, W:178, E2:-2, W2:2 }) },
-  ecarte_elastique:{ A:FRONT({ E:150, W:30, E2:30, W2:150 }), B:FRONT({ E:178, W:180, E2:2, W2:0 }) },
+  ecarte_elastique:{ band:"hands", A:FRONT({ E:150, W:30, E2:30, W2:150 }), B:FRONT({ E:142, W:172, E2:38, W2:8 }) },
   shrugs_halteres: { dur:1.6, A:FRONT({ E:94, W:92, E2:86, W2:88 }), B:FRONT({ nk:1.9, E:98, W:84, E2:82, W2:96 }) },
   shrugs_barre:    { dur:1.6, A:FRONT({ E:94, W:92, E2:86, W2:88 }), B:FRONT({ nk:1.9, E:98, W:84, E2:82, W2:96 }) },
 
@@ -285,12 +285,12 @@ const RIGS = {
   curl_biceps_elastique:{ env:FL+"M11 20.6h2.6", A:stand(12, { E:80, W:94 }), B:stand(12, { E:86, W:-52 }) },
   curl_concentre:  { env:ENV.seat, A:{ P:[10.8,16.2], t:-62, h:-55, K:0, F:90, E:82, W:92 }, B:{ P:[10.8,16.2], t:-62, h:-55, K:0, F:90, E:82, W:-100 } },
   curl_poignets:   { env:ENV.seat, A:{ P:[10.8,16.2], t:-80, h:-70, K:0, F:90, E:70, W:4 }, B:{ P:[10.8,16.2], t:-80, h:-70, K:0, F:90, E:70, W:-18 } },
-  curl_incline:    { env:FL+"M7.6 4.4L11.4 15.6H16.6M15.8 15.6V21M12 15.6V21", A:{ P:[12.4,15.2], t:-112, h:-100, K:4, F:90, E:96, W:90 }, B:{ P:[12.4,15.2], t:-112, h:-100, K:4, F:90, E:96, W:-40 } },
-  extension_triceps_nuque:{ A:stand(12, { h:-94, E:-62, W:-168 }), B:stand(12, { h:-94, E:-58, W:-82 }) },
-  extension_triceps_elastique:{ env:FL+"M15.6 1.5v3", A:stand(12, { E:92, W:-45 }), B:stand(12, { E:94, W:88 }) },
+  curl_incline:    { icon:"mid", env:FL+"M7.6 4.4L11.4 15.6H16.6M15.8 15.6V21M12 15.6V21", A:{ P:[12.4,15.2], t:-112, h:-100, K:4, F:90, E:96, W:90 }, B:{ P:[12.4,15.2], t:-112, h:-100, K:4, F:90, E:96, W:-40 } },
+  extension_triceps_nuque:{ hold:"line", A:stand(12, { h:-94, E:-62, W:-168 }), B:stand(12, { h:-94, E:-58, W:-82 }) },
+  extension_triceps_elastique:{ band:[15.6,2.6], env:FL+"M15.6 1.5v3", A:stand(12, { E:92, W:-45 }), B:stand(12, { E:94, W:88 }) },
   elevations_frontales:{ A:stand(12, { E:92, W:90 }), B:stand(12, { E:2, W:0 }) },
-  face_pull_elastique:{ env:FL+"M21.8 5.2v3.2", A:stand(12, { E:-8, W:-6 }), B:stand(12, { E:184, W:-10 }) },
-  pallof_press:    { env:FL+"M21.8 8.6v3", dur:3, A:stand(12, { E:112, W:-30 }), B:stand(12, { E:4, W:2 }) },
+  face_pull_elastique:{ band:[21.8,6.8], env:FL+"M21.8 5.2v3.2", A:stand(12, { E:-8, W:-6 }), B:stand(12, { E:184, W:-10 }) },
+  pallof_press:    { band:[21.8,10.1], env:FL+"M21.8 8.6v3", dur:3, A:stand(12, { E:112, W:-30 }), B:stand(12, { E:4, W:2 }) },
 
   // ---------------- suspension (vue de face) ----------------
   tractions:       { env:ENV.bar, A:HANG(7.2), B:HANG(4.7, { K:96, F:100, K2:84, F2:80 }) },
@@ -298,22 +298,22 @@ const RIGS = {
   tractions_negatives:{ env:ENV.bar, dur:4.2, A:HANG(4.7, { K:96, F:100, K2:84, F2:80 }), B:HANG(7.2) },
   suspension_barre:{ env:ENV.bar, dur:3.6, A:HANG(7.0), B:HANG(7.25) },
   tractions_scapulaires:{ env:ENV.bar, A:HANG(7.3), B:HANG(6.3) },
-  releve_genoux_suspendu:{ env:ENV.bar, A:{ P:[12,12.0], t:-90, h:-100, K:90, F:90, E:-40, pin:{ W:[14.6,1.2] } }, B:{ P:[12,12.0], t:-94, h:-104, K:-12, F:92, E:-40, pin:{ W:[14.6,1.2] } } },
-  releve_jambes_suspendu:{ env:ENV.bar, A:{ P:[12,12.0], t:-90, h:-100, K:90, F:90, E:-40, pin:{ W:[14.6,1.2] } }, B:{ P:[12,12.0], t:-96, h:-104, K:-4, F:-4, E:-40, pin:{ W:[14.6,1.2] } } },
-  tirage_vertical_elastique:{ env:FL+"M14.8 1.5v1.4", A:{ P:[12,16.2], t:-90, K:90, F:180, E:-62, W:-80 }, B:{ P:[12,16.2], t:-90, K:90, F:180, E:160, W:-72 } },
+  releve_genoux_suspendu:{ top:1, env:ENV.bar, A:{ P:[12,12.0], t:-90, h:-100, K:90, F:90, E:-40, pin:{ W:[14.6,1.2] } }, B:{ P:[12,12.0], t:-94, h:-104, K:-12, F:92, E:-40, pin:{ W:[14.6,1.2] } } },
+  releve_jambes_suspendu:{ top:1, env:ENV.bar, A:{ P:[12,12.0], t:-90, h:-100, K:90, F:90, E:-40, pin:{ W:[14.6,1.2] } }, B:{ P:[12,12.0], t:-96, h:-104, K:-4, F:-4, E:-40, pin:{ W:[14.6,1.2] } } },
+  tirage_vertical_elastique:{ band:[14.8,1.9], env:FL+"M14.8 1.5v1.4", A:{ P:[12,16.2], t:-90, K:90, F:180, E:-62, W:-80 }, B:{ P:[12,16.2], t:-90, K:90, F:180, E:160, W:-72 } },
 
   // ---------------- porter, marcher ----------------
   marche_fermier:  { dur:1.2, A:{ P:[12,12.7], t:-90, E:66, W:100, K:20, K2:110, pin:{ F:[14.4,G], F2:[9.8,G] } }, B:{ P:[12,12.7], t:-90, E:66, W:100, K:110, K2:20, pin:{ F:[9.8,G], F2:[14.4,G] } } },
   kb_fermier:      { dur:1.2, A:{ P:[12,12.7], t:-90, E:66, W:100, K:20, K2:110, pin:{ F:[14.4,G], F2:[9.8,G] } }, B:{ P:[12,12.7], t:-90, E:66, W:100, K:110, K2:20, pin:{ F:[9.8,G], F2:[14.4,G] } } },
 
   // ---------------- étirements debout ----------------
-  etir_quadriceps: { dur:5, A:stand(12, { K2:100, F2:180, E2:115, W2:110, E:20, W:0, pin:{ F:[12,G] } }), B:stand(12, { K2:96, F2:-102, E2:125, W2:40, E:20, W:0, pin:{ F:[12,G] } }) },
-  etir_pectoraux:  { env:FL+"M17.6 1.5V21", dur:5, A:stand(12, { pin:{ F:[12,G], W:[17.3,4.2] } }), B:{ P:[12.8,12.5], t:-78, h:-72, pin:{ F:[12,G], W:[17.3,4.2] } } },
+  etir_quadriceps: { dur:5, A:stand(12, { K:100, F:180, E:115, W:110, E2:20, W2:0, pin:{ F2:[12,G] } }), B:stand(12, { K:97, F:-122, E:122, W:66, E2:12, W2:-4, pin:{ F2:[12,G] } }) },
+  etir_pectoraux:  { env:FL+"M17.6 1.5V21", dur:5, A:stand(12, { pin:{ F:[12,G], W:[17.3,6.6] } }), B:{ P:[12.8,12.5], t:-78, h:-72, pin:{ F:[12,G], W:[17.3,6.6] } } },
   etir_epaules:    { dur:4.6, A:FRONT(), B:FRONT({ E:6, W:2, E2:60, W2:-40 }) },
   etir_triceps:    { dur:4.6, A:FRONT({ E:-94, W:-92 }), B:FRONT({ E:-78, W:160, E2:-120, W2:10 }) },
   etir_avantbras:  { dur:4, A:stand(12, { E:4, W:2, E2:36, W2:-10 }), B:stand(12, { E:4, W:8, E2:40, W2:-4 }) },
   // ---------------- 4.0 : Pilates et poids du corps ----------------
-  pilates_cent:    { dur:.8, A:supine(12.4,19.6, { t:200, h:222, K:-90, F:0, E:-14, W:-10 }), B:supine(12.4,19.6, { t:200, h:222, K:-90, F:0, E:-4, W:-2 }) },
+  pilates_cent:    { dur:.8, A:supine(12.4,19.6, { t:200, h:222, K:-40, F:-40, E:-6, W:-2 }), B:supine(12.4,19.6, { t:200, h:222, K:-40, F:-40, E:4, W:6 }) },
   enroule_pilates: { dur:3.2, A:supine(11,19.8, { K:0, F:0, E:184, W:182, pin:{ F:[19.4,20.3] } }), B:{ P:[11,19.8], t:-38, h:-20, face:-1, K:0, F:0, E:16, W:12, pin:{ F:[19.4,20.3] } } },
   cercles_jambe:   { dur:1.6, A:supine(11.6,19.6, { K:-74, F:-74, K2:0, F2:0 }), B:supine(11.6,19.6, { K:-104, F:-104, K2:0, F2:0 }) },
   teaser_pilates:  { dur:3, A:supine(12.4,19.6, { K:-32, F:-32, E:212, W:208 }), B:{ P:[12.4,19.9], t:-122, h:-110, face:-1, K:-48, F:-48, E:-36, W:-36 } },
@@ -335,15 +335,30 @@ const RIGS = {
   etir_pigeon:     { dur:5, A:{ P:[12,18.4], t:-104, h:-104, face:-1, K:162, F:12, K2:12, F2:4, E:100, W:80, pin:{ F2:[19.9,20.5] } },
                      B:{ P:[12,18.4], t:186, h:192, face:-1, K:162, F:12, K2:12, F2:4, E:166, W:172, pin:{ F2:[19.9,20.5] } } },
   // assis vu de face : genoux ouverts sur les côtés, plantes de pieds jointes devant le bassin
-  etir_papillon:   { dur:2.4, A:FRONT({ P:[12,19.3], K:186, F:22, K2:-6, F2:158, pin:{ W:[11,19.6], W2:[13,19.6] } }),
-                     B:FRONT({ P:[12,19.3], K:178, F:16, K2:2, F2:164, pin:{ W:[11,19.6], W2:[13,19.6] } }) },
+  etir_papillon:   { dur:2.4, A:FRONT({ P:[12,19.3], K:186, F:22, K2:-6, F2:158, pin:{ W:[9.4,20], W2:[14.6,20] } }),
+                     B:FRONT({ P:[12,19.3], K:178, F:16, K2:2, F2:164, pin:{ W:[9.4,20], W2:[14.6,20] } }) },
   etir_cou:        { dur:4.6, A:FRONT(), B:FRONT({ h:-58, E2:-40, W2:-150 }) },
   etir_torsion:    { dur:5, env:"M2.6 3.4h18.8v17.2H2.6z", A:{ front:true, P:[14.4,12.6], t:180, h:180, face:-1, K:12, F:174, K2:-2, F2:0, E:102, W:100, E2:-102, W2:-100 },
                      B:{ front:true, P:[14.4,12.6], t:180, h:160, face:-1, K:-46, F:118, K2:-2, F2:0, E:102, W:100, E2:-102, W2:-100 } },
-  etir_chien:      { dur:4, icon:"A", A:{ P:[13.4,13.4], t:138, h:118, face:-1, pin:{ F:[17.8,G], W:[5,G] } }, B:{ P:[13.4,13.4], t:138, h:118, face:-1, K:-20, pin:{ F:[16.8,19.6], F2:[17.8,G], W:[5,G] } } },
-  etir_dorsaux:    { env:ENV.chair, dur:5, A:{ P:[8.6,12.8], t:-30, h:-24, pin:{ F:[9,G], W:[19.4,9.8] } }, B:{ P:[8.2,12.6], t:-5, h:8, pin:{ F:[9,G], W:[19.4,9.8] } } },
+  etir_chien:      { dur:4, icon:"A", A:{ P:[13.4,13.4], t:138, h:40, face:-1, pin:{ F:[17.8,G], W:[5,G] } }, B:{ P:[13.4,13.4], t:138, h:40, face:-1, K:-20, pin:{ F:[16.8,19.6], F2:[17.8,G], W:[5,G] } } },
+  etir_dorsaux:    { top:1, env:ENV.chair, dur:5, A:{ P:[8.6,12.8], t:-30, h:-24, pin:{ F:[9,G], W:[19.4,9.8] } }, B:{ P:[8.2,12.6], t:-5, h:8, pin:{ F:[9,G], W:[19.4,9.8] } } },
   etir_lateral:    { dur:4.6, A:FRONT({ E:-96, W:-94, E2:60, W2:150 }), B:FRONT({ t:-72, h:-66, E:-56, W:-30, E2:60, W2:150 }) },
   etir_biceps:     { env:FL+"M17.6 1.5V21", dur:5, A:stand(12, { h:-90, face:-1, pin:{ F:[12,G], W:[17.2,7.6] } }), B:{ P:[11.8,12.5], t:-96, h:-108, face:-1, pin:{ F:[12,G], W:[17.2,7.6] } } },
   etir_livre:      { dur:3.6, A:{ front:true, P:[13.4,18.8], t:180, h:184, face:-1, K:4, F:178, K2:2, F2:178, E:180, W:180, E2:60, pin:{ W2:[9.6,20.4] } },
                      B:{ front:true, P:[13.4,18.8], t:180, h:226, face:-1, K:4, F:178, K2:2, F2:178, E:180, W:180, E2:-112, W2:-120 } },
+  // ---------------- 3.0 : les classiques qui manquaient ----------------
+  squat_halteres:  { hold:"flat", icon:5, A:stand(12), B:Object.assign({}, SQ_B, { E:90, W:90 }) },
+  tirage_menton_haltere:{ hold:"flat", A:FRONT({ E:84, W:92, E2:96, W2:88 }), B:FRONT({ E:192, W:48, E2:-12, W2:132 }) },
+  curl_inverse_haltere:{ icon:"mid", A:stand(12, { E:80, W:94 }), B:stand(12, { E:86, W:-52 }) },
+  flexion_laterale_haltere:{ only:"W2", A:FRONT({ t:-97, h:-98, E:118, W:62, E2:86, W2:90 }), B:FRONT({ P:[11.8,12.7], t:-66, h:-62, E:140, W:58, E2:92, W2:90 }) },
+  mollets_barre:   { heel:1, A:stand(12, BAR_BACK), B:stand(12, Object.assign({}, BAR_BACK, { P:[12,10.9], pin:{ F:[12.4,19.3] } })) },
+  sdt_sumo_barre:  { A:FRONT({ P:[12,13.1], pin:{ F:[8.4,G], F2:[15.6,G] }, E:92, W:90, E2:88, W2:90 }), B:FRONT({ P:[12,16.2], K:165, K2:15, pin:{ F:[8,G], F2:[16,G] }, E:92, W:90, E2:88, W2:90 }) },
+  crunch_inverse:  { A:supine(12.4,19.6, { K:-88, F:6 }), B:supine(11.6,18.2, { t:158, h:180, K:-128, F:-52, pin:{ W:[12.6,20.2] } }) },
+  releve_buste:    { A:supine(12.4,19.6, { K:-50, E:-30, W:-160, pin:{ F:[17.6,G] } }), B:{ P:[12.4,19.6], t:-104, h:-96, face:-1, sup:1, K:-50, E:10, W:-10, pin:{ F:[17.6,G] } } },
+  touchers_talons: { dur:1.6, A:supine(12.4,19.6, { t:192, h:218, K:-54, E:-6, W:2, pin:{ F:[16.4,G] } }), B:supine(12.4,19.6, { t:198, h:226, K:-54, E:-2, W:12, pin:{ F:[16.4,G] } }) },
+  talons_fesses:   { dur:.9, icon:"A", A:{ P:[12,12.4], t:-86, K:90, F:-165, E:60, W:-30, E2:118, W2:20, pin:{ F2:[12.2,G] } }, B:{ P:[12,12.4], t:-86, K2:90, F2:-165, E:118, W:20, E2:60, W2:-30, pin:{ F:[12.2,G] } } },
+  elevations_laterales_elastique:{ env:FL+"M10.2 20.7h3.6", A:FRONT({ E:100, W:95, E2:80, W2:85 }), B:FRONT({ E:182, W:178, E2:-2, W2:2 }) },
+  dev_pecs_elastique:{ band:[2.4,9.6], env:FL+"M2.4 7.8v3.6", A:stand(12.6, { E:140, W:-8 }), B:stand(12.6, { E:4, W:2 }) },
+  // de profil : l'élastique descend de la barre et passe sous les tibias, derrière le dos
+  tractions_elastique:{ band:"assist", env:ENV.bar, A:{ P:[12.4,12.8], t:-90, h:-90, K:84, F:172, E:-70, pin:{ W:[14,1.2] } }, B:{ P:[12.2,9.9], t:-88, h:-88, K:84, F:172, E:60, pin:{ W:[14,1.2] } } },
 };

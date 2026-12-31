@@ -50,9 +50,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await wait(300);
   await page.click('.hero-go'); await page.waitForSelector('#launch', { state: 'detached', timeout: 6000 });
   // 3. navigation en boucle
-  await page.evaluate(() => ACT.focusPrev()); await wait(300);
+  await page.evaluate(() => ACT.focusJump({ idx: (liveFocusIdx - 1 + S.draft.exos.length) % S.draft.exos.length })); await wait(300);
   log('Prev from first -> last:', await page.textContent('.fc-name'));
-  await page.evaluate(() => ACT.focusNext()); await wait(300);
+  await page.evaluate(() => ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length })); await wait(300);
   log('Next from last -> first:', await page.textContent('.fc-name'));
   // 9. mode circuit : repos puis exercice suivant
   log('Flow default:', await page.evaluate(() => circuitMode() ? 'circuit' : 'classic'));

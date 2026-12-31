@@ -5,7 +5,7 @@
 // « Défis relevés » ; délai dépassé : marqué manqué, on peut le relancer.
 // État : S.challenges = [{ id, start:"AAAA-MM-JJ", doneAt?, missedAt? }] (au plus CHAL_MAX en cours)
 const CHAL_MAX = 3;
-const isPushup = def=>def && (pictoKey(def)==="pushup" || /^pompes/.test(def.id));
+const isPushup = def=>def && (/^pompes?_|^pompes$/.test(def.id));
 const CHALLENGES = [
   { id:"pompes100", n:"100 pompes", d:"100 pompes en 7 jours, toutes variantes confondues.", days:7, goal:100, unit:"pompes", g:"bolt", c:"orange",
     val:ss=>ss.reduce((t,s)=>t+s.exos.reduce((a,ex)=>a+(isPushup(EXO_MAP[ex.exoId]) ? ex.sets.reduce((b,st)=>b+(st.done ? st.reps||0 : 0),0) : 0),0),0) },

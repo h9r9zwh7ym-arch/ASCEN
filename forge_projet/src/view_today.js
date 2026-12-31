@@ -565,9 +565,6 @@ Object.assign(ACT, {
     sfx("step", dir>0); save(); renderView("today");
   },
   setType(d){ regenerateDraft(d.v); renderTodaySoft(); },
-  // exercice précédent / suivant de la séance en cours
-  focusPrev(){ const n = S.draft ? S.draft.exos.length : 0; if(n>1){ liveFocusIdx = (liveFocusIdx-1+n)%n; focusAnimDir="l"; refreshFocusRegion(); } },
-  focusNext(){ const n = S.draft ? S.draft.exos.length : 0; if(n>1){ liveFocusIdx = (liveFocusIdx+1)%n; focusAnimDir="r"; refreshFocusRegion(); } },
   warmGo(){ const W = S.draft && S.draft.warm; if(!W || W.end) return; W.end = Date.now() + W.moves[W.i][1]*1000; save(); sfx("go"); refreshFocusRegion(); },
   warmSkip(){ warmFinish(); sfx("swipe"); },
   startSession(){ if(S.draft.exos.length) liveStart(S.draft); },

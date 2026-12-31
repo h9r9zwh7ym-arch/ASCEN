@@ -116,7 +116,7 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       await page.evaluate(() => rwGo(3)); await page.waitForTimeout(1200); await page.screenshot({ path: `${OUT}/${wk ? 'wk_' : ''}07_rewind.png` });
       const rwBad = await scan(page, '#rewind');
       log('Rewind:', bgs.join(','));
-      if (!bgs.length || bgs.some(b => !['ember', 'night', 'ink', 'rust', 'stone', 'gold'].includes(b)) || rwBad.length) fail('Rewind dans la palette de la marque : ' + bgs.join(',') + ' ' + rwBad.join(' | '));
+      if (!bgs.length || bgs.some(b => !['reel', 'ink', 'orange', 'violet', 'teal'].includes(b)) || rwBad.length) fail('Rewind dans la palette de la marque : ' + bgs.join(',') + ' ' + rwBad.join(' | '));
     }
     await page.context().close();
   }

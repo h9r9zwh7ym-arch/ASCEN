@@ -244,7 +244,6 @@ function storageUsage(){
   try{ for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k)||"").length)*2; } }catch(e){}
   return n; // octets (UTF-16)
 }
-const STORAGE_QUOTA = 5*1024*1024;
 
 // données trop grandes pour localStorage : elles sont dans IndexedDB, lues avant le premier affichage
 // (repère BIG_KEY et drapeaux déclarés avec LOAD_SKIPPED, avant load())

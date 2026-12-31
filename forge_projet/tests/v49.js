@@ -4,7 +4,7 @@ const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); 
 // période à l'autre (total qui défile), graphiques de Progrès dessinés une fois par sous-onglet,
 // accueil qui n'anime que le bloc de la séance après une action, séance terminée qui s'éclaire dans
 // l'historique (et « Afficher plus » en cascade), exercice disparu sans écran d'erreur, sons
-// (réverbération, nappe du Rewind, favori, interrupteurs, « toc » des sélecteurs qui ne se jouait
+// (réverbération, favori, interrupteurs, « toc » des sélecteurs qui ne se jouait
 // pas), accueil recentré sur la séance, curseur des sélecteurs en sombre
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
 const OUT = path.join(OUT_ROOT, 'v49'); fs.mkdirSync(OUT, { recursive: true });
@@ -119,17 +119,13 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   log('Rewind quick taps:', JSON.stringify(rwq)); if (rwq.counts.some(n => n !== 1) || rwq.left !== 1 || rwq.same !== 1) fail('diapos du Rewind superposées');
   await shot('03_rewind');
 
-  // 8. sons : réverbération pour les sons musicaux, nappe sous les diapos du Rewind, bus [sec, salle] coupé
-  //    à chaque diapo et baissé pendant la pause ; étoile des favoris et interrupteurs ont leur son
+  // 8. sons : réverbération pour les sons musicaux ; étoile des favoris, interrupteurs et sélecteurs ont leur son
+  //    (la musique du Rewind est testée dans v105)
   if (!wk) {
     const snd = await page.evaluate(async () => {
-      const c = { pad: 0, wet: 0 }; const pf = window.pad; window.pad = (...a) => { c.pad++; return pf(...a); };
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       await new Promise(r => setTimeout(r, 100));
       const state = AC && AC.state, wet = !!SFX_WET && SFX_WET.context === AC;
-      rwGo(rw.i + 1); await new Promise(r => setTimeout(r, 80));
-      const bus = Array.isArray(rw.bus) && rw.bus.length === 2, pads = c.pad;
-      rwDuck(true); await new Promise(r => setTimeout(r, 300)); const duck = rw.bus[0].gain.value; rwDuck(false);
       closeRewind();
       const has = { fav: typeof SFX.fav === 'function', toggle: typeof SFX.toggle === 'function' };
       // le « toc » des sélecteurs (il ne se jouait jamais : l'action marquait le segment avant l'écouteur)
@@ -137,10 +133,10 @@ const APP = 'file://' + path.resolve(process.argv[2]);
       switchTab('progress'); ACT.progressTab({ v: 'stats' }); await new Promise(r => setTimeout(r, 300));
       document.querySelector('[data-a="histRange"]:not(.on)').click(); await new Promise(r => setTimeout(r, 100));
       document.querySelector('[data-a="histRange"]:not(.on)').click(); window.sfx = sf;
-      return { state, wet, bus, pads, duck: +duck.toFixed(2), has, seg: heard.filter(n => n === 'seg').length };
+      return { state, wet, has, seg: heard.filter(n => n === 'seg').length };
     });
     log('Sounds:', JSON.stringify(snd));
-    if (!snd.has.fav || !snd.has.toggle || snd.seg !== 2 || (snd.state === 'running' && (!snd.wet || !snd.bus || snd.pads < 3 || snd.duck > 0.5))) fail('sons : réverbération, nappe, bus, favori, interrupteur, sélecteurs');
+    if (!snd.has.fav || !snd.has.toggle || snd.seg !== 2 || (snd.state === 'running' && !snd.wet)) fail('sons : réverbération, favori, interrupteur, sélecteurs');
   } else await page.evaluate(() => closeRewind());
   await wait(400);
 

@@ -379,11 +379,11 @@ function refreshGoals(){ const b = qs("#goalsBody"); if(b){ const st = b.scrollT
 // avec le matériel manquant indiqué (avant : mélangés et grisés, ce qui semblait incohérent).
 function exoPrefRow(e, missing){
   const excl = isExcluded(e.id), incl = isIncluded(e.id);
-  const sub = missing ? `Il manque : ${esc(missing)}` : e.muscles.map(m=>MUSCLE_MAP[m].n).join(" · ")+(e.equip.includes("bench")?" · banc":"");
-  return `<div class="row">
+  const sub = missing ? `Il manque : ${esc(missing)}` : e.muscles.map(m=>MUSCLE_MAP[m].n).join(" · ");
+  return `<div class="row ep-row${excl ? " off" : ""}" data-ep="${e.id}">
     <button class="row-main" data-a="showExoInfo" data-id="${e.id}" style="flex:1">${exoIcon(e)}<div class="grow"><div class="t">${esc(e.n)}</div><div class="s">${sub}</div></div></button>
-    <button class="chip fav ${incl?"on":""}" aria-label="${incl?"Retirer des favoris":"Ajouter aux favoris"} : ${esc(e.n)}" aria-pressed="${incl}" data-a="toggleIncluded" data-id="${e.id}">${ii("star")}</button>
-    <button class="chip ${excl?"excl":""}" aria-pressed="${excl}" data-a="toggleExcluded" data-id="${e.id}">Exclure</button>
+    <button class="ep-b fav ${incl?"on":""}" aria-label="${incl?"Retirer des favoris":"Ajouter aux favoris"} : ${esc(e.n)}" aria-pressed="${incl}" data-a="toggleIncluded" data-id="${e.id}">${ii("star")}</button>
+    <button class="ep-b ${excl?"excl":""}" aria-label="${excl?"Ne plus exclure":"Exclure"} : ${esc(e.n)}" aria-pressed="${excl}" data-a="toggleExcluded" data-id="${e.id}">${ii("ban")}</button>
   </div>`;
 }
 function missingEquipLabel(e){
@@ -394,45 +394,59 @@ function exoPrefSort(){
   const muscleOrder = {}; MUSCLES.forEach((m,i)=>muscleOrder[m.id]=i);
   return (a,b)=>muscleOrder[a.muscles[0]]-muscleOrder[b.muscles[0]] || a.n.localeCompare(b.n,"fr");
 }
-// la section Favoris seule (redessinée quand un favori change, sans toucher au reste de la liste)
+// Favoris et Exclus, en tête (redessinés quand l'un change, sans toucher au reste de la liste)
+let epQ = "";
+const epMatch = e=>{ const q = normName(epQ); return !q || normName(e.n+" "+e.aka+" "+(EXO_ALIAS[e.id]||"")).includes(q) || e.muscles.some(m=>normName(MUSCLE_MAP[m].n).includes(q)); };
 function exoFavsHTML(){
-  const favs = S.prefs.included.map(id=>EXO_MAP[id]).filter(Boolean).sort(exoPrefSort());
-  return favs.length ? `<h2 class="sh"><span class="sh-ico">${sfIcon("star","yellow","sm")}Favoris</span><span class="more" style="color:var(--label2)">${favs.length}</span></h2><div class="group">${favs.map(e=>exoPrefRow(e)).join("")}</div>` : "";
+  if(epQ) return "";
+  const sec = (ids, t, g)=>{ const l = ids.map(id=>EXO_MAP[id]).filter(Boolean).sort(exoPrefSort()); return l.length ? `<h2 class="sh"><span class="sh-ico">${g}${t}</span><span class="more">${l.length}</span></h2><div class="group">${l.map(e=>exoPrefRow(e)).join("")}</div>` : ""; };
+  return sec(S.prefs.included, "Favoris", ii("star"))+sec(S.prefs.excluded, "Exclus", ii("ban"));
 }
-function exoPrefsBodyHTML(){
-  const sortFn = exoPrefSort();
-  const unavail = [];
+function exoPrefsListHTML(){
+  const sortFn = exoPrefSort(), unavail = [];
   const cats = EXO_CATS.map(c=>{
-    const all = EXOS.filter(e=>exoCategory(e)===c.id).sort(sortFn);
+    const all = EXOS.filter(e=>exoCategory(e)===c.id && epMatch(e)).sort(sortFn);
     const list = all.filter(e=>hasEquip(S.equipment, e.equip));
     all.forEach(e=>{ if(!list.includes(e)) unavail.push(e); });
     if(!list.length) return "";
-    return `<h2 class="sh"><span class="sh-ico">${sfIcon(EQUIP_GLYPH[c.id]||"wrench", "gray","sm")}${esc(c.n)}</span><span class="more" style="color:var(--label2)">${list.length}</span></h2><div class="group">${list.map(e=>exoPrefRow(e)).join("")}</div>`;
+    return `<h2 class="sh"><span class="sh-ico">${sfIcon(EQUIP_GLYPH[c.id]||"wrench", "gray","sm")}${esc(c.n)}</span><span class="more">${list.length}</span></h2><div class="group">${list.map(e=>exoPrefRow(e)).join("")}</div>`;
   }).join("");
-  const more = unavail.length ? `<details class="pref-more"><summary class="sh"><span>Sans ton matériel</span><span class="more">${unavail.length} ${icon("chev")}</span></summary>
+  const more = unavail.length ? `<details class="pref-more"${epQ ? " open" : ""}><summary class="sh"><span>Sans ton matériel</span><span class="more">${unavail.length} ${icon("chev")}</span></summary>
       <div class="group">${unavail.sort(sortFn).map(e=>exoPrefRow(e, missingEquipLabel(e))).join("")}</div></details>` : "";
-  return `<div id="epFavs">${exoFavsHTML()}</div>` + cats + more;
+  return cats || more ? cats+more : emptyHTML("search", "Aucun résultat", "Vérifie l'orthographe ou essaie un autre mot.");
 }
-// un toucher sur ★ ou « Exclure » : seules les lignes de cet exercice et la section Favoris changent
+function exoPrefsBodyHTML(){
+  return `<label class="search ep-search">${icon("search")}<input id="epSearch" type="search" placeholder="Rechercher un exercice" value="${esc(epQ)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    <div id="epFavs">${exoFavsHTML()}</div><div id="epList">${exoPrefsListHTML()}</div>`;
+}
+// un toucher sur ★ ou « Exclure » : seules les lignes de cet exercice et les sections du haut changent
 function exoPrefSync(id){
   const b = qs(".ep-body"); if(!b){ refreshExoPrefs(); return; }
   const excl = isExcluded(id), incl = isIncluded(id), name = (EXO_MAP[id]||{}).n || "";
-  qsa(`[data-a="toggleExcluded"][data-id="${id}"]`, b).forEach(c=>{ c.classList.toggle("excl", excl); c.setAttribute("aria-pressed", excl); });
+  qsa(`[data-ep="${id}"]`, b).forEach(r=>r.classList.toggle("off", excl));
+  qsa(`[data-a="toggleExcluded"][data-id="${id}"]`, b).forEach(c=>{ c.classList.toggle("excl", excl); c.setAttribute("aria-pressed", excl); c.setAttribute("aria-label", `${excl?"Ne plus exclure":"Exclure"} : ${name}`); });
   qsa(`[data-a="toggleIncluded"][data-id="${id}"]`, b).forEach(c=>{ c.classList.toggle("on", incl); c.setAttribute("aria-pressed", incl); c.setAttribute("aria-label", `${incl?"Retirer des favoris":"Ajouter aux favoris"} : ${name}`); });
-  // la liste ne saute pas : si les Favoris (au-dessus) changent de hauteur, le défilement compense
+  // la liste ne saute pas : si les sections du haut changent de hauteur, le défilement compense
   const f = qs("#epFavs", b); if(!f) return;
   const h0 = f.offsetHeight; f.innerHTML = exoFavsHTML();
   const dh = f.offsetHeight - h0; if(dh && b.scrollTop > f.offsetTop + 10) b.scrollTop += dh;
 }
-function openExoPrefs(){
+function openExoPrefs(d){
+  if(d) epQ = "";
   openSheet(`<div class="sheet-hd"><span class="t">Mes exercices</span><button class="icon-btn" data-a="closesheet" aria-label="Fermer">${icon("close")}</button></div><div class="sheet-body ep-body">${exoPrefsBodyHTML()}</div>`,
-    { child:true, restore:openExoPrefs, refresh:el=>{ const b = qs(".sheet-body", el); if(!b) return; const top = b.scrollTop, open = !!qs(".pref-more[open]", b); b.innerHTML = exoPrefsBodyHTML(); if(open){ const d = qs(".pref-more", b); if(d) d.open = true; } b.scrollTop = top; } });
-  sheetBackHead();
+    { child:true, restore:()=>openExoPrefs(), refresh:refreshExoPrefs });
+  sheetBackHead(); bindExoSearch();
 }
-function refreshExoPrefs(){
-  const b = qs(".sheet-body"); if(!b) return;
+// recherche : une seule reconstruction de la liste par image, même en tapant vite
+function bindExoSearch(){
+  const inp = qs("#epSearch"); let pending = 0; if(!inp) return;
+  inp.addEventListener("input", ()=>{ epQ = inp.value.trim(); if(pending) return;
+    pending = requestAnimationFrame(()=>{ pending = 0; const f = qs("#epFavs"), l = qs("#epList"); if(f) f.innerHTML = exoFavsHTML(); if(l) l.innerHTML = exoPrefsListHTML(); const b = qs(".ep-body"); if(b) b.scrollTop = 0; }); });
+}
+function refreshExoPrefs(el){
+  const b = qs(el ? ".sheet-body" : ".ep-body", el); if(!b) return;
   const open = !!qs(".pref-more[open]", b), top = b.scrollTop; // la section repliée reste comme elle était
-  b.innerHTML = exoPrefsBodyHTML();
+  b.innerHTML = exoPrefsBodyHTML(); bindExoSearch();
   if(open){ const d = qs(".pref-more", b); if(d) d.open = true; }
   b.scrollTop = top;
 }

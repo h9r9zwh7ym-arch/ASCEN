@@ -61,7 +61,7 @@ const path = require('path');
   console.log('Exercise name after auto-advance (should differ from first):', nameAfterAdvance);
 
   // navigation
-  await page.evaluate(() => ACT.focusPrev());
+  await page.evaluate(() => ACT.focusJump({ idx: (liveFocusIdx - 1 + S.draft.exos.length) % S.draft.exos.length }));
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${shotDir}/focus4_prev.png` });
 
@@ -81,7 +81,7 @@ const path = require('path');
 
   // reduced motion
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
-  await page.evaluate(() => ACT.focusNext());
+  await page.evaluate(() => ACT.focusJump({ idx: (liveFocusIdx + 1) % S.draft.exos.length }));
   await page.waitForTimeout(200);
 
   await browser.close();

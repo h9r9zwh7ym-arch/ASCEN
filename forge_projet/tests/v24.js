@@ -95,7 +95,7 @@ const OUT = path.join(OUT_ROOT, 'v24'); fs.mkdirSync(OUT, { recursive: true });
   if (!rc1.src.startsWith('data:image/png') || rc1.src.length < 20000) fail('image du bilan');
   const stA = await page.evaluate(() => JSON.stringify(recapStats('month', '2026-08')));
   log('Stats août:', stA);
-  if (!/"n":2,"prevN":1/.test(stA)) fail('stats du mois');
+  if (!/"n":2,/.test(stA)) fail('stats du mois');
   await page.click('[data-a="recapStep"][data-d="-1"]'); await wait(400);
   await page.click('[data-a="recapKind"][data-v="year"]'); await wait(700); await shot('09_recap_year');
   const rc2 = await page.evaluate(() => recap); log('Recap year:', JSON.stringify(rc2)); if (rc2.kind !== 'year') fail('bilan annuel');

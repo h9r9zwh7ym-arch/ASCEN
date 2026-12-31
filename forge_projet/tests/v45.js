@@ -1,7 +1,6 @@
 const OUT_ROOT = process.env.OUT_DIR || require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT_ROOT, { recursive: true });
 // 4.0 (animations et justesse) : barre d'état à la couleur de la barre de navigation, carte de force
-// vide sans chevauchement, histogramme qui glisse d'une mesure à l'autre, étoile animée, sons du
-// Rewind sur un bus coupé à chaque diapo, 1RM relatif pour le poids du corps, muscle secondaire qui
+// vide sans chevauchement, histogramme qui glisse d'une mesure à l'autre, étoile animée, 1RM relatif pour le poids du corps, muscle secondaire qui
 // arrête le désentraînement, séries faciles comptées ½ dans le stimulus
 const __pw = require('playwright'); const path = require('path'); const fs = require('fs');
 const OUT = path.join(OUT_ROOT, 'v45'); fs.mkdirSync(OUT, { recursive: true });
@@ -70,24 +69,6 @@ const APP = 'file://' + path.resolve(process.argv[2]);
   const pop = await page.evaluate(() => ({ pop: document.querySelector('#overlay .fav-toggle').classList.contains('pop'), anim: getComputedStyle(document.querySelector('#overlay .fav-toggle .ii')).animationName }));
   log('Star pop:', JSON.stringify(pop)); if (!pop.pop || pop.anim !== 'favPop') fail('étoile animée');
   await page.evaluate(() => closeSheet()); await wait(400);
-
-  // 6. Rewind : sons calés sur les animations, sur un bus propre à chaque diapo
-  if (!wk) {
-    const snd = await page.evaluate(async () => {
-      const c = { tone: 0, tok: 0, whoosh: 0, bell: 0 };
-      ['tone', 'tok', 'whoosh', 'bell'].forEach(k => { const f = window[k]; window[k] = (...a) => { c[k]++; return f(...a); }; });
-      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); // geste : contexte audio prêt
-      openRewind('month', todayISO().slice(0, 7));
-      await new Promise(r => setTimeout(r, 500));
-      const intro = { ...c }, bus1 = rw.bus;
-      rwGo(1); await new Promise(r => setTimeout(r, 300));
-      const bus2 = rw.bus, cut = bus1 && bus1 !== bus2;
-      closeRewind();
-      return { intro, after: c, cut: !!cut, state: AC && AC.state };
-    });
-    log('Rewind sounds:', JSON.stringify(snd));
-    if (snd.state === 'running' && (snd.intro.tok < 10 || !snd.intro.whoosh || snd.after.tone <= snd.intro.tone || !snd.cut)) fail('sons du Rewind');
-  }
 
   await browser.close();
   errors.forEach(e => log(e)); log(errors.length ? 'ERRORS: ' + errors.length : '=== NO ERRORS ===');
